@@ -1,69 +1,118 @@
 /**
- * Selected projects + case-study content.
+ * Selected projects and their case studies. The same data renders the
+ * case-study dialog on the homepage and the routed page at /work/[id].
  *
- * Copy is Frank's, taken verbatim from the v2 design handoff.
- *
- * Screenshots are imported rather than referenced from /public so
- * astro:assets can optimise them — the source PNGs are ~9 MB and go
- * out as responsive AVIF/WebP with intrinsic dimensions, which is
- * what spec §17 asks for.
- *
- * The same data renders in two places: the case-study dialog on the
- * homepage and the routed page at /work/[id]. Keeping it here is what
- * makes that possible — the handoff's open question about whether case
- * studies eventually need their own pages is already answered "both".
+ * Images are imported, not served from /public, so astro:assets can
+ * optimise them; an image in src/assets/projects that is not imported here
+ * fails the projects suite.
  */
 import type { ImageMetadata } from 'astro';
 
-/*
- * Covers are pre-cropped to 4:3 rather than left to object-cover.
- * These screens are shot at 1.6–2.3, and a centred auto-crop throws
- * away 17–42% of the width — on the wide ones that removed a headline
- * and half a card. The *-cover files are composed windows; the
- * full-width originals still carry the case-study spread.
- */
-import crumbCover from '../assets/projects/crumb-cover.png';
-import crumbHome from '../assets/projects/crumb-home.png';
-import crumbOnboarding from '../assets/projects/crumb-onboarding.png';
-/* crumb-anatomy.png is deliberately NOT imported. It is the source the 4:3
-   crumb-cover.png was composed from — kept in the folder so the cover can be
-   regenerated, but the screen itself stays out of the gallery. Astro only
-   emits assets that are imported, so an unreferenced file costs nothing. */
-import crumbBake from '../assets/projects/crumb-bake.png';
-import crumbVerdict from '../assets/projects/crumb-verdict.png';
-import crumbFermentation from '../assets/projects/crumb-fermentation.png';
-import crumbStarter from '../assets/projects/crumb-starter.png';
-import crumbEmail from '../assets/projects/crumb-email.png';
-/* sizer-cover.png is a composed 4:3 window on the visualiser panel of
-   sizer-visualizer.png — the bag drawn inside the airline's published frame
-   with its three dimensions called out. Cropped around the drawing rather than
-   centre-cropped, because the centre of that screenshot is empty panel. */
-import sizerCover from '../assets/projects/sizer-cover.png';
-import sizerLanding from '../assets/projects/sizer-landing.png';
-import sizerCatalogue from '../assets/projects/sizer-catalogue.png';
-import sizerVisualizer from '../assets/projects/sizer-visualizer.png';
-import sizerCheckTrip from '../assets/projects/sizer-check-trip.png';
-import vittlesCover from '../assets/projects/vittles-cover.png';
-import vittlesProblem from '../assets/projects/vittles-problem.png';
-import vittlesLanding from '../assets/projects/vittles-landing.png';
-import vittlesOnboarding from '../assets/projects/vittles-onboarding.png';
-import vittlesTrips from '../assets/projects/vittles-trips.png';
-import vittlesPlan from '../assets/projects/vittles-plan.png';
-import vittlesRecipe from '../assets/projects/vittles-recipe.png';
-import vittlesChecklist from '../assets/projects/vittles-checklist.png';
+import vittlesPoster from '../assets/projects/vittles-poster.jpg';
+import vittlesChapters from '../assets/projects/vittles-chapters.jpg';
+import vittlesElevation from '../assets/projects/vittles-elevation.jpg';
+import vittlesReadiness from '../assets/projects/vittles-readiness.jpg';
+import vittlesWizard from '../assets/projects/vittles-wizard.jpg';
+import vittlesMap from '../assets/projects/vittles-map.jpg';
+import vittlesPhones from '../assets/projects/vittles-phones.jpg';
+import vittlesTripMeals from '../assets/projects/vittles-trip-meals.jpg';
+import vittlesEmails from '../assets/projects/vittles-emails.jpg';
+import crumbPoster from '../assets/projects/crumb-poster.jpg';
+import crumbProgression from '../assets/projects/crumb-progression.jpg';
+import crumbL0 from '../assets/projects/crumb-l0.jpg';
+import crumbL1 from '../assets/projects/crumb-l1.jpg';
+import crumbL2 from '../assets/projects/crumb-l2.jpg';
+import crumbDiagnosis from '../assets/projects/crumb-diagnosis.jpg';
+import crumbEcosystem from '../assets/projects/crumb-ecosystem.jpg';
+import crumbDish from '../assets/projects/crumb-dish.jpg';
+import sizerPoster from '../assets/projects/sizer-poster.jpg';
+import sizerTrip from '../assets/projects/sizer-trip.jpg';
+import sizerFares from '../assets/projects/sizer-fares.jpg';
+import sizerBag from '../assets/projects/sizer-bag.jpg';
+import sizerCompat from '../assets/projects/sizer-compat.jpg';
+import sizerGuide from '../assets/projects/sizer-guide.jpg';
 import mealtripCover from '../assets/projects/mealtrip-cover.png';
-import mealtripLanding from '../assets/projects/mealtrip-landing.png';
 import mealtripEvents from '../assets/projects/mealtrip-events.png';
-import mealtripKitchen from '../assets/projects/mealtrip-kitchen.png';
 import mealtripDashboard from '../assets/projects/mealtrip-dashboard.png';
+import levDashboard from '../assets/projects/lev-dashboard.jpg';
+import levChatEmpty from '../assets/projects/lev-chat-empty.jpg';
+import levChatChart from '../assets/projects/lev-chat-chart.jpg';
+import vtAdminOverview from '../assets/projects/vt-admin-overview.jpg';
+import vtAdminFlows from '../assets/projects/vt-admin-flows.jpg';
+import vtAdminModels from '../assets/projects/vt-admin-models.jpg';
+import vtAdminEmail from '../assets/projects/vt-admin-email.jpg';
 
-export interface Shot {
+export interface Layer {
   src: ImageMetadata;
-  /** Editorial caption — what the viewer should notice. */
+  label: string;
+  /** Offset of the layer's top-left corner within the composed still. */
+  x: string;
+  y: string;
+}
+
+export interface Figure {
+  /** For a layered figure, the composed still the layers deal into. */
+  src: ImageMetadata;
   caption: string;
-  /** Alt text. Describes the screen for someone who cannot see it. */
+  /** Describes the screen for someone who cannot see it. */
+  alt: string;
+  layers?: Layer[];
+}
+
+export interface Swatch {
+  name: string;
+  hex: `#${string}`;
+  role: string;
+}
+
+export interface Specimen {
+  name: string;
+  role: string;
+  family: string;
+  weight: 400 | 800;
+  track: string;
+  glyphColor: `#${string}`;
+  use: string;
+  sample: string;
+  sampleStyle: 'normal' | 'italic';
+  sampleSize: string;
+}
+
+export interface Identity {
+  bg: `#${string}`;
+  ink: `#${string}`;
+  muted: `#${string}`;
+  rule: `#${string}`;
+  lead: string;
+  type: [Specimen, Specimen];
+  colors: Swatch[];
+}
+
+export interface CharacterPanel {
+  src: ImageMetadata;
+  label: string;
+  caption: string;
   alt: string;
 }
+
+export interface Character {
+  name: string;
+  eyebrow: string;
+  paragraphs: string[];
+  liveCaption: string;
+  liveLabel: string;
+  panels: CharacterPanel[];
+}
+
+export interface Backstage {
+  eyebrow: string;
+  title: string;
+  paragraphs: string[];
+  hero: CharacterPanel;
+  panels: CharacterPanel[];
+}
+
+export type Signature = 'vittles' | 'crumb' | 'sizer' | 'mealtrip';
 
 export interface CaseNote {
   label: string;
@@ -77,225 +126,388 @@ export interface ProjectV2 {
   year: string;
   /** Badge on the card. Null for shipped work. */
   status: string | null;
-  /** One line, sentence case. */
   tag: string;
-  /** Card cover. Null renders the "No screens kept" well. */
+  /** Null renders the "No screens kept" well. */
   cover: ImageMetadata | null;
   coverAlt?: string;
-  /** Case-study body — one paragraph. */
+  /** CSS object-position for the cover once open. */
+  coverPos: string;
+  sigAt: 'top' | 'bottom';
+  signature: Signature;
   para: string;
   notes: CaseNote[];
   stack: string;
   url: string | null;
   cta: string | null;
-  shots: Shot[];
+  shots: Figure[];
+  identity?: Identity;
+  character?: Character;
+  backstage?: Backstage;
 }
+
+const vittlesIdentity: Identity = {
+  bg: '#111f1b',
+  ink: '#e8eee2',
+  muted: '#9eb4a4',
+  rule: '#2c4436',
+  lead: 'Dark by default, because the app is used at night around a fire. The ground is green-black, and colour is spent on meaning: sage only where something is alive or can be acted on, amber only where something needs attention. Manrope at 800 is the one loud moment on a screen, and Inter does everything else.',
+  type: [
+    {
+      name: 'Manrope',
+      role: 'Display',
+      family: "'Manrope', sans-serif",
+      weight: 800,
+      track: '-0.035em',
+      glyphColor: '#b4d49c',
+      use: 'One title per screen, at 800 with tight tracking.',
+      sample: 'Every meal. Every day. Everyone.',
+      sampleStyle: 'normal',
+      sampleSize: '30px',
+    },
+    {
+      name: 'Inter',
+      role: 'Interface',
+      family: "'Inter', sans-serif",
+      weight: 400,
+      track: '0',
+      glyphColor: '#e8eee2',
+      use: 'Everything else, kept between 12 and 16 px in quiet weights.',
+      sample: 'Nothing on the stove yet.',
+      sampleStyle: 'normal',
+      sampleSize: '20px',
+    },
+  ],
+  colors: [
+    { name: 'Deep forest', hex: '#111f1b', role: 'Background.' },
+    { name: 'Surface', hex: '#172921', role: 'Cards and popovers.' },
+    { name: 'Heading', hex: '#e8eee2', role: 'Headlines. Never pure white.' },
+    { name: 'Sage', hex: '#b4d49c', role: 'Only what is alive or actionable.' },
+    { name: 'Amber', hex: '#d9a862', role: 'Only what needs attention.' },
+    { name: 'Parchment', hex: '#f6f3ea', role: 'The light mode ground.' },
+    { name: 'Pine', hex: '#276244', role: 'Actions in light mode.' },
+  ],
+};
+
+const crumbIdentity: Identity = {
+  bg: '#faf7f2',
+  ink: '#1f1b17',
+  muted: '#6b6358',
+  rule: '#e4ddd2',
+  lead: 'Colours taken from a kitchen: flour, crumb, crust, cast iron, proofing cloth. Nothing saturated. Crust marks what to touch, wheat what is changing, and glaze what is only information. Fraunces carries the few editorial moments and Inter does the work.',
+  type: [
+    {
+      name: 'Fraunces',
+      role: 'Display',
+      family: "'Fraunces', Georgia, serif",
+      weight: 400,
+      track: '-0.01em',
+      glyphColor: '#8b5a2b',
+      use: 'The app name, page titles, starter names and the verdict.',
+      sample: '“This is a well-fermented, well-executed loaf.”',
+      sampleStyle: 'italic',
+      sampleSize: '30px',
+    },
+    {
+      name: 'Inter',
+      role: 'Interface',
+      family: "'Inter', sans-serif",
+      weight: 400,
+      track: '0',
+      glyphColor: '#1f1b17',
+      use: 'Labels, buttons, lists, body copy and every number.',
+      sample: 'Log feeding · Generate timeline · Save bake',
+      sampleStyle: 'normal',
+      sampleSize: '20px',
+    },
+  ],
+  colors: [
+    { name: 'Paper', hex: '#faf7f2', role: 'The base surface. Flour, not white.' },
+    { name: 'Cream', hex: '#f4e8ce', role: 'Lev’s dough.' },
+    { name: 'Wheat', hex: '#d9b382', role: 'Something changed or is happening.' },
+    { name: 'Crust', hex: '#8b5a2b', role: 'Primary actions and links.' },
+    { name: 'Crust dark', hex: '#6f4520', role: 'Hover and pressed.' },
+    { name: 'Glaze', hex: '#5c7a8c', role: 'Information, never an action.' },
+    { name: 'Ink', hex: '#1f1b17', role: 'Text.' },
+  ],
+};
+
+const sizerIdentity: Identity = {
+  bg: '#f8f6f1',
+  ink: '#202720',
+  muted: '#66635c',
+  rule: '#dcd7ce',
+  lead: 'Paper and ink, so that colour can carry meaning. Blue is the only colour a control may use, and the build fails if a button turns green. Green through red belong to the five verdicts, so a coloured word on a Sizer page is always an answer. Instrument Sans does the reading, Instrument Serif sets the large figures, and IBM Plex Mono every dimension.',
+  type: [
+    {
+      name: 'Instrument Sans',
+      role: 'Text',
+      family: "'Instrument Sans', sans-serif",
+      weight: 400,
+      track: '-0.056em',
+      glyphColor: '#a44e32',
+      use: 'Headlines at 400 with tight tracking, and every label and line of copy.',
+      sample: 'Measure twice. Fly once.',
+      sampleStyle: 'normal',
+      sampleSize: '30px',
+    },
+    {
+      name: 'Instrument Serif',
+      role: 'Figures',
+      family: "'Instrument Serif', Georgia, serif",
+      weight: 400,
+      track: '-0.02em',
+      glyphColor: '#202720',
+      use: 'Fit scores and counts, set large.',
+      sample: '60/74 airlines',
+      sampleStyle: 'normal',
+      sampleSize: '40px',
+    },
+  ],
+  colors: [
+    { name: 'Ink', hex: '#202720', role: 'Text, on a paper ground.' },
+    { name: 'Blue', hex: '#1d4e89', role: 'The only colour on a control.' },
+    { name: 'Fits', hex: '#14713d', role: 'Inside the limit, with room.' },
+    { name: 'Tight', hex: '#5c7000', role: 'Inside the limit, with none.' },
+    { name: 'Probably fine', hex: '#8a5d00', role: 'Just over, at an airline that rarely checks.' },
+    { name: 'Risky', hex: '#b4530f', role: 'Over, and the airline may check.' },
+    { name: 'Over', hex: '#b3261e', role: 'Over, at an airline that checks.' },
+  ],
+};
+
+const lev: Character = {
+  name: 'Lev',
+  eyebrow: 'The character',
+  paragraphs: [
+    'Lev is the voice of The Crumb. He reads the crumb and gives the verdict, answers the questions that follow, narrates the dashboard, and walks a baker through a new recipe one question at a time. His name comes from leaven.',
+    'The first notes on his voice ruled out a mascot: no face, no reactions, the personality entirely in the words. The same notes gave him a name because personality needs a face, and the face won. He started as a small drawing on the dashboard, picked up reactions in chat, and became the 3D character below on the home page.',
+  ],
+  liveLabel: 'Home page',
+  liveCaption: 'Live, in 3D. He watches your cursor, hops when clicked, chases a crumb dropped beside him, and naps in his basket when left alone.',
+  panels: [
+    {
+      src: levDashboard,
+      label: 'Dashboard',
+      caption: 'What he says depends on how many loaves you have baked, how recently, and whether a diagnosis is waiting on your feedback.',
+      alt: 'Lev on the dashboard: “Good to see you. Want to give Tartine Basic Country Bread another go?”, with a Bake it again button and a question box.',
+    },
+    {
+      src: levChatEmpty,
+      label: 'Ask Lev',
+      caption: 'The empty chat. Once you type he leans in, thinks in a scribbled cloud, and hops when his answer is done.',
+      alt: 'The Ask Lev page with Lev above “Good afternoon. What’s rising?”, a question box and four suggested questions.',
+    },
+    {
+      src: levChatChart,
+      label: 'A reply',
+      caption: 'He draws a chart when the answer is a shape, and says when the numbers are illustrative.',
+      alt: 'A Lev reply with a curve of fermentation rate against ambient temperature, peaking in the low-to-mid 80s.',
+    },
+  ],
+};
+
+const vittlesAdmin: Backstage = {
+  eyebrow: 'Running the alpha',
+  title: 'The admin',
+  paragraphs: [
+    'Vittles is a closed alpha, and the admin is where it is run: who gets in, which AI-written recipes go live, what the AI costs, and what every email says.',
+    'Each AI job, from trip ideas to the meal plan, runs on a model chosen for it from Anthropic, Google or OpenAI. A swap takes effect on the next call, and before one is made, every alternative is priced against that job’s real calls from the last 30 days.',
+  ],
+  hero: {
+    src: vtAdminOverview,
+    label: 'Overview',
+    caption: 'Accounts, trips, how many are shared, and AI spend by day and by provider.',
+    alt: 'The Vittles admin overview: trips created, upcoming and collaborative trips, a weekly chart of new accounts and trips, and AI cost by day and by provider.',
+  },
+  panels: [
+    {
+      src: vtAdminFlows,
+      label: 'Flows',
+      caption: 'Each AI job with its model, price and reasoning setting. A dot marks one moved off its default.',
+      alt: 'The LLM flows table: trip discovery on Gemini 3.8 Flash, destination parse on Gemini 3.5 Flash-Lite, the wizard hint on Haiku 5.5, the trip hero line on GPT-6.1 Sol, recipe details on Haiku 5.5.',
+    },
+    {
+      src: vtAdminModels,
+      label: 'Models',
+      caption: 'Trip discovery priced on every model. Haiku 5.5 would run it for 87% less than the Gemini model in use.',
+      alt: 'The LLM models page pricing trip discovery per thousand calls and per month on each model, with Gemini 3.8 Flash marked in use.',
+    },
+    {
+      src: vtAdminEmail,
+      label: 'Email',
+      caption: 'Every email Vittles sends, rendered with sample details, on desktop and phone.',
+      alt: 'The email templates page showing the Alpha approved email: an illustrated tent in pine hills above “You’re in.”',
+    },
+  ],
+};
 
 export const PROJECTS_V2: ProjectV2[] = [
   {
-    id: 'the-crumb',
+    id: 'vittles',
     n: '01',
+    name: 'Vittles',
+    year: '2026',
+    status: 'Launching soon',
+    tag: 'Group meal planning for backpacking and camping trips.',
+    cover: vittlesPoster,
+    coverAlt: 'A lit tent under a starry sky in a pine valley, with Vittles’ line “Eat well. Go far. Together.”',
+    coverPos: '50% 60%',
+    sigAt: 'top',
+    signature: 'vittles',
+    para: 'Feeding six people for four days in the backcountry is a scheduling problem with weight limits. Vittles lays the trip out day by day, generates meal plans with an LLM pipeline, scales portions to the crew, and keeps dietary needs applied across the whole plan rather than one meal at a time. Solo build across a TypeScript monorepo, product design through deployment.',
+    notes: [
+      { label: 'The problem', body: 'Trip food gets planned in a shared spreadsheet that nobody updates. Dietary restrictions get remembered at the trailhead, and somebody always carries too much.' },
+      { label: 'Product decisions', body: 'Dietary needs are a property of the trip, not a filter on a recipe. Every recipe carries calories per ounce alongside calories per serving, because weight is the real currency.' },
+      { label: 'Tech', body: 'React and TypeScript in a monorepo, Hono API, PostgreSQL, LLM pipelines for meal-plan generation and multi-format trip import.' },
+    ],
+    stack: 'React · TypeScript · Hono · PostgreSQL · LLM pipelines',
+    url: 'https://getvittles.com',
+    cta: 'Visit getvittles.com',
+    shots: [
+      {
+        src: vittlesChapters,
+        caption: 'The landing page, told in four chapters',
+        alt: 'Four landing-page chapters: a group chat with four jars of peanut butter, a meal plan, a shared packing list, and an invite.',
+      },
+      {
+        src: vittlesElevation,
+        caption: 'A backpacking trip: the route’s elevation drawn across the destination, high point 9,419 ft',
+        alt: 'Vittles’ overview for a six-day trip from Carson Pass, with the route’s elevation profile laid over a photo of the peaks and a strip of days beneath.',
+      },
+      {
+        src: vittlesReadiness,
+        caption: 'Trip readiness: four petals for a solo trip, five once there is someone to invite',
+        alt: 'Two trip-readiness cards. Each draws a flower with a petal per category — dietary, meals, gear, route, and for the group trip, members — beside a checklist.',
+      },
+      {
+        src: vittlesWizard,
+        caption: 'Four of the seven steps in planning a new trip',
+        alt: 'Four new-trip screens cascading: trip type, trip basics with route-shape choices, three trip ideas, and dates over a photo of the chosen destination.',
+      },
+      {
+        src: vittlesMap,
+        caption: 'The imported route on 3D terrain, with its elevation profile',
+        alt: 'A satellite terrain map with the route traced from the Carson Pass trailhead through the peaks, route totals on the left and an elevation profile below.',
+      },
+      {
+        src: vittlesPhones,
+        caption: 'On a phone: the route in 3D, and readiness for a two-person trip',
+        alt: 'Two phones. One shows the route on satellite terrain above its elevation profile; the other shows a five-petal trip-readiness flower with members, dietary and meals listed beneath.',
+      },
+      {
+        src: vittlesTripMeals,
+        caption: 'A trip, and the four days of meals planned for it',
+        alt: 'A Vittles trip overview with a night-sky illustration of a tent and campfire, overlapped by a four-day meal grid for a Hendy Woods camping trip.',
+      },
+      {
+        src: vittlesEmails,
+        caption: 'Three emails: to someone asking to join the alpha, to me, and to a trip’s group',
+        alt: 'Three Vittles emails under the same tent illustration: Request received, New alpha request, and 3 new messages on your trip.',
+      },
+    ],
+    identity: vittlesIdentity,
+    backstage: vittlesAdmin,
+  },
+  {
+    id: 'the-crumb',
+    n: '02',
     name: 'The Crumb',
     year: '2025–2026',
     status: null,
     tag: 'A bake journal that reads your loaf and tells you what the crumb means.',
-    cover: crumbCover,
-    coverAlt:
-      'An annotated photograph of a sourdough crumb cross-section, with six numbered markers labelling the crust, alveoli, cell walls and air pockets.',
-    para:
-      'Sourdough has a slow feedback loop — change one variable, wait, observe, repeat. For new bakers it can be overwhelming and hard to know what went wrong when your loaf doesn\'t turn out as expected. With TheCrumb, users can log a bake, photograph the loaf, and get a structured read on timing, fermentation, crust and shaping, scored against the numbers, starter, and ingredients you actually used. in addition to the journal, I build several useful educational baking related experiments — a fermentation activity curve, a live starter ecosystem, a bulk fermentation simulator — that help explain why the loaf turned out the way it did. Owned product from start to finish. Product, design, front end, backend and deployment.',
+    cover: crumbPoster,
+    coverAlt: 'A cut loaf of whole wheat raisin sourdough on a wooden board, with The Crumb’s verdict: “This is a well-fermented, well-executed loaf.”',
+    coverPos: 'top',
+    sigAt: 'bottom',
+    signature: 'crumb',
+    para: 'Sourdough has a slow feedback loop — change one variable, wait, observe, repeat. For new bakers it can be overwhelming and hard to know what went wrong when your loaf doesn’t turn out as expected. With The Crumb, users can log a bake, photograph the loaf, and get a structured read on timing, fermentation, crust and shaping, scored against the numbers, starter, and ingredients you actually used. Owned product from start to finish. Product, design, front end, backend and deployment.',
     notes: [
-      {
-        label: 'The problem',
-        body: 'A million things can go wrong when you bake sourdough. Advice online is confident, contradictory and untethered from your kitchen.  Not everyone has a friend who bakes sourdough they can call. The Crumb closes it.',
-      },
-      {
-        label: 'Product decisions',
-        body: "The verdict is always tied to the bake's own variables, never generic advice. Scores are coarse on purpose — out of ten, four axes — so the tool reads as a second opinion, not a grade.",
-      },
-      {
-        label: 'Tech',
-        body: 'Claude Vision reads the crumb photos against the logged parameters. React and Tailwind front end, Hono API, PostgreSQL, deployed on Railway in Docker.',
-      },
+      { label: 'The problem', body: 'A million things can go wrong when you bake sourdough. Advice online is confident, contradictory and untethered from your kitchen.' },
+      { label: 'Product decisions', body: 'The verdict is always tied to the bake’s own variables, never generic advice. Scores are coarse on purpose — out of ten, four axes — so the tool reads as a second opinion, not a grade.' },
+      { label: 'Tech', body: 'Claude Vision reads the crumb photos against the logged parameters. React and Tailwind front end, Hono API, PostgreSQL, deployed on Railway in Docker.' },
     ],
     stack: 'Claude Vision · React · Tailwind · Hono · PostgreSQL · Railway · Docker',
     url: 'https://thecrumb.app',
     cta: 'Visit thecrumb.app',
     shots: [
       {
-        src: crumbHome,
-        caption: 'Landing — tools for curious bakers',
-        alt: "The Crumb's landing page: the headline \"Read between the crumbs\" beside an illustrated loaf.",
+        src: crumbProgression,
+        caption: 'The home screen on day one, after three loaves, and after six',
+        alt: 'Three versions of The Crumb’s home screen: an invitation to log a first bake; a row of three crumb photos; and a timeline of six loaves marked good crumb or still dialing in.',
+        layers: [
+          { src: crumbL0, label: 'Day one', x: '5%', y: '5.83%' },
+          { src: crumbL1, label: 'Three loaves', x: '23.13%', y: '29.17%' },
+          { src: crumbL2, label: 'Six loaves', x: '41.25%', y: '52.5%' },
+        ],
       },
       {
-        src: crumbOnboarding,
-        caption:
-          'First run — two of the three setup steps are marked optional, and the one that produces a diagnosis is marked start here',
-        alt: "The Crumb's signed-in home: a welcome headline, three setup cards for a starter, a recipe and a first bake, and Lev the sourdough copilot below with an ask box.",
+        src: crumbDiagnosis,
+        caption: 'The reading for that loaf: fermentation placed on a scale, and four scores out of ten',
+        alt: 'Three crumb diagrams from under-proofed to over-proofed, with this bake marked just right, above scores of 8 for crumb, 9 for crust, 8 for oven spring and 8 for shaping.',
       },
       {
-        src: crumbBake,
-        caption: 'Bake detail — photos and the variables behind them',
-        alt: 'A single bake record: crumb photographs beside the hydration, temperature and timing logged for that loaf.',
+        src: crumbEcosystem,
+        caption: 'Starter ecosystem — yeast and bacteria compete for sugar after a feed',
+        alt: 'The starter ecosystem simulation running, beside Phoebe the dough saying she may have peaked two hours ago.',
       },
       {
-        src: crumbVerdict,
-        caption: 'Analysis — verdict, fermentation read, four scores',
-        alt: 'The analysis screen: a written verdict on the loaf, a fermentation assessment, and four scores out of ten.',
-      },
-      {
-        src: crumbFermentation,
-        caption: 'Fermentation activity curve — temperature and starter percentage reshape the arc',
-        alt: 'An interactive line chart of fermentation activity over time, redrawing as temperature and starter percentage change.',
-      },
-      {
-        src: crumbStarter,
-        caption: 'Starter ecosystem — yeast and bacteria competing for sugar over 24 hours',
-        alt: 'A visualisation of a sourdough starter over 24 hours, showing yeast and bacteria populations competing for available sugar.',
-      },
-      {
-        src: crumbEmail,
-        caption: 'Sign-in email',
-        alt: 'The transactional sign-in email, typeset to match the product.',
+        src: crumbDish,
+        caption: 'The dish, twelve seconds after a feed',
+        alt: 'A circular dish of yeast, bacteria and sugar particles, with a key.',
       },
     ],
+    identity: crumbIdentity,
+    character: lev,
   },
-
   {
     id: 'sizer',
-    n: '02',
+    n: '03',
     name: 'Sizer',
     year: '2026',
     status: null,
     tag: 'Will your carry-on fit? Sizer answers the question for every airline, every bag, every leg of your trip.',
-    cover: sizerCover,
-    coverAlt:
-      "Sizer's size visualiser: a carry-on drawn inside the dark outline of an airline's published cabin limit, with its width, height and depth called out.",
-    para:
-      ' I was searching Google for a carry-on under 21 inches. It returned a 29-inch checked bag, a neck pillow, packing cubes, and a suitcase whose own listing gave three different sets of dimensions in three different places. I tried "EU cabin friendly" and was shown a golf travel case. Somewhere in there I stopped shopping and started taking notes. I discovered that "carry-on" is not a size. The airlines here publish seventeen different limits, from 40 cm to 61 cm on the longest side. And a product listing may or may not be counting the wheels, which are exactly the part a gate agent will measure. Sizer answers what the search box cannot: your bag, your airline, the fare you actually clicked, across a growing list of airlines and bags. It also names the leg of your trip that ruins it, which is never the leg you were worried about.',
+    cover: sizerPoster,
+    coverAlt: 'A graphite carry-on inside a brushed-metal sizing frame marked 21.7 by 13.8 inches, beside Sizer’s line “Measure twice. Fly once.”',
+    coverPos: '50% 50%',
+    sigAt: 'bottom',
+    signature: 'sizer',
+    para: '“Carry-on” is not a size. The 83 airlines here publish seventeen different cabin limits, from 40 × 30 × 20 cm to 56 × 45 × 25 cm, and a product listing may or may not be counting the wheels — exactly the part a gate agent will measure. Sizer answers what the search box cannot: your bag, your airline, the fare you actually clicked. It also names the leg of your trip that ruins it, which is never the leg you were worried about.',
     notes: [
-      {
-        label: 'The problem',
-        body: 'Everyone answering this question is trying to sell you a bag. The affiliate roundups copy dimensions off retail listings. The airlines publish the truth and then bury it three clicks into a fare table. Five of them sell a cheapest ticket that includes no cabin bag whatsoever, a detail they are in no rush to lead with. Nobody was answering the specific question, because answering there\'s no incentive to do so. I built Sizer to show the answer in a way that makes the gap between a brochure figure and a gate visible.',
-      },
-      {
-        label: 'Product decisions',
-        body: 'Establish trust. Make it beautiful, but not pretentious. Always show sources. Show links to the airline and bag manufacturers when available. Allow for custom bags. Keep the design clean and functional. Build something useful. ',
-      },
-      {
-        label: 'Process',
-        body: 'I vibe coded this thing in less than a week.  Step 1: Establish clear specs and product vision. Step 2: Establish design direction;  generate a round of mockups. Step 3: Write technical specs and implementation plans that refer to mockups, Step 4: Iterate. Rinse. Repeat. ',
-      },
-      {
-        label: 'Tech',
-        body: 'Astro with Preact islands, Tailwind, ThreeJS for the luggage visualization, deployed static to Cloudflare Workers. The sizing engine is a standalone module with over 600 tests!',
-      },
+      { label: 'The problem', body: 'Everyone answering this question is trying to sell you a bag. The airlines publish the truth and then bury it three clicks into a fare table.' },
+      { label: 'Product decisions', body: 'Establish trust. Always show sources. Link to the airline and the bag maker. Allow for custom bags. Keep the design clean and functional.' },
+      { label: 'Tech', body: 'Astro with Preact islands, Tailwind, Three.js for the luggage visualisation, deployed static to Cloudflare Workers. The sizing engine is a standalone module with over 600 tests.' },
     ],
     stack: 'Astro · TypeScript · Preact · Tailwind · Cloudflare Workers',
-    /* Temporary workers.dev host. Swap for the real domain, or set both of these
-       to null until there is one — mealtrip shows the null case rendering fine. */
     url: 'https://sizer.phranque-y.workers.dev',
     cta: 'Visit Sizer',
-    /*
-      Ordered as the argument runs: the question, the shelf that answers it at a
-      glance, the single screen that makes the gap between a brochure figure and
-      a gate visible, and finally the trip-level answer no per-airline lookup can
-      give.
-    */
     shots: [
       {
-        src: sizerLanding,
-        caption: 'Landing — three ways in, because people arrive with different questions',
-        alt: 'Sizer\'s landing page: the headline "Will your carry-on actually fit?" above three entry points — I have a bag, I am buying one, I am flying somewhere.',
+        src: sizerTrip,
+        caption: 'A three-flight trip. The bag clears every leg, with nothing to spare on United',
+        alt: 'Sizer’s trip checker with United, Lufthansa and easyJet flights and the Calpak Luka Carry-On, answering “Tight” with front and side drawings of the bag against United’s limit.',
       },
       {
-        src: sizerCatalogue,
-        caption: 'Catalogue — shelved by how widely a bag fits, not by brand or price',
-        alt: 'The bag catalogue headed "Carry-on bags, ranked by how many airlines they fit", with type filters and a "Goes anywhere" shelf of bags clearing at least 80% of airlines.',
+        src: sizerFares,
+        caption: 'The same bag and flights. easyJet’s Basic fare includes no cabin bag at all; on Plus it fits',
+        alt: 'Two trip verdicts side by side: “No cabin bag” in red for easyJet Basic, and “Tight” in olive for easyJet Plus.',
       },
       {
-        src: sizerVisualizer,
-        caption: 'Bag detail — the bag drawn inside the airline\'s own frame, wheels included',
-        alt: "A Travelpro spinner checked against Austrian Airlines: outside and packing dimensions on the left, and the bag drawn inside the airline's published limit with width, height and depth called out.",
+        src: sizerBag,
+        caption: 'The bag drawn at its full outside size inside Lufthansa’s economy limit, wheels included',
+        alt: 'The Calpak Luka Carry-On page with a 3D bag inside a dark green frame for Lufthansa Economy, marked Tight, beside its dimensions and a size comparison table.',
       },
       {
-        src: sizerCheckTrip,
-        caption: 'Trip checker — every leg, and the one that actually decides',
-        alt: 'The trip checker with a flight and a bag entered, returning a "Tight" verdict, the airline\'s strictness score, a chart of the bag against the cabin limit on each axis, and how much weight is left to pack.',
+        src: sizerCompat,
+        caption: 'One bag against every airline’s cheapest economy fare, each with its margin and its source',
+        alt: 'An airline compatibility list for North America: Fits for Aeroméxico, American, Delta, JetBlue and Southwest, No cabin bag for Frontier, Unknown for United.',
+      },
+      {
+        src: sizerGuide,
+        caption: 'From the guide: the three places a bag can go, drawn to scale against each other',
+        alt: 'Personal item 40×30×20, cabin bag 55×40×23 and checked bag 90×75×43, drawn as boxes to scale.',
       },
     ],
+    identity: sizerIdentity,
   },
-
-  {
-    id: 'vittles',
-    n: '03',
-    name: 'Vittles',
-    year: '2026',
-    status: 'Launching soon',
-    tag: 'Group meal planning for backpacking and camping trips.',
-    cover: vittlesCover,
-    coverAlt:
-      "Vittles' landing hero, \"Eat well. Out there. Together.\", over a night-time campsite.",
-    para:
-      'Feeding six people for four days in the backcountry is a scheduling problem with weight limits. Vittles lays the trip out day by day, generates meal plans with an LLM pipeline, scales portions to the crew, and keeps dietary needs applied across the whole plan rather than one meal at a time. Trips import from several formats, and the edges — error pages, empty states, transitions — got as much attention as the happy path. Solo build across a TypeScript monorepo, product design through deployment.',
-    notes: [
-      {
-        label: 'The problem',
-        body: 'Trip food gets planned in a shared spreadsheet that nobody updates. Dietary restrictions get remembered at the trailhead, and somebody always carries too much.',
-      },
-      {
-        label: 'Product decisions',
-        body: 'Dietary needs are a property of the trip, not a filter on a recipe. Every recipe carries calories per ounce alongside calories per serving, because weight is the real currency.',
-      },
-      {
-        label: 'Tech',
-        body: 'React and TypeScript in a monorepo, Hono API, PostgreSQL, LLM pipelines for meal-plan generation and multi-format trip import.',
-      },
-    ],
-    stack: 'React · TypeScript · Hono · PostgreSQL · LLM pipelines',
-    url: null,
-    cta: null,
-    // Ordered as the product itself runs: the problem, then the pitch,
-    // then onboarding, matching, planning, and the lists you leave with.
-    shots: [
-      {
-        src: vittlesLanding,
-        caption: 'Landing — for backpackers, car campers and every crew in between',
-        alt: 'The Vittles landing page over a night campsite photograph, headed "Eat well. Out there. Together."',
-      },
-      {
-        src: vittlesProblem,
-        caption: 'The before — trip food lives in a group text until somebody unpacks at camp',
-        alt: 'A mocked group message thread where three people all claim breakfast and nobody brings coffee, beside the headline "Four jars of peanut butter. No coffee."',
-      },
-      {
-        src: vittlesPlan,
-        caption: 'Trip plan — meals laid out by day, scaled to the crew',
-        alt: 'The trip planner: each day of the trip in a column with breakfast and dinner assigned, and dietary counts summarised beneath.',
-      },
-      {
-        src: vittlesChecklist,
-        caption: 'Bring lists — group gear claimed by name, kept apart from personal packing',
-        alt: 'A group essentials checklist where each item shows a quantity and the person who claimed it, six of six checked off.',
-      },
-      {
-        src: vittlesOnboarding,
-        caption: 'Onboarding — trip type first, because it changes every downstream constraint',
-        alt: 'An onboarding step asking what kind of trip, offering backpacking or car camping as two large choices.',
-      },
-      {
-        src: vittlesTrips,
-        caption: 'Matching — three candidate trips scored against the constraints given',
-        alt: 'Three suggested backpacking routes, each with drive time, mileage, elevation gain, crowd level and permit requirements.',
-      },
-      {
-        src: vittlesRecipe,
-        caption: 'Recipe detail — calories per ounce sits beside calories per serving',
-        alt: 'A recipe page showing ingredients and, alongside the usual calories per serving, calories per ounce for pack weight.',
-      },
-    ],
-  },
-
   {
     id: 'mealtrip',
     n: '04',
@@ -304,53 +516,29 @@ export const PROJECTS_V2: ProjectV2[] = [
     status: 'Unshipped experiment',
     tag: 'Meal planning for every scenario at once. It got out of hand.',
     cover: mealtripCover,
-    coverAlt:
-      "MealTrip's My Kitchen screen: a personal recipe library shown as cards with food photography.",
-    para:
-      'The idea started off reasonably. I wanted to make a group food planner that was more fun than a spreadsheet. I had just downloaded Claude and started jamming; one poorly defined prompt after another. It was so fun. Add a new feature. Animate some things that nobody expects to be animated. Pack the delightful interface elements in everywhere. It became one planner that could handle any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Gamification for no good reason.Every scenario I added made the data model more general and the interface less usable, until the thing could describe any meal plan and help with none of them. I stopped before launch. Vittles is what that lesson turned into: a few scenarios taken seriously, and more niche. This project taught me an important lesson about scope, and that planning is more important than ever when you are using a generative model to build a product.',
+    coverAlt: 'MealTrip’s My Kitchen screen: a personal recipe library shown as cards with food photography.',
+    coverPos: 'top',
+    sigAt: 'bottom',
+    signature: 'mealtrip',
+    para: 'It started reasonably: a group food planner more fun than a spreadsheet. Then one poorly defined prompt after another. It became one planner for any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Every scenario made the data model more general and the interface less usable, until it could describe any meal plan and help with none. I stopped before launch. Vittles is what that lesson turned into.',
     notes: [
-      {
-        label: 'The problem',
-        body: 'I got caught up in the newbie phase of ai magic. I chased novelty instead of product definition. I was so amazed that I could build things that would have previously taken me a week in a hour or two.',
-      },
-      {
-        label: 'Product decisions',
-        body: 'The useful decision was the one to stop. This project was part of the journey, a learning experience, not a product.',
-      },
-      {
-        label: 'Tech',
-        body: 'React, Tailwind, NextJS - deployed on Vercel',
-      },
+      { label: 'The problem', body: 'I chased novelty instead of product definition. Things that would have taken a week took an hour, and that was the trap.' },
+      { label: 'Product decisions', body: 'The useful decision was the one to stop. This project was a learning experience, not a product.' },
+      { label: 'Tech', body: 'React, Tailwind, Next.js — deployed on Vercel.' },
     ],
     stack: 'React · TypeScript · Node',
     url: null,
     cta: null,
-    /*
-      Ordered as the narrative runs: what it claimed to be, then the three
-      surfaces that show the generality problem the write-up describes — an
-      events list that has to hold trips and parties alike, a recipe library
-      independent of any of them, and a dashboard reporting on all of it.
-    */
     shots: [
       {
-        src: mealtripLanding,
-        alt: 'MealTrip landing page — Plan food for your dinner party',
-        caption: 'Landing — one planner, pitched at every eating situation at once',
-      },
-      {
         src: mealtripEvents,
-        alt: 'Your Events list showing a live backpacking trip',
         caption: 'Events — trips and parties share one model, which is where the trouble started',
-      },
-      {
-        src: mealtripKitchen,
-        alt: 'My Kitchen recipe library with imported recipes',
-        caption: 'My Kitchen — a recipe library that exists independently of any trip',
+        alt: 'Your Events list showing a live backpacking trip.',
       },
       {
         src: mealtripDashboard,
-        alt: 'Dashboard with kitchen totals and a dietary compatibility breakdown',
         caption: 'Dashboard — dietary compatibility across the library, reported before anything was planned',
+        alt: 'Dashboard with kitchen totals and a dietary compatibility breakdown.',
       },
     ],
   },

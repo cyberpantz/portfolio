@@ -1,5 +1,5 @@
-// Every image imported by projectsV2.ts must exist, and every PNG in
-// src/assets/projects must be imported.
+// Every image imported by projectsV2.ts must exist, and every image in
+// src/assets/projects must be imported by it.
 import { build } from 'esbuild';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,7 +16,7 @@ try {
     write: false,
     format: 'esm',
     platform: 'node',
-    loader: { '.png': 'empty', '.jpg': 'empty', '.webp': 'empty' },
+    loader: { '.png': 'empty', '.jpg': 'empty', '.jpeg': 'empty', '.webp': 'empty' },
     logLevel: 'silent',
   });
 } catch (err) {
@@ -25,7 +25,11 @@ try {
 
 const source = readFileSync(entry, 'utf8');
 const referenced = new Set(
-  [...source.matchAll(/assets\/projects\/([\w.-]+\.(?:png|jpe?g|webp))/g)].map((m) => m[1]),
+  [
+    ...source.matchAll(
+      /^import\s+\w+\s+from\s+['"]\.\.\/assets\/projects\/([\w.-]+\.(?:png|jpe?g|webp))['"];?\s*$/gm,
+    ),
+  ].map((m) => m[1]),
 );
 for (const file of readdirSync(join(root, 'src/assets/projects')).filter((f) => /\.(png|jpe?g|webp)$/.test(f)).sort()) {
   if (!referenced.has(file)) failures.push(`src/assets/projects/${file} is not imported by projectsV2.ts`);
