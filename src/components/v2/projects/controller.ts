@@ -51,7 +51,10 @@ export function initProjects(doc: Document = document): ProjectsController {
   let currentId: string | null = null;
   let busy = false;
   let pendingSync = false;
-  let ownTraversal = false;
+  let ownTraversal = 0;
+  // The page's scroll under the lock. Only the controller moves it there.
+  let held: { left: number; top: number } | null = null;
+  const hold = () => { held = { left: win.scrollX, top: win.scrollY }; };
 
   const api: ProjectsController = {
     open: (id) => run(() => openTo(id, true)),
@@ -60,6 +63,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     isBusy: () => busy,
   };
 
+  const calmFades = new WeakMap<HTMLDialogElement, Animation>();
   const dialogs = ids.map(dialogFor).filter((d): d is HTMLDialogElement => !!d);
   if (!dialogs.length || typeof dialogs[0].showModal !== 'function') {
     const idle = async () => {};
@@ -139,11 +143,13 @@ export function initProjects(doc: Document = document): ProjectsController {
     dlg.showModal();
     currentId = id;
     doc.body.dataset.lock = '1';
+    hold();
     const scroller = dlg.querySelector<HTMLElement>('[data-cs-scroll]');
     if (scroller) scroller.scrollTop = 0;
   }
 
   function shut(dlg: HTMLDialogElement): void {
+    calmFades.delete(dlg);
     delete dlg.dataset.stepping;
     dlg.close();
     dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
@@ -166,6 +172,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     card.getBoundingClientRect();
     card.style.transition = '';
     card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    hold();
   }
 
   function finishClose(id: string, navigate: boolean): void {
@@ -176,7 +183,9 @@ export function initProjects(doc: Document = document): ProjectsController {
     cardFor(id)?.focus({ preventScroll: true });
     const s = caseState();
     if (navigate && s) {
-      ownTraversal = true;
+      hold();
+      win.clearTimeout(ownTraversal);
+      ownTraversal = win.setTimeout(() => { ownTraversal = 0; }, 500);
       win.history.go(-s.depth);
     }
   }
@@ -249,6 +258,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     if (!id || !from || !to || next === id) return false;
     const calm = prefersCalm();
     // The backdrop is clear for the grow and the collapse; here it hides the page.
+    calmFades.delete(from);
     from.dataset.stepping = '';
     await settle(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }));
     delete from.dataset.stepping;
@@ -266,7 +276,11 @@ export function initProjects(doc: Document = document): ProjectsController {
     }
     if (calm) {
       to.dataset.stepping = '';
-      void settle(to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })).then(() => {
+      const fade = to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      calmFades.set(to, fade);
+      void settle(fade).then(() => {
+        if (calmFades.get(to) !== fade) return;
+        calmFades.delete(to);
         delete to.dataset.stepping;
       });
     } else {
@@ -341,16 +355,26 @@ export function initProjects(doc: Document = document): ProjectsController {
     });
   });
 
-  // The browser restores the page's scroll after popstate, before the next
-  // frame. Under a case study, or on the way out of one, the page stays where
-  // the controller put it: a step may have scrolled its card into view.
+  // Under a case study, or on the way out of one, the page stays where the
+  // controller put it: a step may have scrolled its card into view. The spec
+  // restores the entry's scroll before popstate, chromium after it, so the
+  // place comes from `held`, never from the window here, and is applied on
+  // both sides of the restore.
   win.addEventListener('popstate', () => {
-    if (currentId || ownTraversal) {
-      const x = win.scrollX;
-      const y = win.scrollY;
-      win.requestAnimationFrame(() => win.scrollTo({ left: x, top: y, behavior: 'instant' }));
+    const place = held;
+    if (place && (currentId || ownTraversal)) {
+      const put = () => win.scrollTo({ ...place, behavior: 'instant' });
+      put();
+      win.requestAnimationFrame(() => {
+        put();
+        win.requestAnimationFrame(() => {
+          put();
+          if (!currentId && held === place) held = null;
+        });
+      });
     }
-    ownTraversal = false;
+    win.clearTimeout(ownTraversal);
+    ownTraversal = 0;
     if (busy) pendingSync = true;
     else sync();
   });

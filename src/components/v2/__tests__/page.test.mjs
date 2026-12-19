@@ -358,6 +358,18 @@ await test('reopened by Forward, a step then close still lands on the card in vi
   await closeAfterStepLandsInView(page);
 });
 
+// The spec restores an entry's scroll before popstate; chromium does it after.
+// Window listeners run in the order they were added, so one added before the
+// controller's plays the spec's order: the page is already at the stale
+// position when the controller sees popstate.
+await test('in spec order (restore before popstate), close still lands on the card in view', async (page) => {
+  await page.addInitScript(() => addEventListener('popstate', () => scrollTo({ top: 0, left: 0, behavior: 'instant' })));
+  await page.reload();
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await closeAfterStepLandsInView(page);
+});
+
 await test('history scroll restoration is never left manual', async (page) => {
   const modes = [];
   modes.push(await page.evaluate(() => history.scrollRestoration));
@@ -415,6 +427,24 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     assert.equal(after.stepping, 0);
   }, { reducedMotion });
 }
+
+await test('a calm step out of a dialog still fading in keeps the ground', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.click('#case-vittles button[data-step="1"]');
+  await idle(page);
+  const seen = await page.evaluate(async () => {
+    const b = document.getElementById('case-the-crumb');
+    const fadeIn = b.getAnimations().find((a) => a.effect.getTiming().duration === 200);
+    b.querySelector('button[data-step="1"]').click();
+    fadeIn.finish();
+    await fadeIn.finished;
+    await new Promise((r) => setTimeout(r));
+    return { stepping: b.hasAttribute('data-stepping'), bg: getComputedStyle(b, '::backdrop').backgroundColor };
+  });
+  assert.ok(seen.stepping, 'the outgoing dialog keeps its ground');
+  assert.match(seen.bg, /^rgb\(\d+, \d+, \d+\)$/, seen.bg);
+}, { reducedMotion: 'reduce' });
 
 // Headless chromium hides scrollbars; a styled one with the flag dropped has width.
 {
