@@ -1,0 +1,43 @@
+// Figures are drawn at scale 1.1 (`.fw img` in v2.css), which trims about 5% off
+// every side. That band must be plain background, or the page cuts into text.
+// MealTrip only: the other projects' figures bleed off the edge by design.
+import sharp from 'sharp';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+const source = readFileSync(join(root, 'src/data/projectsV2.ts'), 'utf8');
+const files = Object.fromEntries(
+  [...source.matchAll(/^import\s+(\w+)\s+from\s+['"]\.\.\/assets\/projects\/([\w.-]+\.(?:jpe?g|png))['"];?$/gm)].map((m) => [m[1], m[2]]),
+);
+const layered = new Set([...source.matchAll(/src:\s*(\w+),\s*\n[^\n]*\n[^\n]*\n\s*layers:/g)].map((m) => m[1]));
+const shots = [...source.matchAll(/^\s+src:\s*(\w+),$/gm)]
+  .map((m) => m[1])
+  .filter((n) => !layered.has(n) && files[n]?.startsWith('mealtrip-'));
+
+const BAND = 0.055;
+const MAX = 1.0;
+
+// The busiest single row or column in each band: text or a button edge scores high, a flat or gradient ground near 0.
+async function edgeScores(path) {
+  const { data, info } = await sharp(path).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels: c } = info;
+  const at = (x, y) => data[(y * w + x) * c];
+  const row = (y) => { let s = 0; for (let x = 1; x < w; x++) s += Math.abs(at(x, y) - at(x - 1, y)); return s / (w - 1); };
+  const col = (x) => { let s = 0; for (let y = 1; y < h; y++) s += Math.abs(at(x, y) - at(x, y - 1)); return s / (h - 1); };
+  const span = (a, b, f) => { let m = 0; for (let i = a; i < b; i++) m = Math.max(m, f(i)); return m; };
+  const bw = Math.round(w * BAND), bh = Math.round(h * BAND);
+  return { top: span(0, bh, row), bottom: span(h - bh, h, row), left: span(0, bw, col), right: span(w - bw, w, col) };
+}
+
+const failures = [];
+if (shots.length < 5) failures.push(`expected at least 5 MealTrip figures, found ${shots.length}`);
+for (const name of shots) {
+  for (const [side, v] of Object.entries(await edgeScores(join(root, 'src/assets/projects', files[name])))) {
+    if (v > MAX) failures.push(`${files[name]}: ${side} edge has detail (${v.toFixed(2)}) that the 1.1 scale crops`);
+  }
+}
+for (const f of failures) console.log(`  FAIL  ${f}`);
+if (failures.length) process.exit(1);
+console.log(`  ok  ${shots.length} MealTrip figures keep their edges clear`);

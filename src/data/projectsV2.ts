@@ -40,6 +40,7 @@ import mealtripWizard from '../assets/projects/mealtrip-wizard.jpg';
 import mealtripTemplates from '../assets/projects/mealtrip-templates.jpg';
 import mealtripKitchen from '../assets/projects/mealtrip-kitchen.jpg';
 import mealtripLock from '../assets/projects/mealtrip-lock.jpg';
+import mealtripGoodbye from '../assets/projects/mealtrip-goodbye.jpg';
 import levDashboard from '../assets/projects/lev-dashboard.jpg';
 import levChatEmpty from '../assets/projects/lev-chat-empty.jpg';
 import levChatChart from '../assets/projects/lev-chat-chart.jpg';
@@ -360,6 +361,49 @@ const vittlesAdmin: Backstage = {
   ],
 };
 
+const mealtripIdentity: Identity = {
+  bg: '#111113',
+  ink: '#fafafa',
+  muted: '#9ca3af',
+  rule: '#27272a',
+  lead: 'Colour follows the kind of event: purple for a party, green for a trip. Yellow marks points, the host’s crown and invitations still waiting for an answer. In dark mode the purple lifts a few shades so it stays readable on the near-black ground. Inter sets the interface, and Playfair Display appears only on invitations and printed menus, in wide capitals and italics.',
+  type: [
+    {
+      name: 'Playfair Display',
+      role: 'Invitations',
+      family: "'Playfair Display', Georgia, serif",
+      weight: 400,
+      track: '0.2em',
+      glyphColor: '#c084fc',
+      use: 'Invitation titles and printed menus, in widely spaced capitals with italic subtitles.',
+      sample: 'IN THIS ECONOMY? YES.',
+      sampleStyle: 'normal',
+      sampleSize: '26px',
+    },
+    {
+      name: 'Inter',
+      role: 'Interface',
+      family: "'Inter', sans-serif",
+      weight: 400,
+      track: '0',
+      glyphColor: '#fafafa',
+      use: 'Every screen outside the invitations.',
+      sample: 'Plan food for your beach weekend.',
+      sampleStyle: 'normal',
+      sampleSize: '20px',
+    },
+  ],
+  colors: [
+    { name: 'Night', hex: '#111113', role: 'The dark-mode ground.' },
+    { name: 'Surface', hex: '#18181b', role: 'Cards and panels.' },
+    { name: 'Text', hex: '#fafafa', role: 'Headlines and body copy in dark mode.' },
+    { name: 'Party', hex: '#9333ea', role: 'Parties, and the primary action.' },
+    { name: 'Party, dark', hex: '#c084fc', role: 'The same purple, lifted for a dark ground.' },
+    { name: 'Trip', hex: '#16a34a', role: 'Trips.' },
+    { name: 'Yellow', hex: '#facc15', role: 'Points, the host’s crown, pending invitations.' },
+  ],
+};
+
 export const PROJECTS_V2: ProjectV2[] = [
   {
     id: 'vittles',
@@ -583,7 +627,13 @@ export const PROJECTS_V2: ProjectV2[] = [
         caption: 'The way into the beta: five emoji in the right order, checked before any page loads',
         alt: 'A lock screen asking for five emoji in the correct order, above a grid of twenty emoji. The chosen emoji are blurred.',
       },
+      {
+        src: mealtripGoodbye,
+        caption: 'And the way out: a goodbye picked at random, from Ciao! to Later, tater!',
+        alt: 'A sign-out screen with a purple waving hand, the word Cheerio!, Thanks for using MealTrip! See you next time, and a countdown to the login page.',
+      },
     ],
+    identity: mealtripIdentity,
     engineering: mealtripEngineering,
   },
 ];

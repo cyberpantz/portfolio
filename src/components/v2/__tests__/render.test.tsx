@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { PROJECTS_V2, type Signature } from '../../../data/projectsV2';
 import SignaturePanel from '../projects/SignaturePanel';
-import IdentityPlate from '../projects/IdentityPlate';
+import IdentityPlate, { PLATE_FONTS } from '../projects/IdentityPlate';
 import EngineeringPlate from '../projects/EngineeringPlate';
 import VisitLink from '../projects/VisitLink';
 
@@ -76,6 +76,9 @@ for (const p of PROJECTS_V2) {
     ok(new RegExp(`data-swatch="${c.hex}" style="[^"]*background:${c.hex}`, 'i').test(html), `${p.id}: swatch ${c.name} background is ${c.hex}`);
   }
   ok(html.includes(`background:${p.identity.bg}`), `${p.id}: plate ground`);
+  for (const t of p.identity.type) {
+    ok(PLATE_FONTS.includes(`family=${t.name.replace(/ /g, '+')}`), `${p.id}: ${t.name} is loaded by PLATE_FONTS`);
+  }
 }
 
 console.log('Engineering');

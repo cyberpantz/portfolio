@@ -3,7 +3,7 @@
 import type { Identity } from '../../../data/projectsV2';
 
 export const PLATE_FONTS =
-  'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=Inter:wght@400;500;600&family=Manrope:wght@500;800&display=swap';
+  'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=Inter:wght@400;500;600&family=Manrope:wght@500;800&family=Playfair+Display:ital@0;1&display=swap';
 
 interface Props {
   identity: Identity;

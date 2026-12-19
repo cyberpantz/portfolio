@@ -70,12 +70,13 @@ const SPEC_SWATCHES: Record<string, string[]> = {
   'the-crumb': ['#faf7f2', '#f4e8ce', '#d9b382', '#8b5a2b', '#6f4520', '#5c7a8c', '#1f1b17'],
   vittles: ['#111f1b', '#172921', '#e8eee2', '#b4d49c', '#d9a862', '#f6f3ea', '#276244'],
   sizer: ['#202720', '#1d4e89', '#14713d', '#5c7000', '#8a5d00', '#b4530f', '#b3261e'],
+  mealtrip: ['#111113', '#18181b', '#fafafa', '#9333ea', '#c084fc', '#16a34a', '#facc15'],
 };
 
-check('identity on vittles, the-crumb and sizer only', () => {
+check('identity on every project', () => {
   assert.deepEqual(
     PROJECTS.filter((p) => p.identity).map((p) => p.id),
-    ['vittles', 'the-crumb', 'sizer'],
+    ['vittles', 'the-crumb', 'sizer', 'mealtrip'],
   );
 });
 
