@@ -29,6 +29,9 @@ const cursorBundle = await build({
   logLevel: 'silent',
 });
 const cursorJs = cursorBundle.outputFiles[0].text;
+const v2css = readFileSync(join(root, 'src/styles/v2.css'), 'utf8');
+const projectsAstro = readFileSync(join(root, 'src/components/v2/Projects.astro'), 'utf8');
+const rule = (src, needle) => src.match(new RegExp(`[^{}]*${needle}[^{}]*\\{[^}]*\\}`))?.[0];
 const html = readFileSync(join(here, 'harness/index.html'), 'utf8');
 
 const server = createServer((req, res) => {
@@ -78,6 +81,7 @@ async function test(name, fn, opts = {}) {
   const page = await context.newPage();
   await page.addInitScript(instrument);
   await page.goto(base);
+  await page.addStyleTag({ content: (v2css.match(/[^{}]*a\[data-case\][^{}]*\{[^}]*\}/g) ?? []).join('\n') + '\n/* */' });
   try {
     await fn(page);
     console.log(`  ok  ${name}`);
@@ -334,6 +338,56 @@ await test('custom cursor hides while a case study is open', async (page) => {
   await page.mouse.move(c.x, c.y);
   await page.mouse.move(c.x + 5, c.y + 5);
   assert.notEqual((await cursorState(page))?.shown, true);
+});
+
+const coverCursor = (page) =>
+  page.evaluate(() => getComputedStyle(document.querySelector('a[data-case] [data-cover]')).cursor);
+
+await test('native cursor hides over covers only while the disc runs', async (page) => {
+  assert.equal(await coverCursor(page), 'none');
+});
+
+await test('native cursor stays on a touch laptop with a fine primary pointer', async (page) => {
+  assert.equal(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches), true);
+  assert.notEqual(await coverCursor(page), 'none');
+}, { context: { hasTouch: true } });
+
+await test('native cursor stays under reduced motion', async (page) => {
+  assert.notEqual(await coverCursor(page), 'none');
+}, { reducedMotion: 'reduce' });
+
+await test('opening recedes the other cards; closing brings them back', async (page) => {
+  const receded = () => page.evaluate(() => [...document.querySelectorAll('a[data-case]')].filter((a) => a.dataset.recede === 'true').map((a) => a.dataset.case));
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  assert.deepEqual(await receded(), ['the-crumb', 'sizer', 'mealtrip']);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('a[data-case="sizer"]')).opacity), '0');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('case-vittles')).backgroundColor), 'rgba(0, 0, 0, 0)');
+  await page.click('#case-vittles [data-close]');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  assert.deepEqual(await receded(), []);
+});
+
+await test('closing clears the recede before the collapse ends', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.evaluate(() => { window.__during = null; const d = document.getElementById('case-vittles'); const c = HTMLDialogElement.prototype.close; HTMLDialogElement.prototype.close = function (...a) { window.__during = document.querySelectorAll('a[data-recede="true"]').length; return c.apply(this, a); }; });
+  await page.click('#case-vittles [data-close]');
+  await idle(page);
+  assert.equal(await page.evaluate(() => window.__during), 0);
+});
+
+await test('no recede under reduced motion', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('a[data-recede]').length), 0);
+}, { reducedMotion: 'reduce' });
+
+await test('the case dialog and its backdrop paint nothing', () => {
+  const tag = projectsAstro.match(/<dialog[^>]*>/)[0];
+  assert.ok(!/bg-cs-ground/.test(tag), 'dialog must not carry the ground');
+  assert.match(rule(v2css, 'dialog\\.cs::backdrop') ?? '', /background:\s*transparent/);
 });
 
 await browser.close();

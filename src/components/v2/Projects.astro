@@ -99,8 +99,8 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
 */}
 {PROJECTS_V2.map((p) => (
   <dialog
-    class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 p-0
-           bg-cs-ground text-cs-1"
+    class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 bg-transparent
+           p-0 text-cs-1"
     id={`case-${p.id}`}
     aria-labelledby={`case-${p.id}-title`}
   >
@@ -120,7 +120,9 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
         way it scrolls any page. The text column sticks inside it
         rather than becoming a second focusable scroll region. */}
     <div data-cs-scroll class="h-full overflow-y-auto [overscroll-behavior:contain]">
-      <CaseStudy project={p} level={2} titleId={`case-${p.id}-title`} />
+      <div class="min-h-full bg-cs-ground">
+        <CaseStudy project={p} level={2} titleId={`case-${p.id}-title`} />
+      </div>
     </div>
   </dialog>
 ))}

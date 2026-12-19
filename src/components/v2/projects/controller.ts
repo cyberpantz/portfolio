@@ -125,8 +125,16 @@ export function initProjects(doc: Document = document): ProjectsController {
     dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   }
 
+  function recede(id: string | null): void {
+    for (const c of cards) {
+      if (id && !prefersCalm() && c.dataset.case !== id) c.dataset.recede = 'true';
+      else delete c.dataset.recede;
+    }
+  }
+
   function finishClose(id: string, navigate: boolean): void {
     dispose();
+    recede(null);
     currentId = null;
     delete doc.body.dataset.lock;
     cardFor(id)?.focus({ preventScroll: true });
@@ -141,6 +149,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const card = cardFor(id);
     const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
     show(dlg, id);
+    recede(id);
     if (push) win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
     let a: Animation;
@@ -160,6 +169,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const dlg = id && dialogFor(id);
     if (!id || !dlg) return false;
     dispose();
+    recede(null);
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
     const card = cardFor(id);
     const well = card?.querySelector<HTMLElement>('[data-cover]') ?? card;

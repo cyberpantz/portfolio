@@ -262,6 +262,10 @@
      fallback for browsers where the custom property will not resolve. */
   dialog::backdrop { background: var(--cs-scrim, rgb(8 8 7 / 0.9)); }
 
+  /* The grid stays visible while the frame grows out of its card; the dialog
+     paints nothing, and the spread supplies its own ground. */
+  dialog.cs::backdrop { background: transparent; }
+
   summary::-webkit-details-marker { display: none; }
 }
 
@@ -340,9 +344,12 @@
   }
   [data-cursor][data-show] { opacity: 1; scale: 1; }
   [data-cursor][data-down] { scale: 0.86; transition-duration: 120ms; }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    a[data-case] [data-cover] { cursor: none; }
+  [data-cursor-on] a[data-case] [data-cover] { cursor: none; }
+
+  a[data-case] {
+    transition: opacity 420ms var(--ease-editorial), transform 560ms var(--ease-editorial);
   }
+  a[data-case][data-recede='true'] { opacity: 0; transform: translateY(32px) scale(0.97); }
 
   /* +/− built from two hairlines; the vertical one retracts on open */
   .job-sign { position: relative; width: 14px; height: 14px; flex: none; }

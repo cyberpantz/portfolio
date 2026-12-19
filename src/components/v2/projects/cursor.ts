@@ -12,6 +12,7 @@ export function initCursor(doc: Document = document): (() => void) | null {
   dot.setAttribute('aria-hidden', 'true');
   dot.textContent = 'View';
   doc.body.append(dot);
+  doc.documentElement.toggleAttribute('data-cursor-on', true);
 
   const set = (on: boolean) => dot.toggleAttribute('data-show', on);
 
@@ -37,5 +38,6 @@ export function initCursor(doc: Document = document): (() => void) | null {
     doc.removeEventListener('pointerup', up);
     doc.documentElement.removeEventListener('pointerleave', leave);
     dot.remove();
+    doc.documentElement.removeAttribute('data-cursor-on');
   };
 }
