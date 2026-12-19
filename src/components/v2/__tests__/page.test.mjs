@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createServer as createHttp } from 'node:http';
 import { createRequire } from 'node:module';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -56,15 +56,26 @@ const controller = (
 const doc = `<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><style>${css}</style></head>
 <body><main>${pageHtml}</main><script>${controller}</script><script>window.projects = Projects.initProjects();</script></body></html>`;
 
+// Images are served as their source files: astro's dev /_image URL carries
+// the file path in `href`.
 const server = createHttp((req, res) => {
-  if (req.url === '/') {
+  const u = new URL(req.url, base0);
+  if (u.pathname === '/') {
     res.writeHead(200, { 'content-type': 'text/html' });
-    res.end(doc);
-  } else {
+    return res.end(doc);
+  }
+  const href = u.pathname === '/_image' ? u.searchParams.get('href') ?? '' : u.pathname;
+  const file = decodeURIComponent(href).replace(/^\/@fs/, '').split('?')[0];
+  try {
+    const body = readFileSync(file);
+    res.writeHead(200, { 'content-type': file.endsWith('.png') ? 'image/png' : 'image/jpeg' });
+    res.end(body);
+  } catch {
     res.writeHead(404);
     res.end();
   }
 });
+const base0 = 'http://127.0.0.1/';
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
@@ -158,6 +169,55 @@ await test('a grid card shows beside the frame at mid-expand', async (page) => {
   assert.ok(seen, 'some card lies outside the frame');
   assert.deepEqual(seen.over, [], `nothing in the dialog paints over ${seen.id}`);
   assert.ok(seen.opacity > 0.2, `${seen.id} is still visible (opacity ${seen.opacity})`);
+});
+
+// The dialog cover asks for a 100vw source the card never loaded. Held back
+// here, the frame must still show the poster while it grows.
+await test('the frame shows the poster from the first frame, even while its own image loads', async (page) => {
+  await page.route(/\/_image\?.*[?&]w=(1600|2000|2600)\b/, async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue().catch(() => {});
+  });
+  const card = page.locator('a[data-case="sizer"]');
+  await card.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const img = document.querySelector('a[data-case="sizer"] [data-cover] img');
+    return img.complete && img.naturalWidth > 0;
+  });
+  await page.mouse.move(1, 1);
+  await card.click();
+  await freezeMidExpand(page, 'sizer');
+  const shown = await page.evaluate(() => {
+    const frame = document.querySelector('#case-sizer [data-frame]');
+    const img = frame.querySelector('img');
+    return { loaded: img.complete && img.naturalWidth > 0, bg: getComputedStyle(frame).backgroundImage, src: img.currentSrc };
+  });
+  assert.ok(!shown.loaded, `the slow cover should still be loading (${shown.src})`);
+  assert.match(shown.bg, /^url\(/, 'the frame shows the card image meanwhile');
+});
+
+await test('a step shows the next poster while its own image loads', async (page) => {
+  await page.route(/\/_image\?.*[?&]w=(1600|2000|2600)\b/, async (route) => {
+    await new Promise((r) => setTimeout(r, 6000));
+    await route.continue().catch(() => {});
+  });
+  await page.locator('a[data-case="the-crumb"]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const img = document.querySelector('a[data-case="the-crumb"] [data-cover] img');
+    return img.complete && img.naturalWidth > 0;
+  });
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.evaluate(() => document.querySelector('#case-vittles [data-cs-scroll]').scrollTo(0, 1e6));
+  await page.click('#case-vittles button[data-step="1"]');
+  await idle(page);
+  const shown = await page.evaluate(() => {
+    const frame = document.querySelector('#case-the-crumb [data-frame]');
+    const img = frame.querySelector('img');
+    return { loaded: img.complete && img.naturalWidth > 0, bg: getComputedStyle(frame).backgroundImage };
+  });
+  assert.ok(!shown.loaded, 'the slow cover should still be loading');
+  assert.match(shown.bg, /^url\(/, 'the frame shows the card image meanwhile');
 });
 
 await test('once open, the case study has no holes from top to bottom', async (page) => {

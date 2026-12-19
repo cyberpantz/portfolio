@@ -111,6 +111,26 @@ export function initProjects(doc: Document = document): ProjectsController {
     });
   }
 
+  const coverOf = (dlg: HTMLDialogElement) => dlg.querySelector<HTMLImageElement>('[data-frame] img');
+
+  // A closed dialog's cover is lazy and shares no URL with the card's, so it is
+  // usually still loading on open. Until it is decoded the frame shows the
+  // card's own image, which is already on screen.
+  function primeCover(dlg: HTMLDialogElement, id: string): void {
+    const big = coverOf(dlg);
+    const frame = big?.parentElement;
+    if (!big || !frame) return;
+    big.loading = 'eager';
+    if (big.complete && big.naturalWidth) return;
+    const small = cardFor(id)?.querySelector<HTMLImageElement>('[data-cover] img');
+    if (!small?.complete || !small.naturalWidth || !small.currentSrc) return;
+    frame.style.backgroundImage = `url("${small.currentSrc}")`;
+    frame.style.backgroundSize = 'cover';
+    frame.style.backgroundPosition = big.style.objectPosition || 'top';
+    const clear = () => { frame.style.backgroundImage = ''; };
+    big.decode().then(clear, () => {});
+  }
+
   function show(dlg: HTMLDialogElement, id: string): void {
     dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     dlg.showModal();
@@ -149,6 +169,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const card = cardFor(id);
     const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
     show(dlg, id);
+    primeCover(dlg, id);
     recede(id);
     if (push) win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
@@ -211,6 +232,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     dispose();
     shut(from);
     show(to, next);
+    primeCover(to, next);
     // Close measures this card mid-flight, so it must already be in place.
     recede(next);
     if (push) {
@@ -237,6 +259,14 @@ export function initProjects(doc: Document = document): ProjectsController {
   }
 
   cards.forEach((card) => {
+    // Start the cover's fetch as soon as the card is a likely click.
+    const warm = () => {
+      const dlg = dialogFor(card.dataset.case!);
+      const big = dlg && coverOf(dlg);
+      if (big) big.loading = 'eager';
+    };
+    card.addEventListener('pointerenter', warm, { once: true });
+    card.addEventListener('focus', warm, { once: true });
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const id = card.dataset.case!;
