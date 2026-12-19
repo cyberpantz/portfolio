@@ -593,7 +593,7 @@ export const PROJECTS_V2: ProjectV2[] = [
       { label: 'Product decisions', body: 'The useful decision was the one to stop. This project was a learning experience, not a product.' },
       { label: 'Tech', body: 'React, Tailwind, Next.js — deployed on Vercel.' },
     ],
-    stack: 'React · TypeScript · Node',
+    stack: 'Next.js · React · TypeScript · Prisma · PostgreSQL · Tailwind · Vercel',
     url: null,
     cta: null,
     shots: [
