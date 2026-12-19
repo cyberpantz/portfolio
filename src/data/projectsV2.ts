@@ -535,7 +535,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     id: 'mealtrip',
     n: '04',
     name: 'MealTrip',
-    year: '2024',
+    year: '2025',
     status: 'Unshipped experiment',
     tag: 'Meal planning for every scenario at once. It got out of hand.',
     cover: mealtripCover,

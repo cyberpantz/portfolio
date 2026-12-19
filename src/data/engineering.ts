@@ -350,7 +350,7 @@ export const mealtripEngineering: Engineering = {
     },
     {
       t: 'Deploys that cope with a live database',
-      b: 'When Prisma meets a production database it has never tracked, the deploy step baselines it instead of failing. Live data moved from SQLite to Postgres and through a second version of the meal grid.',
+      b: 'When Prisma meets a production database it has never tracked, the deploy step baselines it instead of failing. The first prototype ran on SQLite; as it grew, live data moved to Postgres and through a second version of the meal grid.',
     },
     {
       t: 'Sign-in by text message',
