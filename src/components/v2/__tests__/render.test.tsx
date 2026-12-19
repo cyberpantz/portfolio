@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PROJECTS_V2, type Signature } from '../../../data/projectsV2';
 import SignaturePanel from '../projects/SignaturePanel';
 import IdentityPlate from '../projects/IdentityPlate';
+import EngineeringPlate from '../projects/EngineeringPlate';
 import VisitLink from '../projects/VisitLink';
 
 let fails = 0;
@@ -77,6 +78,33 @@ for (const p of PROJECTS_V2) {
   ok(html.includes(`background:${p.identity.bg}`), `${p.id}: plate ground`);
 }
 
+console.log('Engineering');
+for (const p of PROJECTS_V2) {
+  const e = p.engineering;
+  if (!e) continue;
+  const html = renderToStaticMarkup(<EngineeringPlate engineering={e} signature={p.signature} idBase={`${p.id}-eng`} heading="h3" />);
+  const t = decode(html);
+  ok(has(html, 'Engineering'), `${p.id}: eyebrow`);
+  ok(t.includes(e.lead), `${p.id}: lead`);
+  for (const w of ['Decisions', 'How it’s tested', 'Models in the product', 'Models in the building', 'Built with']) ok(has(html, w), `${p.id}: ${w}`);
+  ok(count(html, /data-stat/g) === e.stats.length, `${p.id}: ${e.stats.length} stats`);
+  ok(count(html, /data-decision/g) === e.decisions.length, `${p.id}: decisions`);
+  ok(count(html, /<h3 /g) === e.decisions.length, `${p.id}: a heading per decision`);
+  ok(count(html, /data-layer/g) === e.stack.length, `${p.id}: stack rows`);
+  for (const x of [...e.decisions, ...e.testing, ...e.inApp, ...e.inBuild]) ok(t.includes(x.t) && t.includes(x.b), `${p.id}: ${x.t}`);
+  for (const r of e.stack) ok(t.includes(r.tools) && t.includes(r.note), `${p.id}: ${r.layer}`);
+  const opensWithDecisions = !e.caption && e.stats.length === 0;
+  ok(html.includes(opensWithDecisions ? 'margin-top:0">Decisions<' : 'margin-top:72px">Decisions<'), `${p.id}: Decisions ${opensWithDecisions ? 'opens the plate with no gap' : 'is spaced from what is above it'}`);
+  const svg = count(html, /<svg /g);
+  ok(svg === (e.caption ? 1 : 0), `${p.id}: ${e.caption ? 'one diagram' : 'no diagram'}, got ${svg}`);
+  if (e.caption) {
+    ok(t.includes(e.caption), `${p.id}: caption`);
+    const markers = [...html.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+    ok(html.includes(`id="${p.id}-eng-arrow"`) && markers.length > 0 && markers.every((m) => m === `${p.id}-eng-arrow`), `${p.id}: arrowheads use the project's own marker`);
+    ok(/<svg [^>]*role="img" aria-label="[^"]{20,}"/.test(html), `${p.id}: diagram is labelled`);
+  }
+}
+
 console.log('Visit link');
 const visit = renderToStaticMarkup(<VisitLink url="https://example.com" cta="Visit example" tone="on-dark" />);
 ok(/target="_blank"/.test(visit), 'opens in a new tab');
@@ -106,6 +134,8 @@ const media = (q: string) => {
 ok(/\.idc\{grid-template-columns:repeat\(2/.test(media('(max-width:860px)')), '.idc goes to two columns under 860px');
 ok(/\.sig\{display:none!important;?\}/.test(media('(max-width:900px)')), '.sig is hidden under 900px');
 ok(/\.lvi,\.lvg\{grid-template-columns:1fr;?\}/.test(media('(max-width:860px)')), '.lvi and .lvg stack under 860px');
+ok(/\.eqd,\.eqa,\.eqk\{grid-template-columns:1fr;?\}/.test(media('(max-width:860px)')), '.eqd, .eqa and .eqk stack under 860px');
+ok(/\.eqs\{grid-template-columns:repeat\(2/.test(media('(max-width:860px)')), '.eqs goes to two columns under 860px');
 
 if (fails) {
   console.error(`\n  ${fails} render check(s) failed`);

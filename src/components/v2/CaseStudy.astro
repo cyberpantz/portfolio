@@ -9,6 +9,7 @@ import { PROJECTS_V2, type ProjectV2 } from '../../data/projectsV2';
 import CaseStudyLightbox from './CaseStudyLightbox';
 import SignaturePanel from './projects/SignaturePanel';
 import IdentityPlate from './projects/IdentityPlate';
+import EngineeringPlate from './projects/EngineeringPlate';
 import VisitLink from './projects/VisitLink';
 import { levStyle } from './lev/palette';
 
@@ -247,6 +248,8 @@ const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-
     )}
 
     {p.identity && <IdentityPlate identity={p.identity} />}
+
+    {p.engineering && <EngineeringPlate engineering={p.engineering} signature={p.signature} idBase={`${p.id}-eng-${level}`} heading={Sub} />}
 
     {p.character && (
       <section aria-labelledby={`${p.id}-character-title`} class="mt-[140px]">

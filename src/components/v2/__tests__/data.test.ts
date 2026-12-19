@@ -143,7 +143,7 @@ check('cover framing and signature placement', () => {
       ['vittles', '50% 60%', 'top'],
       ['the-crumb', 'top', 'bottom'],
       ['sizer', '50% 50%', 'bottom'],
-      ['mealtrip', 'top', 'bottom'],
+      ['mealtrip', 'center', 'bottom'],
     ],
   );
 });
@@ -173,6 +173,19 @@ check('every figure and panel has a caption and alt', () => {
   }
 });
 
+check("MealTrip's first figure is layered", () => {
+  const f = byId('mealtrip').shots[0];
+  assert.equal(f.src.file, 'mealtrip-progression.jpg');
+  assert.deepEqual(
+    f.layers.map((l: any) => [l.label, l.x, l.y, l.src.file]),
+    [
+      ['Home', '5%', '5.83%', 'mealtrip-l-home.jpg'],
+      ['A party', '23.13%', '29.17%', 'mealtrip-l-party.jpg'],
+      ['Points', '41.25%', '52.5%', 'mealtrip-l-points.jpg'],
+    ],
+  );
+});
+
 check("the Crumb's first figure is layered", () => {
   const f = byId('the-crumb').shots[0];
   assert.equal(f.src.file, 'crumb-progression.jpg');
@@ -185,9 +198,64 @@ check("the Crumb's first figure is layered", () => {
     ],
   );
   for (const p of PROJECTS) {
-    for (const s of p.shots.slice(p.id === 'the-crumb' ? 1 : 0)) {
+    for (const s of p.shots.slice(p.id === 'the-crumb' || p.id === 'mealtrip' ? 1 : 0)) {
       assert.equal(s.layers, undefined, `${p.id} ${s.caption}`);
     }
+  }
+});
+
+check('engineering on every project; a diagram on all but MealTrip', () => {
+  assert.deepEqual(
+    PROJECTS.map((p) => [p.id, !!p.engineering, !!p.engineering?.caption]),
+    [
+      ['vittles', true, true],
+      ['the-crumb', true, true],
+      ['sizer', true, true],
+      ['mealtrip', true, false],
+    ],
+  );
+});
+
+check('engineering stats: four, except none for MealTrip', () => {
+  assert.deepEqual(
+    PROJECTS.map((p) => [p.id, p.engineering.stats.length]),
+    [
+      ['vittles', 4],
+      ['the-crumb', 4],
+      ['sizer', 4],
+      ['mealtrip', 0],
+    ],
+  );
+});
+
+check('engineering sections are filled in', () => {
+  for (const p of PROJECTS) {
+    const e = p.engineering;
+    assert.match(e.accent, /^#[0-9a-f]{6}$/, `${p.id} accent`);
+    assert.ok(e.lead.trim(), `${p.id} lead`);
+    for (const k of ['decisions', 'testing', 'inApp', 'inBuild', 'stack']) assert.ok(e[k].length > 0, `${p.id} ${k}`);
+    for (const x of [...e.decisions, ...e.testing, ...e.inApp, ...e.inBuild]) assert.ok(x.t.trim() && x.b.trim(), `${p.id}: ${x.t}`);
+    for (const r of e.stack) assert.ok(r.layer.trim() && r.tools.trim() && r.note.trim(), `${p.id}: ${r.layer}`);
+  }
+});
+
+// Counts of the repo itself go stale with the next commit; the copy may only
+// carry numbers that change when a decision does.
+check('engineering copy carries no repo counts', () => {
+  const stale = /\b\d[\d,]*(?:[\s-]+[A-Za-z]+){0,2}?[\s-]+(?:lines?|commits?|tests?|test files?|migrations?|specs?|tables?|data models?|API routes?)\b/i;
+  for (const bad of ['2,849 of 3,519 commits', '903 tests', '36 SQL migrations', '163 written specs', 'a 475-line file', '1,064 test files', '76 Postgres tables', '109 API routes']) {
+    assert.match(bad, stale, `pattern misses "${bad}"`);
+  }
+  for (const p of PROJECTS) {
+    const e = p.engineering;
+    const copy = [
+      e.lead,
+      e.caption ?? '',
+      ...e.stats.map((s: any) => `${s.v} ${s.l}`),
+      ...[...e.decisions, ...e.testing, ...e.inApp, ...e.inBuild].flatMap((x: any) => [x.t, x.b]),
+      ...e.stack.flatMap((r: any) => [r.tools, r.note]),
+    ];
+    for (const c of copy) assert.doesNotMatch(c, stale, `${p.id}: ${c}`);
   }
 });
 

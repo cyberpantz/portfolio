@@ -31,9 +31,15 @@ import sizerFares from '../assets/projects/sizer-fares.jpg';
 import sizerBag from '../assets/projects/sizer-bag.jpg';
 import sizerCompat from '../assets/projects/sizer-compat.jpg';
 import sizerGuide from '../assets/projects/sizer-guide.jpg';
-import mealtripCover from '../assets/projects/mealtrip-cover.png';
-import mealtripEvents from '../assets/projects/mealtrip-events.png';
-import mealtripDashboard from '../assets/projects/mealtrip-dashboard.png';
+import mealtripCover from '../assets/projects/mealtrip-cover.jpg';
+import mealtripProgression from '../assets/projects/mealtrip-progression.jpg';
+import mealtripHome from '../assets/projects/mealtrip-l-home.jpg';
+import mealtripParty from '../assets/projects/mealtrip-l-party.jpg';
+import mealtripPoints from '../assets/projects/mealtrip-l-points.jpg';
+import mealtripWizard from '../assets/projects/mealtrip-wizard.jpg';
+import mealtripTemplates from '../assets/projects/mealtrip-templates.jpg';
+import mealtripKitchen from '../assets/projects/mealtrip-kitchen.jpg';
+import mealtripLock from '../assets/projects/mealtrip-lock.jpg';
 import levDashboard from '../assets/projects/lev-dashboard.jpg';
 import levChatEmpty from '../assets/projects/lev-chat-empty.jpg';
 import levChatChart from '../assets/projects/lev-chat-chart.jpg';
@@ -42,6 +48,13 @@ import vtAdminOverview from '../assets/projects/vt-admin-overview.jpg';
 import vtAdminFlows from '../assets/projects/vt-admin-flows.jpg';
 import vtAdminModels from '../assets/projects/vt-admin-models.jpg';
 import vtAdminEmail from '../assets/projects/vt-admin-email.jpg';
+import {
+  type Engineering,
+  crumbEngineering,
+  mealtripEngineering,
+  sizerEngineering,
+  vittlesEngineering,
+} from './engineering';
 
 export interface Layer {
   src: ImageMetadata;
@@ -145,6 +158,7 @@ export interface ProjectV2 {
   cta: string | null;
   shots: Figure[];
   identity?: Identity;
+  engineering?: Engineering;
   character?: Character;
   backstage?: Backstage;
 }
@@ -411,6 +425,7 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
     ],
     identity: vittlesIdentity,
+    engineering: vittlesEngineering,
     backstage: vittlesAdmin,
   },
   {
@@ -462,6 +477,7 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
     ],
     identity: crumbIdentity,
+    engineering: crumbEngineering,
     character: lev,
   },
   {
@@ -513,6 +529,7 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
     ],
     identity: sizerIdentity,
+    engineering: sizerEngineering,
   },
   {
     id: 'mealtrip',
@@ -522,8 +539,8 @@ export const PROJECTS_V2: ProjectV2[] = [
     status: 'Unshipped experiment',
     tag: 'Meal planning for every scenario at once. It got out of hand.',
     cover: mealtripCover,
-    coverAlt: 'MealTrip’s My Kitchen screen: a personal recipe library shown as cards with food photography.',
-    coverPos: 'top',
+    coverAlt: 'The MealTrip landing page headline: Plan food for your beach weekend, under a badge reading Your all-in-one food planning hub, with buttons to start planning or see how it works.',
+    coverPos: 'center',
     sigAt: 'bottom',
     signature: 'mealtrip',
     para: 'It started reasonably: a group food planner more fun than a spreadsheet. Then one poorly defined prompt after another. It became one planner for any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Every scenario made the data model more general and the interface less usable, until it could describe any meal plan and help with none. I stopped before launch. Vittles is what that lesson turned into.',
@@ -537,16 +554,37 @@ export const PROJECTS_V2: ProjectV2[] = [
     cta: null,
     shots: [
       {
-        src: mealtripEvents,
-        caption: 'Events — trips and parties share one model, which is where the trouble started',
-        alt: 'Your Events list showing a live backpacking trip.',
+        src: mealtripProgression,
+        caption: 'Home, a party, and the points and achievements you earn along the way',
+        alt: 'Three MealTrip screens stacked: the home page with upcoming parties and a dietary breakdown of recipes; a house party page; and an account page of points and unlocked achievements.',
+        layers: [
+          { src: mealtripHome, label: 'Home', x: '5%', y: '5.83%' },
+          { src: mealtripParty, label: 'A party', x: '23.13%', y: '29.17%' },
+          { src: mealtripPoints, label: 'Points', x: '41.25%', y: '52.5%' },
+        ],
       },
       {
-        src: mealtripDashboard,
-        caption: 'Dashboard — dietary compatibility across the library, reported before anything was planned',
-        alt: 'Dashboard with kitchen totals and a dietary compatibility breakdown.',
+        src: mealtripWizard,
+        caption: 'Setting up a house party: the invitation is drawn as the form is filled in',
+        alt: 'A party form with title, description, date and location, beside a live preview of the invitation reading In This Economy? YES.',
+      },
+      {
+        src: mealtripTemplates,
+        caption: 'Templates for each kind of event, from a potluck to a kids’ party',
+        alt: 'The event bar set to Party, with a list of templates open: Potluck, House Party, Picnic or BBQ, Dinner Party and Kids Party.',
+      },
+      {
+        src: mealtripKitchen,
+        caption: 'My Kitchen: recipes imported from the sites that publish them',
+        alt: 'My Kitchen showing recipe cards for cioppino, a vegan chocolate cake and a Tom Collins, each tagged with the site it came from.',
+      },
+      {
+        src: mealtripLock,
+        caption: 'The way into the beta: five emoji in the right order, checked before any page loads',
+        alt: 'A lock screen asking for five emoji in the correct order, above a grid of twenty emoji. The chosen emoji are blurred.',
       },
     ],
+    engineering: mealtripEngineering,
   },
 ];
 
