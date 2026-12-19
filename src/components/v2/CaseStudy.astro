@@ -1,7 +1,16 @@
 ---
+/*
+  One case study: a full-bleed cover with the name and signature panels, then
+  the write-up, figures and sections on the page ground. Rendered inside the
+  homepage dialog (level 2) and on /work/<id> (level 1).
+*/
 import { Image, getImage } from 'astro:assets';
-import type { ProjectV2 } from '../../data/projectsV2';
+import { PROJECTS_V2, type ProjectV2 } from '../../data/projectsV2';
 import CaseStudyLightbox from './CaseStudyLightbox';
+import SignaturePanel from './projects/SignaturePanel';
+import IdentityPlate from './projects/IdentityPlate';
+import VisitLink from './projects/VisitLink';
+import { levStyle } from './lev/palette';
 
 interface Props {
   project: ProjectV2;
@@ -11,17 +20,16 @@ interface Props {
 }
 
 const { project: p, level = 2, titleId } = Astro.props;
+const inDialog = level === 2;
 const Title = level === 1 ? 'h1' : 'h2';
-const NoteHeading = level === 1 ? 'h2' : 'h3';
+const Sub = level === 1 ? 'h2' : 'h3';
 
-/*
-  Full-size sources for the lightbox, generated at build time.
+const at = PROJECTS_V2.findIndex((x) => x.id === p.id);
+const prev = PROJECTS_V2[(at + PROJECTS_V2.length - 1) % PROJECTS_V2.length];
+const next = PROJECTS_V2[(at + 1) % PROJECTS_V2.length];
 
-  The inline plates top out at 1800px because they render in a 55vw column;
-  the lightbox fills the viewport and can zoom past 1:1, so it gets its own
-  2400px webp rather than reusing a column-sized srcset entry and going soft
-  the moment anyone pushes in.
-*/
+// The lightbox fills the viewport and zooms past 1:1, so it gets its own
+// 2400px source rather than a column-sized srcset entry.
 const lightboxSlides = await Promise.all(
   p.shots.map(async (shot) => ({
     src: (await getImage({ src: shot.src, width: 2400, format: 'webp' })).src,
@@ -29,136 +37,302 @@ const lightboxSlides = await Promise.all(
     description: shot.caption,
   })),
 );
+
+const ratio = (img: { width: number; height: number }) => `aspect-ratio: ${img.width} / ${img.height}`;
+const eyebrow = 'm-0 text-meta font-medium tracking-[0.16em] uppercase text-muted';
+const lead = 'm-0 text-[18px]/[1.78] text-ink-2';
+const sectionTitle = 'm-0 font-display text-[clamp(48px,6vw,88px)] font-normal leading-none tracking-[-0.028em] text-ink';
+const caption = 'mt-3.5 flex gap-4 text-caption/[1.6] text-ink-3';
+const key = 'flex-none font-display italic text-accent';
+const stepName = 'mt-3.5 block font-display text-[clamp(34px,4.2vw,64px)] leading-none tracking-[-0.026em] text-ink';
+const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-muted';
 ---
 
-{/*
-  A magazine spread: the text column sticks while the plates scroll
-  past it. Reading order in the markup is text then images, which is
-  also the single-column order below lg — nothing needs reordering.
-*/}
-<div
-  class="mx-auto grid max-w-spread grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-start
-         gap-[clamp(40px,5vw,88px)] px-gut pt-[clamp(56px,6vw,96px)] pb-[clamp(64px,8vw,120px)]
-         max-lg:grid-cols-1 max-lg:gap-[clamp(36px,6vw,56px)]"
->
-  {/*
-    align-self is start by default here, so a text column taller than
-    the viewport scrolls with the page instead of clipping.
-  */}
-  <div data-cs-text class="sticky top-[clamp(56px,6vw,96px)] min-w-0 max-lg:static">
-    <p
-      class="mb-[clamp(18px,2.4vw,28px)] text-meta font-medium tracking-[0.2em] uppercase text-cs-muted"
-    >
-      Project {p.n} — {p.year}{p.status ? ` · ${p.status}` : ''}
-    </p>
+{inDialog && (
+  <div data-x="1" aria-hidden="true" class="pointer-events-none fixed top-0 right-0 left-0 z-4 h-0.5">
+    <div data-prog="1" class="h-full origin-left bg-accent" style="transform: scaleX(0)"></div>
+  </div>
+)}
 
+<div data-x="1" data-b="fade" data-d="460" class="pointer-events-none fixed top-5 right-5 left-5 z-3 flex justify-between">
+  {inDialog ? (
+    <>
+      <button type="button" class="ctl" data-close>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"
+          ><path d="M10 3 5 8l5 5"></path></svg
+        >All projects
+      </button>
+      <button type="button" class="ctl" data-close aria-label="Close case study">
+        <span aria-hidden="true" class="text-muted">Esc</span><svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"><path d="m3 3 10 10M13 3 3 13"></path></svg
+        >
+      </button>
+    </>
+  ) : (
+    <a class="ctl" href="/#projects">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"
+        ><path d="M10 3 5 8l5 5"></path></svg
+      >All projects
+    </a>
+  )}
+</div>
+
+{/* The cover and its ancestors paint nothing: in the dialog the frame grows out
+    of the card over the still-visible grid. The ground starts below it. */}
+<div class="relative h-[100vh] min-h-[560px]">
+  <div data-frame="1" class="absolute top-0 left-0 size-full overflow-hidden bg-paper-2">
+    {p.cover && (
+      <Image
+        class="block size-full object-cover"
+        style={`object-position: ${p.coverPos}`}
+        src={p.cover}
+        alt={p.coverAlt ?? ''}
+        widths={[640, 1200, 1600, 2000, 2600]}
+        sizes="100vw"
+        loading={inDialog ? 'lazy' : 'eager'}
+        decoding="async"
+      />
+    )}
+  </div>
+
+  <div
+    data-x="1"
+    data-b="wipe"
+    data-d="300"
+    class="absolute bottom-0 left-0 box-border w-[min(660px,100%)] bg-[#0d0d0c] px-11 pt-9 pb-11 text-[#f4f2ec]"
+  >
+    <div data-b="fade" data-d="400" class="flex items-baseline gap-3.5">
+      <span class="font-display text-[18px] italic text-[#6fd0c2]">{p.n}</span>
+      <span class="text-meta tracking-[0.16em] uppercase text-[#aaa59c]">{p.year}</span>
+      {p.status && <span class="text-meta tracking-[0.14em] uppercase text-[#aaa59c]">· {p.status}</span>}
+    </div>
     <Title
-      class="font-display text-cs-title font-normal tracking-[-0.032em] text-cs-1"
       id={titleId}
+      class="mt-3.5 mb-0 overflow-hidden font-display text-[clamp(44px,5vw,80px)] font-normal leading-none tracking-[-0.028em]"
     >
-      {p.name}
+      <span data-b="rise" data-d="420" class="block pb-[0.06em]">{p.name}</span>
     </Title>
+    <div data-b="rule" data-d="540" class="mt-[22px] mb-[18px] h-px origin-left bg-[#f4f2ec]"></div>
+    <p data-b="fade" data-d="600" class="m-0 text-[20px]/[1.45] text-[#dcd8cf]">{p.tag}</p>
+    <div data-b="fade" data-d="720" class="mt-6">
+      {p.url && p.cta && <VisitLink url={p.url} cta={p.cta} tone="on-dark" />}
+    </div>
+  </div>
 
-    <p class="mt-5 max-w-[30ch] font-display text-cs-tag italic text-cs-3">{p.tag}</p>
+  <SignaturePanel signature={p.signature} at={p.sigAt} />
+</div>
 
-    <p class="mt-[clamp(24px,3vw,36px)] max-w-[58ch] text-base/[1.76] text-cs-2 [text-wrap:pretty]">
-      {p.para}
-    </p>
+<div data-x="1" class="bg-paper">
+  <div class="mx-auto box-border max-w-[1240px] px-11 pt-[104px] pb-[120px]">
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-x-24 gap-y-14">
+      <p data-in="rise" class="m-0 text-[18px]/[1.78] text-ink-2">{p.para}</p>
+      <div class="border-t border-rule">
+        {p.notes.map((note, i) => (
+          <div data-in="rise" data-dl={120 + i * 110} class="border-b border-rule-2 pt-5 pb-[22px]">
+            <Sub class="m-0 mb-2 text-meta font-medium tracking-[0.16em] uppercase text-muted">{note.label}</Sub>
+            <p class="m-0 text-caption/[1.66] text-ink-3">{note.body}</p>
+          </div>
+        ))}
+        <p class="mt-5 mb-0 text-[13px]/[1.6] text-muted">{p.stack}</p>
+        <div class="mt-6">{p.url && p.cta && <VisitLink url={p.url} cta={p.cta} tone="on-light" />}</div>
+      </div>
+    </div>
 
-    <div
-      class="mt-[clamp(32px,4vw,48px)] flex flex-col gap-[clamp(20px,2.4vw,30px)]
-             border-t border-cs-hair pt-[clamp(24px,3vw,32px)]"
-    >
-      {p.notes.map((note) => (
-        <div>
-          <NoteHeading class="mb-2.5 text-meta font-medium tracking-[0.18em] uppercase text-cs-accent">
-            {note.label}
-          </NoteHeading>
-          <p class="max-w-[52ch] text-caption text-cs-2 [text-wrap:pretty]">{note.body}</p>
-        </div>
+    <div class="mt-24 flex flex-col gap-[72px]">
+      {p.shots.map((shot, i) => (
+        <figure data-in="fig" class="m-0">
+          <div class="fw relative overflow-hidden border border-rule-2 bg-paper-2" style={ratio(shot.src)}>
+            {/* A real button so the figure opens in the lightbox from the keyboard too. */}
+            <button
+              type="button"
+              data-cs-group={p.id}
+              data-cs-shot={i}
+              aria-label={`View larger: ${shot.alt}`}
+              class="block size-full cursor-zoom-in border-0 bg-transparent p-0"
+            >
+              {shot.layers ? (
+                <div class="stg" data-stage="1" aria-hidden="true">
+                  {shot.layers.map((l) => (
+                    <div class="lw" data-l="1" style={`left: ${l.x}; top: ${l.y}`}>
+                      <div class="lb" aria-hidden="true"><i></i><i></i><i></i><span>{l.label}</span></div>
+                      <Image
+                        src={l.src}
+                        alt=""
+                        widths={[640, 900, 1200]}
+                        sizes="(max-width: 1240px) 54vw, 620px"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  ))}
+                  <noscript>
+                    <Image
+                      class="absolute inset-0 block size-full object-cover"
+                      src={shot.src}
+                      alt=""
+                      widths={[640, 900, 1200, 1600, 1800]}
+                      sizes="(max-width: 1240px) 100vw, 1152px"
+                    />
+                  </noscript>
+                </div>
+              ) : (
+                <Image
+                  data-par="1"
+                  class="block size-full object-cover"
+                  src={shot.src}
+                  alt={shot.alt}
+                  widths={[640, 900, 1200, 1600, 1800]}
+                  sizes="(max-width: 1240px) 100vw, 1152px"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+            </button>
+          </div>
+          <figcaption class={caption}><span class={key}>Fig. {i + 1}</span>{shot.caption}</figcaption>
+        </figure>
       ))}
     </div>
 
-    <p
-      class="mt-[clamp(28px,3.4vw,42px)] border-t border-cs-hair pt-[18px] text-meta/[1.7]
-             tracking-[0.14em] uppercase text-cs-muted"
-    >
-      {p.stack}
-    </p>
-
-    {p.url && p.cta && (
-      <a
-        class="group/cta mt-5 inline-flex min-h-11 items-center gap-2.5 text-meta font-medium
-               tracking-[0.16em] uppercase text-cs-accent hover:text-cs-accent-hi"
-        href={p.url}
-        target="_blank"
-        rel="noopener"
-      >
-        {p.cta}
-        <span
-          aria-hidden="true"
-          class="transition-transform duration-500 ease-editorial group-hover/cta:translate-x-[7px]"
-          >→</span
-        >
-        <span class="sr-only"> (opens in a new tab)</span>
-      </a>
-    )}
-  </div>
-
-  <div class="flex min-w-0 flex-col gap-[clamp(32px,4vw,64px)]">
-    {p.shots.length > 0 ? (
-      p.shots.map((shot, i) => (
-        <figure class="m-0">
-          {/*
-            A real button, not a click handler on the image. The plate has to
-            be reachable by keyboard and announce what it does, and wrapping
-            is the cheapest way to get focus, Enter/Space and a label for
-            free. Without JS it is an inert button around an image that still
-            renders — nothing is lost, nothing lies about being interactive
-            beyond a cursor.
-
-            widths/sizes emit a responsive srcset — the source PNGs
-            are 2000–2600px wide and would otherwise ship whole.
-          */}
-          <button
-            type="button"
-            data-cs-group={p.id}
-            data-cs-shot={i}
-            aria-label={`View larger: ${shot.alt}`}
-            class="group/plate block w-full cursor-zoom-in border-0 bg-transparent p-0"
-          >
+    {p.backstage && (
+      <section aria-labelledby={`${p.id}-backstage-title`} class="mt-[140px]">
+        <div class="lvi border-t border-ink pt-7" data-in="rise">
+          <p class={eyebrow}>{p.backstage.eyebrow}</p>
+          <div>
+            <Sub id={`${p.id}-backstage-title`} class={sectionTitle}>{p.backstage.title}</Sub>
+            {p.backstage.paragraphs.map((para, i) => (
+              <p class={`${lead} ${i ? 'mt-[18px]' : 'mt-7'}`}>{para}</p>
+            ))}
+          </div>
+        </div>
+        <figure data-in="fig" class="m-0 mt-16">
+          <div class="fw lvp box-border flex aspect-video items-center justify-center overflow-hidden border border-[#2c4436] bg-[#111f1b] p-[4%]">
             <Image
-              class="h-auto w-full border border-cs-hair transition-opacity duration-500
-                     ease-editorial group-hover/plate:opacity-90"
-              src={shot.src}
-              alt={shot.alt}
-              widths={[640, 900, 1200, 1600, 1800]}
-              sizes="(max-width: 1024px) 100vw, 55vw"
+              class="block max-h-full max-w-full object-contain"
+              src={p.backstage.hero.src}
+              alt={p.backstage.hero.alt}
+              widths={[640, 1200, 1600, 2000]}
+              sizes="(max-width: 1240px) 92vw, 1060px"
               loading="lazy"
               decoding="async"
             />
-          </button>
-          <figcaption class="mt-3 text-meta/[1.6] tracking-[0.12em] uppercase text-cs-muted">
-            {shot.caption}
-          </figcaption>
+          </div>
+          <figcaption class={caption}><span class={key}>{p.backstage.hero.label}</span>{p.backstage.hero.caption}</figcaption>
         </figure>
-      ))
-    ) : (
-      <p
-        class="border border-dashed border-cs-hair px-[clamp(24px,4vw,48px)] py-[clamp(48px,8vw,96px)]
-               text-center text-meta/[1.8] tracking-[0.16em] uppercase text-cs-muted"
-      >
-        No screens kept from this one
-      </p>
+        <div class="lvg mt-14">
+          {p.backstage.panels.map((panel, i) => (
+            <figure data-in="fig" data-dl={i * 140} class="m-0">
+              <div class="fw lvp aspect-[16/10] overflow-hidden border border-[#2c4436] bg-[#111f1b]">
+                <Image
+                  class="block size-full object-cover object-left-top"
+                  src={panel.src}
+                  alt={panel.alt}
+                  widths={[480, 800, 1200]}
+                  sizes="(max-width: 860px) 100vw, 380px"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption class={caption}><span class={key}>{panel.label}</span>{panel.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
     )}
+
+    {p.identity && <IdentityPlate identity={p.identity} />}
+
+    {p.character && (
+      <section aria-labelledby={`${p.id}-character-title`} class="mt-[140px]">
+        <div class="lvi border-t border-ink pt-7" data-in="rise">
+          <p class={eyebrow}>{p.character.eyebrow}</p>
+          <div>
+            <Sub id={`${p.id}-character-title`} class={sectionTitle}>{p.character.name}</Sub>
+            {p.character.paragraphs.map((para, i) => (
+              <p class={`${lead} ${i ? 'mt-[18px]' : 'mt-7'}`}>{para}</p>
+            ))}
+          </div>
+        </div>
+        <figure data-in="fig" class="m-0 mt-16">
+          <div class="fw relative aspect-video overflow-hidden border border-rule-2 bg-[#faf7f2]">
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div class="lev" data-lev="1" style={levStyle('46%')}>
+                <Image
+                  src={p.character.still}
+                  alt={p.character.stillAlt}
+                  widths={[530, 1060]}
+                  sizes="(max-width: 1240px) 42vw, 530px"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
+          <figcaption class={caption}><span class={key}>{p.character.liveLabel}</span>{p.character.liveCaption}</figcaption>
+        </figure>
+        <div class="lvg mt-14">
+          {p.character.panels.map((panel, i) => (
+            <figure data-in="fig" data-dl={i * 140} class="m-0">
+              <div class="fw lvp box-border flex aspect-square items-center justify-center overflow-hidden border border-rule-2 bg-[#f8f6f1] p-[8%]">
+                <Image
+                  class="block max-h-full max-w-full object-contain"
+                  src={panel.src}
+                  alt={panel.alt}
+                  widths={[400, 700, 1100]}
+                  sizes="(max-width: 860px) 84vw, 320px"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption class={caption}><span class={key}>{panel.label}</span>{panel.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div class="mt-[120px]">
+      <div class="pn" data-in="rise">
+        {inDialog ? (
+          <>
+            <button type="button" class="nextp prev" data-step="-1">
+              <span class={stepLabel}>Previous project</span>
+              <span class={stepName}><span class="arr" aria-hidden="true">←</span> {prev.name}</span>
+            </button>
+            <button type="button" class="nextp next" data-step="1">
+              <span class={stepLabel}>Next project</span>
+              <span class={stepName}>{next.name} <span class="arr" aria-hidden="true">→</span></span>
+            </button>
+          </>
+        ) : (
+          <>
+            <a class="nextp prev" href={`/work/${prev.id}`}>
+              <span class={stepLabel}>Previous project</span>
+              <span class={stepName}><span class="arr" aria-hidden="true">←</span> {prev.name}</span>
+            </a>
+            <a class="nextp next" href={`/work/${next.id}`}>
+              <span class={stepLabel}>Next project</span>
+              <span class={stepName}>{next.name} <span class="arr" aria-hidden="true">→</span></span>
+            </a>
+          </>
+        )}
+      </div>
+      <div class="mt-10 flex flex-wrap gap-3">
+        {inDialog ? (
+          <button type="button" class="ctl" data-close>Back to all projects</button>
+        ) : (
+          <a class="ctl" href="/#projects">Back to all projects</a>
+        )}
+        {p.url && p.cta && <VisitLink url={p.url} cta={p.cta} tone="on-light" />}
+      </div>
+    </div>
   </div>
 </div>
 
-{/*
-  client:idle, not client:load — the lightbox is a response to a click that
-  has not happened yet, so it has no business competing with first paint. It
-  is also skipped entirely when there is nothing to open.
-*/}
-{lightboxSlides.length > 0 && (
-  <CaseStudyLightbox client:idle slides={lightboxSlides} group={p.id} />
-)}
+{lightboxSlides.length > 0 && <CaseStudyLightbox client:idle slides={lightboxSlides} group={p.id} />}

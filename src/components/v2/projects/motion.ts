@@ -1,0 +1,230 @@
+// Motion for the Projects case studies: build-in steps, scroll reveals, the
+// frame's expand and collapse, and scroll-linked progress and parallax.
+// Every duration and delay is multiplied by `speed`.
+
+export const EASE = 'cubic-bezier(0.19, 1, 0.22, 1)';
+export const EXIT = 'cubic-bezier(0.65, 0, 0.35, 1)';
+export const POP = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+
+export type BuildKind = 'rise' | 'fade' | 'rule' | 'wipe' | 'pop' | 'stamp' | 'scan' | 'draw';
+
+export interface StepSpec {
+  keyframes: Keyframe[];
+  duration: number;
+  delay: number;
+  easing: string;
+}
+
+export function prefersCalm(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function stepFor(kind: string, d: number, base: number, speed: number, length = 600): StepSpec | null {
+  let keyframes: Keyframe[];
+  let duration = 620;
+  let easing = EASE;
+  switch (kind) {
+    case 'rise':
+      keyframes = [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }];
+      duration = 780;
+      break;
+    case 'fade':
+      keyframes = [
+        { opacity: 0, transform: 'translateY(14px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ];
+      break;
+    case 'rule':
+      keyframes = [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }];
+      duration = 720;
+      break;
+    case 'wipe':
+      keyframes = [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }];
+      duration = 640;
+      break;
+    case 'pop':
+      keyframes = [
+        { opacity: 0, transform: 'scale(0.4)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ];
+      duration = 440;
+      easing = POP;
+      break;
+    case 'stamp':
+      keyframes = [
+        { opacity: 0, transform: 'rotate(-16deg) scale(1.9)' },
+        { opacity: 1, transform: 'rotate(-6deg) scale(1)' },
+      ];
+      duration = 360;
+      easing = 'cubic-bezier(0.3, 1.4, 0.5, 1)';
+      break;
+    case 'scan':
+      keyframes = [
+        { top: '0%', opacity: 1 },
+        { top: '100%', opacity: 1, offset: 0.92 },
+        { top: '100%', opacity: 0 },
+      ];
+      duration = 1000;
+      easing = 'linear';
+      break;
+    case 'draw':
+      keyframes = [{ strokeDashoffset: length }, { strokeDashoffset: 0 }];
+      easing = EXIT;
+      break;
+    default:
+      return null;
+  }
+  return { keyframes, duration: duration * speed, delay: Math.max(0, base + d) * speed, easing };
+}
+
+export function playBuild(root: ParentNode, base: number, speed: number): void {
+  root.querySelectorAll<HTMLElement>('[data-b]').forEach((el) => {
+    const kind = el.getAttribute('data-b') ?? '';
+    let length: number | undefined;
+    if (kind === 'draw') {
+      const path = el as unknown as SVGGeometryElement;
+      length = path.getTotalLength ? Math.ceil(path.getTotalLength()) : 600;
+      el.style.strokeDasharray = String(length);
+    }
+    const spec = stepFor(kind, Number(el.getAttribute('data-d') || 0), base, speed, length);
+    if (!spec) return;
+    const t = el.getAttribute('data-t');
+    el.animate(spec.keyframes, {
+      duration: t ? Number(t) * speed : spec.duration,
+      delay: spec.delay,
+      easing: spec.easing,
+      fill: 'backwards',
+    });
+  });
+}
+
+// Screens arrive one at a time on a single spot, then fan out to the layout the CSS gives them.
+export function deal(stage: HTMLElement, delay: number, speed: number): void {
+  const layers = stage.querySelectorAll<HTMLElement>('[data-l]');
+  if (layers.length < 2) return;
+  const mid = layers[Math.floor(layers.length / 2)];
+  const H = stage.clientHeight;
+  const gap = 480 * speed;
+  const land = 700 * speed;
+  const fan = 1100 * speed;
+  const start = 200 * speed;
+  const fanAt = start + (layers.length - 1) * gap + land + 220 * speed;
+  const T = fanAt + fan;
+  layers.forEach((l, i) => {
+    l.style.opacity = '';
+    const dx = mid.offsetLeft - l.offsetLeft;
+    const dy = mid.offsetTop - l.offsetTop;
+    const at = start + i * gap;
+    const tilt = i % 2 ? 2.5 : -2.5;
+    const hide = { transform: `translate(${dx}px,${dy + H * 0.2}px) rotate(${tilt}deg) scale(.94)`, opacity: 0 };
+    const stack = { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(1)`, opacity: 1 };
+    l.animate(
+      [
+        { offset: 0, ...hide },
+        { offset: at / T, easing: EASE, ...hide },
+        { offset: (at + land) / T, ...stack },
+        { offset: fanAt / T, easing: EASE, ...stack },
+        { offset: 1, transform: 'none', opacity: 1 },
+      ],
+      { duration: T, delay, fill: 'backwards' },
+    );
+  });
+}
+
+function reveal(el: HTMLElement, speed: number): void {
+  const d = Number(el.getAttribute('data-dl') || 0) * speed;
+  if (el.getAttribute('data-in') === 'fig') {
+    const w = el.querySelector<HTMLElement>('.fw');
+    const stage = w?.querySelector<HTMLElement>('[data-stage]') ?? null;
+    const img = w && !stage ? w.querySelector<HTMLElement>('img') : null;
+    const cap = el.querySelector<HTMLElement>('figcaption');
+    if (stage) deal(stage, d, speed);
+    const host = w?.querySelector<HTMLElement>('[data-lev]');
+    if (host) host.dispatchEvent(new CustomEvent('lev:reveal', { detail: { delay: d + 650 * speed } }));
+    if (w) {
+      w.style.clipPath = '';
+      w.animate([{ clipPath: 'inset(10% 7% 10% 7%)' }, { clipPath: 'inset(0% 0% 0% 0%)' }], {
+        duration: 1200 * speed, delay: d, easing: EASE, fill: 'backwards',
+      });
+    }
+    img?.animate([{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], {
+      duration: 1600 * speed, delay: d, easing: EASE, fill: 'backwards',
+    });
+    if (cap) {
+      cap.style.opacity = '';
+      cap.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], {
+        duration: 700 * speed, delay: d + 320 * speed, easing: EASE, fill: 'backwards',
+      });
+    }
+    return;
+  }
+  el.style.opacity = '';
+  el.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], {
+    duration: 900 * speed, delay: d, easing: EASE, fill: 'backwards',
+  });
+}
+
+export function armReveals(scroller: HTMLElement, speed: number): () => void {
+  if (prefersCalm() || typeof IntersectionObserver === 'undefined') return () => {};
+  const io = new IntersectionObserver(
+    (list) => {
+      list.forEach((en) => {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        reveal(en.target as HTMLElement, speed);
+      });
+    },
+    { root: scroller, rootMargin: '0px 0px -10% 0px', threshold: 0.01 },
+  );
+  scroller.querySelectorAll<HTMLElement>('[data-in]').forEach((el) => {
+    if (el.getAttribute('data-in') === 'fig') {
+      const w = el.querySelector<HTMLElement>('.fw');
+      if (w) w.style.clipPath = 'inset(10% 7% 10% 7%)';
+      const cap = el.querySelector<HTMLElement>('figcaption');
+      if (cap) cap.style.opacity = '0';
+      el.querySelectorAll<HTMLElement>('[data-l]').forEach((l) => { l.style.opacity = '0'; });
+    } else {
+      el.style.opacity = '0';
+    }
+    io.observe(el);
+  });
+  return () => io.disconnect();
+}
+
+export function expand(frame: HTMLElement, from: DOMRect, speed: number): Animation {
+  return frame.animate(
+    [
+      { top: `${from.top}px`, left: `${from.left}px`, width: `${from.width}px`, height: `${from.height}px` },
+      { top: '0px', left: '0px', width: `${frame.offsetWidth}px`, height: `${frame.offsetHeight}px` },
+    ],
+    { duration: 580 * speed, easing: EASE },
+  );
+}
+
+// `to` is viewport-relative; the frame scrolls with the scroller, so scrollTop is added back.
+export function collapse(frame: HTMLElement, to: DOMRect, scrollTop: number, speed: number): Animation {
+  return frame.animate(
+    [
+      { top: '0px', left: '0px', width: `${frame.offsetWidth}px`, height: `${frame.offsetHeight}px` },
+      { top: `${to.top + scrollTop}px`, left: `${to.left}px`, width: `${to.width}px`, height: `${to.height}px` },
+    ],
+    { duration: 400 * speed, easing: EXIT, fill: 'forwards' },
+  );
+}
+
+export function onScroll(scroller: HTMLElement, frame: HTMLElement | null): void {
+  if (prefersCalm()) return;
+  const st = scroller.scrollTop;
+  const vh = scroller.clientHeight;
+  const max = scroller.scrollHeight - vh;
+  const bar = scroller.querySelector<HTMLElement>('[data-prog]');
+  if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, st / max) : 0})`;
+  const cover = frame?.querySelector<HTMLElement>('img');
+  if (cover) cover.style.translate = `0 ${Math.round(Math.min(st, vh) * 0.32)}px`;
+  scroller.querySelectorAll<HTMLElement>('[data-par]').forEach((img) => {
+    const r = img.parentElement!.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh) return;
+    const t = (r.top + r.height / 2 - vh / 2) / vh;
+    img.style.translate = `0 ${(t * -5).toFixed(2)}%`;
+  });
+}

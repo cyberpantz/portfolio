@@ -18,31 +18,29 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
     </p>
   </div>
 
-  {/*
-    Cards are real links to the routed case study at /work/<id>.
-    The script below upgrades them into the overlay; without JS they
-    simply navigate. That keeps the design's overlay behaviour, gives
-    every case study a shareable URL, and answers the handoff's open
-    question about routed pages with "both" rather than "either".
-  */}
+  {/* Cards are links to /work/<id>; controller.ts upgrades them to the dialog. */}
   <div
-    class="reveal grid grid-cols-3 gap-[clamp(22px,2.8vw,44px)] border-t border-ink
-           pt-[clamp(28px,3vw,44px)] max-lg:grid-cols-1 max-lg:gap-[clamp(40px,6vw,56px)]"
+    class="reveal grid grid-cols-1 gap-x-[clamp(28px,3.2vw,44px)] gap-y-[clamp(48px,6vw,72px)]
+           border-t border-ink pt-[clamp(28px,3vw,44px)] lg:grid-cols-2"
   >
     {PROJECTS_V2.map((p) => (
       <a class="group/card flex min-w-0 flex-col gap-3 text-ink" href={`/work/${p.id}`} data-case={p.id}>
         {/* border-rule, not rule-2: The Crumb's UI is warm cream and
             near-identical to the paper ground, so the well needs a real
             edge or the thumbnail floats. */}
-        <span class="relative mb-1.5 block aspect-4/3 overflow-hidden border border-rule bg-paper-2">
+        <span
+          data-cover
+          class="relative mb-1.5 block aspect-4/3 overflow-hidden border border-rule bg-paper-2"
+        >
           {p.cover ? (
             <Image
-              class="size-full object-cover object-top transition-transform duration-[1300ms]
+              class="size-full object-cover transition-transform duration-[1300ms]
                      ease-editorial group-hover/card:scale-[1.035] group-focus-visible/card:scale-[1.035]"
               src={p.cover}
+              style={`object-position: ${p.coverPos}`}
               alt={p.coverAlt ?? ''}
-              widths={[420, 640, 900]}
-              sizes="(max-width: 1024px) 100vw, 33vw"
+              widths={[420, 640, 900, 1200]}
+              sizes="(max-width: 1024px) 100vw, 50vw"
               loading="lazy"
               decoding="async"
             />
@@ -86,90 +84,25 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
   </div>
 </section>
 
-{/*
-  One native <dialog> per project. showModal() brings the focus trap,
-  Escape handling, aria-modal and focus restoration with it — the
-  handoff lists "no focus trap" as an open accessibility gap, and this
-  closes it by letting the platform own the behaviour instead of
-  reimplementing it.
-*/}
+{/* One modal <dialog> per project; controller.ts opens, steps and closes it. */}
 {PROJECTS_V2.map((p) => (
   <dialog
-    class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 p-0
-           bg-cs-ground text-cs-1"
+    class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 bg-transparent
+           p-0 text-ink"
     id={`case-${p.id}`}
     aria-labelledby={`case-${p.id}-title`}
   >
-    <form method="dialog" class="fixed top-4 right-4 z-10 m-0">
-      <button
-        value="close"
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 border border-cs-hair
-               bg-cs-ground/80 px-[18px] text-meta font-medium tracking-[0.16em] uppercase
-               text-cs-1 transition-colors duration-300 hover:bg-cs-1 hover:text-cs-ground"
-      >
-        Close <span aria-hidden="true">✕</span>
-      </button>
-    </form>
-
-    {/* One scroll container, so the keyboard scrolls the spread the
-        way it scrolls any page. The text column sticks inside it
-        rather than becoming a second focusable scroll region. */}
+    {/* One scroll container, so the keyboard scrolls the case study the way
+        it scrolls any page. It paints nothing; see CaseStudy.astro. */}
     <div data-cs-scroll class="h-full overflow-y-auto [overscroll-behavior:contain]">
       <CaseStudy project={p} level={2} titleId={`case-${p.id}-title`} />
     </div>
   </dialog>
 ))}
 
-<script is:inline>
-  (function () {
-    var cards = document.querySelectorAll('[data-case]');
-    if (!cards.length) return;
-
-    // Bail out on browsers without showModal — the links still work.
-    var probe = document.querySelector('dialog.cs');
-    if (!probe || typeof probe.showModal !== 'function') return;
-
-    var open = null;
-
-    function show(id, push) {
-      var dlg = document.getElementById('case-' + id);
-      if (!dlg) return false;
-      open = dlg;
-      dlg.showModal();
-      document.body.dataset.lock = '1';
-      var scroller = dlg.querySelector('[data-cs-scroll]');
-      if (scroller) scroller.scrollTop = 0;
-      if (push) history.pushState({ caseId: id }, '', '/work/' + id);
-      return true;
-    }
-
-    cards.forEach(function (card) {
-      card.addEventListener('click', function (e) {
-        // Leave modified clicks alone so "open in new tab" still works.
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        if (show(card.dataset.case, true)) e.preventDefault();
-      });
-    });
-
-    document.querySelectorAll('dialog.cs').forEach(function (dlg) {
-      // Fires for the close button, Escape, and programmatic close.
-      dlg.addEventListener('close', function () {
-        delete document.body.dataset.lock;
-        open = null;
-        if (history.state && history.state.caseId) history.back();
-      });
-
-      // Click on the backdrop — the dialog element itself is the only
-      // hit target outside the scroll container.
-      dlg.addEventListener('click', function (e) {
-        if (e.target === dlg) dlg.close();
-      });
-    });
-
-    window.addEventListener('popstate', function (e) {
-      var id = e.state && e.state.caseId;
-      if (id) show(id, false);
-      else if (open) open.close();
-    });
-  })();
+<script>
+  import { initProjects } from './projects/controller';
+  import { initCursor } from './projects/cursor';
+  initProjects();
+  initCursor();
 </script>

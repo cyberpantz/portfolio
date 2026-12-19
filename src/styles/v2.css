@@ -262,6 +262,12 @@
      fallback for browsers where the custom property will not resolve. */
   dialog::backdrop { background: var(--cs-scrim, rgb(8 8 7 / 0.9)); }
 
+  /* The grid stays visible while the frame grows out of its card; the dialog
+     paints nothing, and the spread supplies its own ground. */
+  dialog.cs::backdrop { background: transparent; }
+  /* During a step the outgoing dialog fades over its case study's ground. */
+  dialog.cs[data-stepping]::backdrop { background: var(--cs-ground, #f6f3ea); }
+
   summary::-webkit-details-marker { display: none; }
 }
 
@@ -313,6 +319,39 @@
     transition: transform 0.5s var(--ease-editorial);
   }
   .nav-underline[aria-current='true']::after { transform: scaleX(1); }
+
+  /* "View" disc from projects/cursor.ts; the native cursor yields only where it runs */
+  [data-cursor] {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 200;
+    display: flex;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--paper);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.3;
+    transition: opacity 260ms ease, scale 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  [data-cursor][data-show] { opacity: 1; scale: 1; }
+  [data-cursor][data-down] { scale: 0.86; transition-duration: 120ms; }
+  [data-cursor-on] a[data-case] [data-cover] { cursor: none; }
+
+  a[data-case] {
+    transition: opacity 420ms var(--ease-editorial), transform 560ms var(--ease-editorial);
+  }
+  a[data-case][data-recede='true'] { opacity: 0; transform: translateY(32px) scale(0.97); }
 
   /* +/− built from two hairlines; the vertical one retracts on open */
   .job-sign { position: relative; width: 14px; height: 14px; flex: none; }
@@ -540,5 +579,143 @@
     background-size: 6px 6px, 6px 6px;
     background-repeat: no-repeat;
     padding-right: 40px;
+  }
+}
+
+/* ============================================================
+   Case study — CaseStudy.astro and components/v2/projects.
+   The cover panels (.sig, the name panel, .vis.on-dark) stay
+   dark in both themes; everything on the page ground follows it.
+   ============================================================ */
+
+@layer components {
+  .ctl {
+    all: unset;
+    box-sizing: border-box;
+    pointer-events: auto;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 18px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    font: 500 12px/1 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transition: background 300ms;
+  }
+  .ctl:hover { background: var(--paper-2); }
+  .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .vis {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 18px;
+    font: 500 12px/1 var(--font-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transition: background 300ms, color 300ms;
+  }
+  .vis.on-dark { color: #6fd0c2; border: 1px solid #6fd0c2; }
+  .vis.on-dark:hover { background: #6fd0c2; color: #0d0d0c; }
+  .vis.on-light { color: var(--paper); background: var(--ink); border: 1px solid var(--ink); }
+  .vis.on-light:hover { background: var(--accent); border-color: var(--accent); }
+  .vis:focus-visible { outline: 2px solid #6fd0c2; outline-offset: 3px; }
+  .vis .ar { transition: transform 500ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .vis:hover .ar { transform: translate(3px, -3px); }
+
+  .nextp {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    border-top: 1px solid var(--ink);
+    padding: 40px 0 8px;
+  }
+  .nextp:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  .nextp .arr { display: inline-block; transition: transform 600ms var(--ease-editorial); }
+  .nextp.next { text-align: right; }
+  .nextp.next:hover .arr { transform: translateX(14px); }
+  .nextp.prev:hover .arr { transform: translateX(-14px); }
+  .pn { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+  @media (max-width: 700px) {
+    .pn { grid-template-columns: 1fr; }
+    .nextp.next { text-align: left; }
+  }
+
+  /* Figures start slightly over-scaled so the scroll parallax never shows an edge */
+  .fw img { scale: 1.1; }
+  .fw.lvp img,
+  .fw .lw img { scale: 1; }
+
+  .idt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 64px; }
+  .idc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 860px) {
+    .idt { grid-template-columns: 1fr; }
+    .idc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .lvi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px 96px; }
+  .lvg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  @media (max-width: 860px) {
+    .lvi, .lvg { grid-template-columns: 1fr; }
+  }
+  .lev:has(canvas) { cursor: pointer; }
+  .lev img { width: 100%; height: auto; }
+  .fw .lev img { scale: 1; }
+  .lev canvas,
+  .lev img {
+    display: block;
+    -webkit-mask-image: linear-gradient(transparent, #000 16%);
+    mask-image: linear-gradient(transparent, #000 16%);
+  }
+
+  /* Layered figure: browser windows dealt onto one stage, sized in container units */
+  .stg { position: absolute; inset: 0; background: #efe5d7; container-type: inline-size; overflow: hidden; }
+  .lw {
+    position: absolute;
+    width: 53.75%;
+    border-radius: 0.875cqw;
+    overflow: hidden;
+    background: #f9f7f2;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 0.75cqw 2cqw rgba(0, 0, 0, 0.08), 0 3cqw 6cqw -1.5cqw rgba(0, 0, 0, 0.28);
+  }
+  .lb {
+    height: 2.5cqw;
+    display: flex;
+    align-items: center;
+    gap: 0.5cqw;
+    padding: 0 1cqw;
+    background: #f4f2ee;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  }
+  .lb i { width: 0.69cqw; height: 0.69cqw; border-radius: 50%; background: rgba(0, 0, 0, 0.13); }
+  .lb span {
+    margin: 0 auto;
+    transform: translateX(-1.9cqw);
+    padding: 0.3cqw 1.1cqw;
+    border-radius: 0.44cqw;
+    background: rgba(0, 0, 0, 0.05);
+    font: 400 0.78cqw/1.2 var(--font-sans);
+    color: rgba(0, 0, 0, 0.5);
+  }
+  .lw img { display: block; width: 100%; aspect-ratio: 2435 / 1302; object-fit: cover; }
+
+  .sig[data-at='top'] { top: 112px; bottom: auto !important; }
+  @media (max-width: 900px) {
+    .sig { display: none !important; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fw img { scale: 1; }
+    .nextp .arr { transition: none; }
   }
 }
