@@ -6,6 +6,7 @@
 // holding `[data-cs-scroll]`, `[data-frame]`, `[data-x]`, `[data-close]` and
 // `[data-step="1"|"-1"]`. Only the card and the dialog are required.
 
+import { watchLev } from '../lev/host';
 import { EASE, armReveals, collapse, expand, onScroll, playBuild, prefersCalm } from './motion';
 
 export interface ProjectsController {
@@ -94,6 +95,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const scroller = dlg.querySelector<HTMLElement>('[data-cs-scroll]');
     if (!scroller) return;
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
+    dlg.querySelectorAll<HTMLElement>('[data-lev]').forEach((host) => onDispose(watchLev(host)));
     onDispose(armReveals(scroller, 1));
     onScroll(scroller, frame);
     let queued = 0;

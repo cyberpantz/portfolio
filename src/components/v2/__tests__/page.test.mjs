@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import { createServer as createHttp } from 'node:http';
 import { createRequire } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -42,24 +42,35 @@ try {
 }
 assert.ok(css.includes('.bg-paper'), 'compiled CSS carries the utilities');
 
-const controller = (
-  await build({
-    entryPoints: [join(root, 'src/components/v2/projects/controller.ts')],
-    bundle: true,
-    write: false,
-    format: 'iife',
-    globalName: 'Projects',
-    logLevel: 'silent',
-  })
-).outputFiles[0].text;
+// Split as the site's build splits it, so a request for Lev's chunk is visible.
+const split = await build({
+  entryPoints: { controller: join(root, 'src/components/v2/projects/controller.ts') },
+  bundle: true,
+  splitting: true,
+  format: 'esm',
+  outdir: '/js',
+  write: false,
+  metafile: true,
+  logLevel: 'silent',
+});
+const chunks = new Map(split.outputFiles.map((f) => [f.path, f.text]));
+const threeChunks = Object.entries(split.metafile.outputs)
+  .filter(([, o]) => Object.keys(o.inputs).some((i) => i.includes('node_modules/three')))
+  .map(([out]) => '/js/' + basename(out));
+assert.ok(threeChunks.length && threeChunks.every((c) => chunks.has(c)), `three chunks are served: ${threeChunks}`);
+assert.ok(!threeChunks.includes('/js/controller.js'), 'three sits outside the controller chunk');
 
 const doc = `<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><style>${css}</style></head>
-<body><main>${pageHtml}</main><script>${controller}</script><script>window.projects = Projects.initProjects();</script></body></html>`;
+<body><main>${pageHtml}</main><script type="module">import { initProjects } from '/js/controller.js'; window.projects = initProjects();</script></body></html>`;
 
 // Images are served as their source files: astro's dev /_image URL carries
 // the file path in `href`.
 const server = createHttp((req, res) => {
   const u = new URL(req.url, base0);
+  if (chunks.has(u.pathname)) {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    return res.end(chunks.get(u.pathname));
+  }
   if (u.pathname === '/') {
     res.writeHead(200, { 'content-type': 'text/html' });
     return res.end(doc);
@@ -85,6 +96,8 @@ const failures = [];
 async function test(name, fn, opts = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference', ...opts });
   const page = await context.newPage();
+  page.requested = [];
+  page.on('request', (r) => page.requested.push(new URL(r.url()).pathname));
   await page.goto(base);
   try {
     await fn(page);
@@ -261,6 +274,49 @@ await test('previous and next step in the dialog; close returns to the stepped-t
   await idle(page);
   assert.equal(await page.evaluate(() => document.querySelectorAll('dialog[open]').length), 0);
 });
+
+async function showLev(page) {
+  await page.click('a[data-case="the-crumb"]');
+  await idle(page);
+  await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
+}
+const stillShown = (page) =>
+  page.evaluate(async () => {
+    const img = document.querySelector('#case-the-crumb [data-lev] img');
+    await img.decode().catch(() => {});
+    const r = img.getBoundingClientRect();
+    return !img.hidden && r.width > 100 && r.height > 50 && img.naturalWidth > 0 && getComputedStyle(img).visibility === 'visible';
+  });
+const fetchedThree = (page) => page.requested.filter((p) => threeChunks.includes(p));
+
+await test('Lev runs in 3D on a wide screen with a fine pointer', async (page) => {
+  await showLev(page);
+  await page.waitForFunction(() => document.querySelector('#case-the-crumb [data-lev] canvas'), null, { timeout: 8000 });
+  assert.ok(fetchedThree(page).length > 0, 'three was fetched');
+  assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), true);
+});
+
+await test('no three under reduced motion', async (page) => {
+  await showLev(page);
+  await page.waitForTimeout(1200);
+  assert.deepEqual(fetchedThree(page), []);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0);
+  assert.ok(await stillShown(page), 'the still is visible');
+}, { reducedMotion: 'reduce' });
+
+await test('no three on a narrow screen', async (page) => {
+  await showLev(page);
+  await page.waitForTimeout(1200);
+  assert.deepEqual(fetchedThree(page), []);
+  assert.ok(await stillShown(page), 'the still is visible');
+}, { viewport: { width: 600, height: 900 } });
+
+await test('no three on a touch screen', async (page) => {
+  await showLev(page);
+  await page.waitForTimeout(1200);
+  assert.deepEqual(fetchedThree(page), []);
+  assert.ok(await stillShown(page), 'the still is visible');
+}, { hasTouch: true, isMobile: true });
 
 await browser.close();
 server.close();

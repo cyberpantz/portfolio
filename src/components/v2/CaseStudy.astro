@@ -10,6 +10,7 @@ import CaseStudyLightbox from './CaseStudyLightbox';
 import SignaturePanel from './projects/SignaturePanel';
 import IdentityPlate from './projects/IdentityPlate';
 import VisitLink from './projects/VisitLink';
+import { levStyle } from './lev/palette';
 
 interface Props {
   project: ProjectV2;
@@ -261,7 +262,16 @@ const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-
         <figure data-in="fig" class="m-0 mt-16">
           <div class="fw relative aspect-video overflow-hidden border border-rule-2 bg-[#faf7f2]">
             <div class="absolute inset-0 flex items-center justify-center">
-              <div class="lev" data-lev="1" aria-hidden="true" style="width: 46%"></div>
+              <div class="lev" data-lev="1" style={levStyle('46%')}>
+                <Image
+                  src={p.character.still}
+                  alt={p.character.stillAlt}
+                  widths={[530, 1060]}
+                  sizes="(max-width: 1240px) 42vw, 530px"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
             </div>
           </div>
           <figcaption class={caption}><span class={key}>{p.character.liveLabel}</span>{p.character.liveCaption}</figcaption>

@@ -169,6 +169,7 @@ check('every figure and panel has a caption and alt', () => {
       assert.ok(f.src?.file, `${p.id} src missing: ${f.caption}`);
     }
     assert.ok(p.cover?.file && p.coverAlt?.trim(), `${p.id} cover`);
+    if (p.character) assert.ok(p.character.still?.file && p.character.stillAlt?.trim(), `${p.id} character still`);
   }
 });
 

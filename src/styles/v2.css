@@ -666,8 +666,11 @@
   @media (max-width: 860px) {
     .lvi, .lvg { grid-template-columns: 1fr; }
   }
-  .lev { cursor: pointer; }
-  .lev canvas {
+  .lev:has(canvas) { cursor: pointer; }
+  .lev img { width: 100%; height: auto; }
+  .fw .lev img { scale: 1; }
+  .lev canvas,
+  .lev img {
     display: block;
     -webkit-mask-image: linear-gradient(transparent, #000 16%);
     mask-image: linear-gradient(transparent, #000 16%);

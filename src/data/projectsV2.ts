@@ -37,6 +37,7 @@ import mealtripDashboard from '../assets/projects/mealtrip-dashboard.png';
 import levDashboard from '../assets/projects/lev-dashboard.jpg';
 import levChatEmpty from '../assets/projects/lev-chat-empty.jpg';
 import levChatChart from '../assets/projects/lev-chat-chart.jpg';
+import levStill from '../assets/projects/lev-still.png';
 import vtAdminOverview from '../assets/projects/vt-admin-overview.jpg';
 import vtAdminFlows from '../assets/projects/vt-admin-flows.jpg';
 import vtAdminModels from '../assets/projects/vt-admin-models.jpg';
@@ -101,6 +102,9 @@ export interface Character {
   paragraphs: string[];
   liveCaption: string;
   liveLabel: string;
+  /** Stands in for the live 3D Lev under reduced motion, without WebGL, on narrow or touch screens. */
+  still: ImageMetadata;
+  stillAlt: string;
   panels: CharacterPanel[];
 }
 
@@ -283,6 +287,8 @@ const lev: Character = {
   ],
   liveLabel: 'Home page',
   liveCaption: 'Live, in 3D. He watches your cursor, hops when clicked, chases a crumb dropped beside him, and naps in his basket when left alone.',
+  still: levStill,
+  stillAlt: 'Lev, a round, smiling loaf of dough, sitting beside his bread basket.',
   panels: [
     {
       src: levDashboard,

@@ -29,6 +29,16 @@ const cursorBundle = await build({
   logLevel: 'silent',
 });
 const cursorJs = cursorBundle.outputFiles[0].text;
+const levJs = (
+  await build({
+    entryPoints: [join(root, 'src/components/v2/lev/host.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'Lev',
+    logLevel: 'silent',
+  })
+).outputFiles[0].text;
 const v2css = readFileSync(join(root, 'src/styles/v2.css'), 'utf8');
 const projectsAstro = readFileSync(join(root, 'src/components/v2/Projects.astro'), 'utf8');
 const rule = (src, needle) => src.match(new RegExp(`[^{}]*${needle}[^{}]*\\{[^}]*\\}`))?.[0];
@@ -38,6 +48,9 @@ const server = createServer((req, res) => {
   if (req.url === '/controller.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
     res.end(js);
+  } else if (req.url === '/lev.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(levJs);
   } else if (req.url === '/cursor.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
     res.end(cursorJs);
@@ -228,6 +241,56 @@ await test('disposers run on step and on close', async (page) => {
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
   await idle(page);
   assert.deepEqual(await page.evaluate(() => window.__disposed), ['a', 'b']);
+});
+
+// Lev is the only canvas in the harness. Each visit to The Crumb scrolls him
+// into view and waits for him to mount, so every lap really builds a scene.
+await test('one canvas after ten laps', async (page) => {
+  await page.evaluate(() => {
+    window.__maxCanvas = 0;
+    new MutationObserver(() => {
+      window.__maxCanvas = Math.max(window.__maxCanvas, document.querySelectorAll('canvas').length);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  let mounts = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.evaluate(() => window.projects.step(1));
+    await idle(page);
+    if ((await openIds(page))[0] === 'case-the-crumb') {
+      await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
+      await page.waitForFunction(() => document.querySelector('#case-the-crumb [data-lev] canvas'), null, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), true, 'the still gives way');
+      mounts++;
+    }
+    assert.ok((await page.evaluate(() => document.querySelectorAll('canvas').length)) <= 1, `step ${i + 1}`);
+  }
+  assert.equal(mounts, 10);
+  await page.evaluate(() => window.projects.step(1));
+  await idle(page);
+  await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
+  await page.waitForFunction(() => document.querySelector('canvas'), null, { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0);
+  assert.equal(await page.evaluate(() => window.__maxCanvas), 1);
+  assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), false, 'the still is back');
+});
+
+await test('disposing before the import resolves mounts nothing', async (page) => {
+  await page.addScriptTag({ url: '/lev.js' });
+  const canvases = await page.evaluate(async () => {
+    const host = document.querySelector('#case-the-crumb [data-lev]');
+    document.getElementById('case-the-crumb').show();
+    const dispose = Lev.watchLev(host);
+    host.dispatchEvent(new CustomEvent('lev:reveal', { detail: { delay: 0 } }));
+    dispose();
+    await new Promise((r) => setTimeout(r, 300));
+    return document.querySelectorAll('canvas').length;
+  });
+  assert.equal(canvases, 0);
 });
 
 await test('reduced motion', async (page) => {
