@@ -1,0 +1,282 @@
+// Opens the Projects case studies as modal dialogs over the homepage: the card's
+// cover grows into the dialog's frame, steps swap dialogs in place, and every
+// way out plays the collapse back to the card. Each open has a URL in history.
+//
+// Markup: card `a[data-case=<id>]` holding `[data-cover]`; `dialog#case-<id>`
+// holding `[data-cs-scroll]`, `[data-frame]`, `[data-x]`, `[data-close]` and
+// `[data-step="1"|"-1"]`. Only the card and the dialog are required.
+
+import { EASE, armReveals, collapse, expand, onScroll, playBuild, prefersCalm } from './motion';
+
+export interface ProjectsController {
+  open(id: string): Promise<void>;
+  close(): Promise<void>;
+  step(dir: 1 | -1): Promise<void>;
+  isBusy(): boolean;
+}
+
+interface CaseState {
+  caseId: string;
+  depth: number;
+}
+
+const disposers: Array<() => void> = [];
+
+// Runs `fn` when the open case study closes or is stepped away from.
+export function onDispose(fn: () => void): void {
+  disposers.push(fn);
+}
+
+function dispose(): void {
+  for (const fn of disposers.splice(0).reverse()) {
+    try {
+      fn();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+}
+
+const settle = (a: Animation) => a.finished.then(() => {}, () => {});
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export function initProjects(doc: Document = document): ProjectsController {
+  const win = doc.defaultView!;
+  const cards = [...doc.querySelectorAll<HTMLAnchorElement>('a[data-case]')];
+  const ids = cards.map((c) => c.dataset.case!);
+  const dialogFor = (id: string) => doc.getElementById(`case-${id}`) as HTMLDialogElement | null;
+  const cardFor = (id: string) => cards.find((c) => c.dataset.case === id) ?? null;
+
+  let currentId: string | null = null;
+  let busy = false;
+  // A dialog we close ourselves must not run the fallback cleanup in its `close` listener.
+  let closingByUs = false;
+  let pendingSync = false;
+
+  const api: ProjectsController = {
+    open: (id) => run(() => openTo(id, true)),
+    close: () => run(() => closeTo(true)),
+    step: (dir) => run(() => stepBy(dir)),
+    isBusy: () => busy,
+  };
+
+  const dialogs = ids.map(dialogFor).filter((d): d is HTMLDialogElement => !!d);
+  if (!dialogs.length || typeof dialogs[0].showModal !== 'function') {
+    const idle = async () => {};
+    return { open: idle, close: idle, step: idle, isBusy: () => false };
+  }
+
+  const caseState = (): CaseState | null => {
+    const s = win.history.state as Partial<CaseState> | null;
+    return s && typeof s.caseId === 'string' ? { caseId: s.caseId, depth: s.depth ?? 1 } : null;
+  };
+
+  async function run(op: () => Promise<boolean>): Promise<void> {
+    if (busy) return;
+    busy = true;
+    try {
+      await op();
+    } finally {
+      busy = false;
+    }
+    if (pendingSync) sync();
+  }
+
+  // Brings the dialogs in line with history after Back or Forward.
+  function sync(): void {
+    pendingSync = false;
+    const id = caseState()?.caseId ?? null;
+    if (id === currentId) return;
+    if (!id) void run(() => closeTo(false));
+    else if (!currentId) void run(() => openTo(id, false));
+    else void run(() => swapTo(id, false));
+  }
+
+  function arm(dlg: HTMLDialogElement): void {
+    const scroller = dlg.querySelector<HTMLElement>('[data-cs-scroll]');
+    if (!scroller) return;
+    const frame = dlg.querySelector<HTMLElement>('[data-frame]');
+    onDispose(armReveals(scroller, 1));
+    onScroll(scroller, frame);
+    let queued = 0;
+    const handler = () => {
+      if (queued) return;
+      queued = win.requestAnimationFrame(() => {
+        queued = 0;
+        onScroll(scroller, frame);
+      });
+    };
+    scroller.addEventListener('scroll', handler, { passive: true });
+    onDispose(() => {
+      scroller.removeEventListener('scroll', handler);
+      if (queued) win.cancelAnimationFrame(queued);
+    });
+  }
+
+  function show(dlg: HTMLDialogElement, id: string): void {
+    dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    dlg.showModal();
+    currentId = id;
+    doc.body.dataset.lock = '1';
+    const scroller = dlg.querySelector<HTMLElement>('[data-cs-scroll]');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  function shut(dlg: HTMLDialogElement): void {
+    closingByUs = true;
+    try {
+      dlg.close();
+    } finally {
+      closingByUs = false;
+    }
+    dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  }
+
+  function finishClose(id: string, navigate: boolean): void {
+    dispose();
+    currentId = null;
+    delete doc.body.dataset.lock;
+    cardFor(id)?.focus({ preventScroll: true });
+    const s = caseState();
+    if (navigate && s) win.history.go(-s.depth);
+  }
+
+  async function openTo(id: string, push: boolean): Promise<boolean> {
+    if (currentId) return false;
+    const dlg = dialogFor(id);
+    if (!dlg) return false;
+    const card = cardFor(id);
+    const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
+    show(dlg, id);
+    if (push) win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
+    const frame = dlg.querySelector<HTMLElement>('[data-frame]');
+    let a: Animation;
+    if (!prefersCalm() && frame && from) {
+      a = expand(frame, from, 1);
+      playBuild(dlg, 0, 1);
+    } else {
+      a = dlg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    }
+    arm(dlg);
+    await settle(a);
+    return true;
+  }
+
+  async function closeTo(navigate: boolean): Promise<boolean> {
+    const id = currentId;
+    const dlg = id && dialogFor(id);
+    if (!id || !dlg) return false;
+    dispose();
+    const frame = dlg.querySelector<HTMLElement>('[data-frame]');
+    const card = cardFor(id);
+    const well = card?.querySelector<HTMLElement>('[data-cover]') ?? card;
+    const scroller = dlg.querySelector<HTMLElement>('[data-cs-scroll]');
+
+    if (prefersCalm() || !frame || !well) {
+      await settle(dlg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+    } else {
+      const cover = frame.querySelector<HTMLElement>('img');
+      if (cover) cover.style.translate = '';
+      dlg.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => {
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+      });
+      let st = scroller?.scrollTop ?? 0;
+      const far = st > frame.offsetHeight * 0.5;
+      if (far) {
+        await sleep(140);
+        scroller!.scrollTop = 0;
+        st = 0;
+      }
+      const a = collapse(frame, well.getBoundingClientRect(), st, 1);
+      if (far) frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+      await settle(a);
+    }
+    if (currentId !== id) return true;
+    shut(dlg);
+    finishClose(id, navigate);
+    return true;
+  }
+
+  async function swapTo(next: string, push: boolean): Promise<boolean> {
+    const id = currentId;
+    const from = id && dialogFor(id);
+    const to = dialogFor(next);
+    if (!id || !from || !to || next === id) return false;
+    const calm = prefersCalm();
+    await settle(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }));
+    if (currentId !== id) return true;
+    dispose();
+    shut(from);
+    show(to, next);
+    if (push) {
+      const depth = (caseState()?.depth ?? 0) + 1;
+      win.history.pushState({ caseId: next, depth } satisfies CaseState, '', `/work/${next}`);
+    }
+    if (calm) {
+      to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    } else {
+      to.querySelector<HTMLElement>('[data-frame] img')?.animate(
+        [{ transform: 'scale(1.08)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+        { duration: 1100, easing: EASE },
+      );
+      playBuild(to, -200, 1);
+    }
+    arm(to);
+    return true;
+  }
+
+  function stepBy(dir: 1 | -1): Promise<boolean> {
+    if (!currentId) return Promise.resolve(false);
+    const next = ids[(ids.indexOf(currentId) + dir + ids.length) % ids.length];
+    return swapTo(next, true);
+  }
+
+  cards.forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const id = card.dataset.case!;
+      if (!dialogFor(id)) return;
+      e.preventDefault();
+      void api.open(id);
+    });
+  });
+
+  dialogs.forEach((dlg) => {
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const step = t.closest<HTMLElement>('[data-step]');
+      if (step) {
+        e.preventDefault();
+        void api.step(step.dataset.step === '-1' ? -1 : 1);
+      } else if (t.closest('[data-close]') || t === dlg) {
+        e.preventDefault();
+        void api.close();
+      }
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      void api.close();
+    });
+    dlg.addEventListener('cancel', (e) => {
+      if (!e.cancelable) return;
+      e.preventDefault();
+      void api.close();
+    });
+    // The browser can still close a dialog itself (a form with method="dialog",
+    // a cancel it will not let us prevent); clean up after it.
+    dlg.addEventListener('close', () => {
+      if (closingByUs || !currentId || dialogFor(currentId) !== dlg) return;
+      dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      finishClose(currentId, true);
+      busy = false;
+    });
+  });
+
+  win.addEventListener('popstate', () => {
+    if (busy) pendingSync = true;
+    else sync();
+  });
+
+  return api;
+}

@@ -103,6 +103,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
     <form method="dialog" class="fixed top-4 right-4 z-10 m-0">
       <button
         value="close"
+        data-close
         class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 border border-cs-hair
                bg-cs-ground/80 px-[18px] text-meta font-medium tracking-[0.16em] uppercase
                text-cs-1 transition-colors duration-300 hover:bg-cs-1 hover:text-cs-ground"
@@ -120,56 +121,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
   </dialog>
 ))}
 
-<script is:inline>
-  (function () {
-    var cards = document.querySelectorAll('[data-case]');
-    if (!cards.length) return;
-
-    // Bail out on browsers without showModal — the links still work.
-    var probe = document.querySelector('dialog.cs');
-    if (!probe || typeof probe.showModal !== 'function') return;
-
-    var open = null;
-
-    function show(id, push) {
-      var dlg = document.getElementById('case-' + id);
-      if (!dlg) return false;
-      open = dlg;
-      dlg.showModal();
-      document.body.dataset.lock = '1';
-      var scroller = dlg.querySelector('[data-cs-scroll]');
-      if (scroller) scroller.scrollTop = 0;
-      if (push) history.pushState({ caseId: id }, '', '/work/' + id);
-      return true;
-    }
-
-    cards.forEach(function (card) {
-      card.addEventListener('click', function (e) {
-        // Leave modified clicks alone so "open in new tab" still works.
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        if (show(card.dataset.case, true)) e.preventDefault();
-      });
-    });
-
-    document.querySelectorAll('dialog.cs').forEach(function (dlg) {
-      // Fires for the close button, Escape, and programmatic close.
-      dlg.addEventListener('close', function () {
-        delete document.body.dataset.lock;
-        open = null;
-        if (history.state && history.state.caseId) history.back();
-      });
-
-      // Click on the backdrop — the dialog element itself is the only
-      // hit target outside the scroll container.
-      dlg.addEventListener('click', function (e) {
-        if (e.target === dlg) dlg.close();
-      });
-    });
-
-    window.addEventListener('popstate', function (e) {
-      var id = e.state && e.state.caseId;
-      if (id) show(id, false);
-      else if (open) open.close();
-    });
-  })();
+<script>
+  import { initProjects } from './projects/controller';
+  initProjects();
 </script>

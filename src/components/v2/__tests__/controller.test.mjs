@@ -1,0 +1,270 @@
+// The dialog controller against harness/index.html in chromium. Durations are
+// read from each animation's timing, never measured with a clock.
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../../../..');
+
+const bundle = await build({
+  entryPoints: [join(root, 'src/components/v2/projects/controller.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  globalName: 'Projects',
+  logLevel: 'silent',
+});
+const js = bundle.outputFiles[0].text;
+const html = readFileSync(join(here, 'harness/index.html'), 'utf8');
+
+const server = createServer((req, res) => {
+  if (req.url === '/controller.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(js);
+  } else {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(html);
+  }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+// Every animate() call is logged, and every dialog.close() snapshots the
+// animations on that dialog at the moment `open` goes.
+const instrument = () => {
+  window.__anims = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (k, o) {
+    const t = typeof o === 'number' ? { duration: o } : o || {};
+    window.__anims.push({ duration: Number(t.duration) || 0, delay: Number(t.delay) || 0, frame: this.hasAttribute('data-frame') });
+    return animate.call(this, k, o);
+  };
+  window.__closes = [];
+  const close = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.close = function (...a) {
+    window.__closes.push({
+      id: this.id,
+      anims: this.getAnimations({ subtree: true }).map((x) => ({
+        duration: x.effect.getTiming().duration,
+        state: x.playState,
+      })),
+    });
+    return close.apply(this, a);
+  };
+};
+
+const browser = await chromium.launch();
+const failures = [];
+
+async function test(name, fn, opts = {}) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: opts.reducedMotion ?? 'no-preference' });
+  const page = await context.newPage();
+  await page.addInitScript(instrument);
+  await page.goto(base);
+  try {
+    await fn(page);
+    console.log(`  ok  ${name}`);
+  } catch (err) {
+    failures.push(name);
+    console.log(`  FAIL  ${name}\n${String(err.stack || err).replace(/^/gm, '        ')}`);
+  } finally {
+    await context.close();
+  }
+}
+
+const idle = (page) => page.waitForFunction(() => !window.projects.isBusy());
+const openIds = (page) => page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.id));
+const path = (page) => page.evaluate(() => location.pathname);
+
+await test('opens with expand', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  const d = await page.evaluate(() =>
+    document.querySelector('#case-vittles [data-frame]').getAnimations().map((a) => a.effect.getTiming().duration),
+  );
+  assert.deepEqual(d, [580]);
+  assert.deepEqual(await openIds(page), ['case-vittles']);
+  assert.equal(await path(page), '/work/vittles');
+  assert.equal(await page.evaluate(() => document.body.dataset.lock), '1');
+  await idle(page);
+});
+
+async function exitAnimates(page, exit, card) {
+  await idle(page);
+  await exit();
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  const shot = (await page.evaluate(() => window.__closes)).at(-1);
+  assert.ok(shot, 'dialog.close() was called');
+  assert.ok(
+    shot.anims.some((a) => (a.duration === 400 || a.duration === 200) && a.state === 'finished'),
+    `a finished collapse or fade at close: ${JSON.stringify(shot.anims)}`,
+  );
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-case')), card);
+  assert.equal(await page.evaluate(() => document.body.dataset.lock), undefined);
+  assert.equal(await path(page), '/');
+}
+
+await test('every exit animates: close button', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await exitAnimates(page, () => page.click('#case-vittles .close'), 'vittles');
+});
+
+await test('every exit animates: Escape', async (page) => {
+  await page.click('a[data-case="sizer"]');
+  await exitAnimates(page, () => page.keyboard.press('Escape'), 'sizer');
+});
+
+await test('every exit animates: step to the end, then Back to all projects', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  for (const id of ['vittles', 'the-crumb', 'sizer']) {
+    await idle(page);
+    await page.click(`#case-${id} [data-step="1"]`);
+  }
+  await idle(page);
+  assert.deepEqual(await openIds(page), ['case-mealtrip']);
+  await exitAnimates(page, () => page.click('#case-mealtrip [data-close]:not(.close)'), 'mealtrip');
+});
+
+await test('far close scrolls to the top and fades the frame in', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.evaluate(() => { document.querySelector('#case-vittles [data-cs-scroll]').scrollTop = 1500; });
+  await page.evaluate(() => { window.__anims = []; });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  const anims = await page.evaluate(() => window.__anims);
+  assert.ok(anims.some((a) => a.frame && a.duration === 160), JSON.stringify(anims));
+  assert.ok(anims.some((a) => a.frame && a.duration === 400), JSON.stringify(anims));
+  assert.ok(anims.some((a) => a.duration === 140), JSON.stringify(anims));
+});
+
+await test('steps wrap', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.click('#case-vittles [data-step="-1"]');
+  await idle(page);
+  assert.deepEqual(await openIds(page), ['case-mealtrip']);
+  assert.equal(await path(page), '/work/mealtrip');
+  await page.click('#case-mealtrip [data-step="1"]');
+  await idle(page);
+  await page.click('#case-vittles [data-step="1"]');
+  await idle(page);
+  assert.deepEqual(await openIds(page), ['case-the-crumb']);
+  const anims = await page.evaluate(() => window.__anims.map((a) => a.duration));
+  assert.ok(anims.includes(220) && anims.includes(1100), JSON.stringify(anims));
+});
+
+await test('ignores input while busy', async (page) => {
+  await page.evaluate(() => {
+    document.querySelector('a[data-case="vittles"]').click();
+    setTimeout(() => document.querySelector('a[data-case="sizer"]').click(), 50);
+  });
+  await page.waitForTimeout(60);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.projects.isBusy()), true);
+  await idle(page);
+  assert.deepEqual(await openIds(page), ['case-vittles']);
+  assert.equal(await path(page), '/work/vittles');
+  assert.equal(await page.evaluate(() => window.projects.isBusy()), false);
+});
+
+await test('history follows steps', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.click('#case-vittles [data-step="1"]');
+  await idle(page);
+  await page.click('#case-the-crumb [data-step="1"]');
+  await idle(page);
+  assert.equal(await path(page), '/work/sizer');
+  for (const [want, p] of [['case-the-crumb', '/work/the-crumb'], ['case-vittles', '/work/vittles'], ['', '/']]) {
+    await page.evaluate(() => history.back());
+    await page
+      .waitForFunction(
+        ([w, p]) =>
+          !window.projects.isBusy() &&
+          location.pathname === p &&
+          [...document.querySelectorAll('dialog[open]')].map((d) => d.id).join() === w,
+        [want, p],
+        { timeout: 3000 },
+      )
+      .catch(async () => assert.fail(`after Back: want ${want || 'none'} at ${p}, got ${await openIds(page)} at ${await path(page)}`));
+  }
+  assert.equal(await page.evaluate(() => document.body.dataset.lock), undefined);
+});
+
+await test('disposers run on step and on close', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.evaluate(() => {
+    window.__disposed = [];
+    Projects.onDispose(() => window.__disposed.push('a'));
+  });
+  await page.click('#case-vittles [data-step="1"]');
+  await idle(page);
+  assert.deepEqual(await page.evaluate(() => window.__disposed), ['a']);
+  await page.evaluate(() => Projects.onDispose(() => window.__disposed.push('b')));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  assert.deepEqual(await page.evaluate(() => window.__disposed), ['a', 'b']);
+});
+
+await test('reduced motion', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.click('#case-vittles [data-step="1"]');
+  await idle(page);
+  await page.evaluate(() => { document.querySelector('#case-the-crumb [data-cs-scroll]').scrollTop = 3000; });
+  await page.waitForTimeout(50);
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll('#case-the-crumb [data-in]')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+  );
+  assert.equal(hidden, 0);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  const anims = await page.evaluate(() => window.__anims);
+  assert.ok(anims.length > 0, 'something fades');
+  const long = anims.filter((a) => a.duration + a.delay > 240);
+  assert.deepEqual(long, []);
+  const [shot] = await page.evaluate(() => window.__closes.filter((c) => c.id === 'case-the-crumb'));
+  assert.ok(shot.anims.some((a) => a.duration === 200), JSON.stringify(shot.anims));
+}, { reducedMotion: 'reduce' });
+
+await test('a dialog without a frame opens plainly', async (page) => {
+  await page.evaluate(() => document.querySelector('#case-sizer [data-frame]').removeAttribute('data-frame'));
+  await page.click('a[data-case="sizer"]');
+  await idle(page);
+  assert.deepEqual(await openIds(page), ['case-sizer']);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  assert.equal(await path(page), '/');
+});
+
+await test('modified clicks are left alone', async (page) => {
+  await page.evaluate(() => {
+    const a = document.querySelector('a[data-case="vittles"]');
+    a.addEventListener('click', (e) => { window.__prevented = e.defaultPrevented; e.preventDefault(); });
+    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+  });
+  assert.equal(await page.evaluate(() => window.__prevented), false);
+  assert.deepEqual(await openIds(page), []);
+});
+
+await test('other dialogs are left alone', async (page) => {
+  await page.evaluate(() => document.getElementById('other').showModal());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.getElementById('other').open), false);
+  assert.equal(await page.evaluate(() => window.__anims.length), 0);
+});
+
+await browser.close();
+server.close();
+if (failures.length) process.exit(1);
+console.log('  ok  dialog controller');

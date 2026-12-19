@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projects controller harness</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  body[data-lock='1'] { overflow: hidden; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 120px 20px; }
+  .card { display: block; color: inherit; }
+  .well { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+  .well img, [data-frame] img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  dialog { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; overflow: hidden; }
+  [data-cs-scroll] { height: 100%; overflow-y: auto; }
+  .hero { position: relative; height: 100vh; }
+  [data-frame] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+  .panel { position: absolute; left: 0; bottom: 0; padding: 40px; background: #111; color: #fff; }
+  .close { position: fixed; top: 16px; right: 16px; z-index: 2; }
+  .body { padding: 40px; }
+  .body p { margin: 0 0 900px; }
+</style>
+</head>
+<body>
+  <section class="grid">
+    <a class="card" href="/work/vittles" data-case="vittles"><span class="well" data-cover><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></span>vittles</a>
+    <a class="card" href="/work/the-crumb" data-case="the-crumb"><span class="well" data-cover><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></span>the-crumb</a>
+    <a class="card" href="/work/sizer" data-case="sizer"><span class="well" data-cover><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></span>sizer</a>
+    <a class="card" href="/work/mealtrip" data-case="mealtrip"><span class="well" data-cover><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></span>mealtrip</a>
+  </section>
+  <dialog id="case-vittles" aria-label="vittles">
+    <button type="button" class="close" data-close>Close</button>
+    <div data-cs-scroll>
+      <div class="hero">
+        <div data-frame><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></div>
+        <div class="panel" data-x data-b="wipe" data-d="300">vittles</div>
+      </div>
+      <div class="body" data-x>
+        <p data-b="fade" data-d="460">Lead</p>
+        <p data-in>One</p>
+        <p data-in data-dl="120">Two</p>
+        <p data-in>Three</p>
+        <button type="button" data-step="-1">Previous</button>
+        <button type="button" data-step="1">Next</button>
+        <button type="button" data-close>Back to all projects</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="case-the-crumb" aria-label="the-crumb">
+    <button type="button" class="close" data-close>Close</button>
+    <div data-cs-scroll>
+      <div class="hero">
+        <div data-frame><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></div>
+        <div class="panel" data-x data-b="wipe" data-d="300">the-crumb</div>
+      </div>
+      <div class="body" data-x>
+        <p data-b="fade" data-d="460">Lead</p>
+        <p data-in>One</p>
+        <p data-in data-dl="120">Two</p>
+        <p data-in>Three</p>
+        <button type="button" data-step="-1">Previous</button>
+        <button type="button" data-step="1">Next</button>
+        <button type="button" data-close>Back to all projects</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="case-sizer" aria-label="sizer">
+    <button type="button" class="close" data-close>Close</button>
+    <div data-cs-scroll>
+      <div class="hero">
+        <div data-frame><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></div>
+        <div class="panel" data-x data-b="wipe" data-d="300">sizer</div>
+      </div>
+      <div class="body" data-x>
+        <p data-b="fade" data-d="460">Lead</p>
+        <p data-in>One</p>
+        <p data-in data-dl="120">Two</p>
+        <p data-in>Three</p>
+        <button type="button" data-step="-1">Previous</button>
+        <button type="button" data-step="1">Next</button>
+        <button type="button" data-close>Back to all projects</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="case-mealtrip" aria-label="mealtrip">
+    <button type="button" class="close" data-close>Close</button>
+    <div data-cs-scroll>
+      <div class="hero">
+        <div data-frame><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23c96'/%3E%3C/svg%3E" alt=""></div>
+        <div class="panel" data-x data-b="wipe" data-d="300">mealtrip</div>
+      </div>
+      <div class="body" data-x>
+        <p data-b="fade" data-d="460">Lead</p>
+        <p data-in>One</p>
+        <p data-in data-dl="120">Two</p>
+        <p data-in>Three</p>
+        <button type="button" data-step="-1">Previous</button>
+        <button type="button" data-step="1">Next</button>
+        <button type="button" data-close>Back to all projects</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="other"><button type="button">Other</button></dialog>
+  <script src="/controller.js"></script>
+  <script>window.projects = Projects.initProjects();</script>
+</body>
+</html>
