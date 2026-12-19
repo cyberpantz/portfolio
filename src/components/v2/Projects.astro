@@ -100,29 +100,14 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
 {PROJECTS_V2.map((p) => (
   <dialog
     class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 bg-transparent
-           p-0 text-cs-1"
+           p-0 text-ink"
     id={`case-${p.id}`}
     aria-labelledby={`case-${p.id}-title`}
   >
-    <form method="dialog" class="fixed top-4 right-4 z-10 m-0">
-      <button
-        value="close"
-        data-close
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 border border-cs-hair
-               bg-cs-ground/80 px-[18px] text-meta font-medium tracking-[0.16em] uppercase
-               text-cs-1 transition-colors duration-300 hover:bg-cs-1 hover:text-cs-ground"
-      >
-        Close <span aria-hidden="true">✕</span>
-      </button>
-    </form>
-
-    {/* One scroll container, so the keyboard scrolls the spread the
-        way it scrolls any page. The text column sticks inside it
-        rather than becoming a second focusable scroll region. */}
+    {/* One scroll container, so the keyboard scrolls the case study the way
+        it scrolls any page. It paints nothing; see CaseStudy.astro. */}
     <div data-cs-scroll class="h-full overflow-y-auto [overscroll-behavior:contain]">
-      <div class="min-h-full bg-cs-ground">
-        <CaseStudy project={p} level={2} titleId={`case-${p.id}-title`} />
-      </div>
+      <CaseStudy project={p} level={2} titleId={`case-${p.id}-title`} />
     </div>
   </dialog>
 ))}

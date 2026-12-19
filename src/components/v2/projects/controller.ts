@@ -211,6 +211,8 @@ export function initProjects(doc: Document = document): ProjectsController {
     dispose();
     shut(from);
     show(to, next);
+    // Close measures this card mid-flight, so it must already be in place.
+    recede(next);
     if (push) {
       const depth = (caseState()?.depth ?? 0) + 1;
       win.history.pushState({ caseId: next, depth } satisfies CaseState, '', `/work/${next}`);

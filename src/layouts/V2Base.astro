@@ -108,6 +108,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="twitter:image:alt" content={ogImageAlt} />
 
     {structuredData && <StructuredData />}
+    <slot name="head" />
   </head>
 
   <body>
