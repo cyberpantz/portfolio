@@ -258,10 +258,16 @@ await test('one canvas after ten laps', async (page) => {
   for (let i = 0; i < 40; i++) {
     await page.evaluate(() => window.projects.step(1));
     await idle(page);
+    if (mounts) {
+      const lost = await page.evaluate(() => window.__lapCanvas?.getContext('webgl2').isContextLost());
+      if (lost !== undefined) assert.equal(lost, true, `the canvas left at step ${i + 1} still holds its GL context`);
+      await page.evaluate(() => { window.__lapCanvas = undefined; });
+    }
     if ((await openIds(page))[0] === 'case-the-crumb') {
       await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
       await page.waitForFunction(() => document.querySelector('#case-the-crumb [data-lev] canvas'), null, { timeout: 5000 });
       assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), true, 'the still gives way');
+      await page.evaluate(() => { window.__lapCanvas = document.querySelector('#case-the-crumb [data-lev] canvas'); });
       mounts++;
     }
     assert.ok((await page.evaluate(() => document.querySelectorAll('canvas').length)) <= 1, `step ${i + 1}`);
@@ -271,11 +277,13 @@ await test('one canvas after ten laps', async (page) => {
   await idle(page);
   await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
   await page.waitForFunction(() => document.querySelector('canvas'), null, { timeout: 5000 });
+  await page.evaluate(() => { window.__lapCanvas = document.querySelector('canvas'); });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
   await idle(page);
   assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length), 0);
   assert.equal(await page.evaluate(() => window.__maxCanvas), 1);
+  assert.equal(await page.evaluate(() => window.__lapCanvas.getContext('webgl2').isContextLost()), true, 'close releases the GL context');
   assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), false, 'the still is back');
 });
 

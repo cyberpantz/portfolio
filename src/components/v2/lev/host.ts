@@ -30,8 +30,12 @@ export function watchLev(host: HTMLElement): () => void {
   return () => {
     disposed = true;
     host.removeEventListener('lev:reveal', onReveal);
-    live?.dispose();
-    live = null;
+    if (live) {
+      // The scene frees three's resources but leaves the context to GC; browsers cap live contexts.
+      host.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+      live.dispose();
+      live = null;
+    }
     if (still) still.hidden = false;
   };
 }

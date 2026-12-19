@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { levMode } from '../lev/gate.ts';
+import { levMode, readLevEnv } from '../lev/gate.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
@@ -16,6 +16,30 @@ assert.equal(levMode({ ...all, fine: false }), 'still');
 assert.equal(levMode({ ...all, reduced: true }), 'still');
 assert.equal(levMode({ ...all, webgl2: false }), 'still');
 console.log('  ok  levMode');
+
+// No probe context unless the media queries already allow 3D.
+const fakeWin = (matching: string[]) => {
+  let probes = 0;
+  const win = {
+    matchMedia: (m: string) => ({ matches: matching.includes(m) }),
+    document: { createElement: () => { probes++; return { getContext: () => null }; } },
+  } as unknown as Window;
+  return { win, probes: () => probes };
+};
+const allow = ['(min-width: 768px)', '(any-pointer: fine)'];
+for (const [name, matching] of [
+  ['reduced', [...allow, '(prefers-reduced-motion: reduce)']],
+  ['narrow', ['(any-pointer: fine)']],
+  ['touch', ['(min-width: 768px)']],
+] as const) {
+  const f = fakeWin([...matching]);
+  assert.equal(readLevEnv(f.win).webgl2, false);
+  assert.equal(f.probes(), 0, `${name}: no WebGL probe`);
+}
+const ok = fakeWin(allow);
+readLevEnv(ok.win);
+assert.equal(ok.probes(), 1, 'probes when 3D is otherwise allowed');
+console.log('  ok  WebGL2 probe only after the media queries pass');
 
 // The experiments ship their own three; only the site shell and this section are checked.
 const scanned = ['src/components', 'src/pages', 'src/layouts', 'src/data'];

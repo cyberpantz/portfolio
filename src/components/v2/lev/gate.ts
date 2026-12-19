@@ -22,12 +22,12 @@ function canWebGL2(doc: Document): boolean {
   }
 }
 
+// The WebGL2 probe runs only when the media queries already allow 3D.
 export function readLevEnv(win: Window): LevEnv {
   const q = (m: string) => win.matchMedia(m).matches;
-  return {
-    wide: q('(min-width: 768px)'),
-    fine: q('(any-pointer: fine)'),
-    reduced: q('(prefers-reduced-motion: reduce)'),
-    webgl2: canWebGL2(win.document),
-  };
+  const wide = q('(min-width: 768px)');
+  const fine = q('(any-pointer: fine)');
+  const reduced = q('(prefers-reduced-motion: reduce)');
+  const webgl2 = wide && fine && !reduced && canWebGL2(win.document);
+  return { wide, fine, reduced, webgl2 };
 }
