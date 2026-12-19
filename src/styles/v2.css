@@ -314,6 +314,36 @@
   }
   .nav-underline[aria-current='true']::after { transform: scaleX(1); }
 
+  /* "View" disc from projects/cursor.ts; the native cursor yields only where it runs */
+  [data-cursor] {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 200;
+    display: flex;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--paper);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.3;
+    transition: opacity 260ms ease, scale 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  [data-cursor][data-show] { opacity: 1; scale: 1; }
+  [data-cursor][data-down] { scale: 0.86; transition-duration: 120ms; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    a[data-case] [data-cover] { cursor: none; }
+  }
+
   /* +/− built from two hairlines; the vertical one retracts on open */
   .job-sign { position: relative; width: 14px; height: 14px; flex: none; }
   .job-sign::before,

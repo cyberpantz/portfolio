@@ -26,23 +26,27 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
     question about routed pages with "both" rather than "either".
   */}
   <div
-    class="reveal grid grid-cols-3 gap-[clamp(22px,2.8vw,44px)] border-t border-ink
-           pt-[clamp(28px,3vw,44px)] max-lg:grid-cols-1 max-lg:gap-[clamp(40px,6vw,56px)]"
+    class="reveal grid grid-cols-1 gap-x-[clamp(28px,3.2vw,44px)] gap-y-[clamp(48px,6vw,72px)]
+           border-t border-ink pt-[clamp(28px,3vw,44px)] lg:grid-cols-2"
   >
     {PROJECTS_V2.map((p) => (
       <a class="group/card flex min-w-0 flex-col gap-3 text-ink" href={`/work/${p.id}`} data-case={p.id}>
         {/* border-rule, not rule-2: The Crumb's UI is warm cream and
             near-identical to the paper ground, so the well needs a real
             edge or the thumbnail floats. */}
-        <span class="relative mb-1.5 block aspect-4/3 overflow-hidden border border-rule bg-paper-2">
+        <span
+          data-cover
+          class="relative mb-1.5 block aspect-4/3 overflow-hidden border border-rule bg-paper-2"
+        >
           {p.cover ? (
             <Image
-              class="size-full object-cover object-top transition-transform duration-[1300ms]
+              class="size-full object-cover transition-transform duration-[1300ms]
                      ease-editorial group-hover/card:scale-[1.035] group-focus-visible/card:scale-[1.035]"
               src={p.cover}
+              style={`object-position: ${p.coverPos}`}
               alt={p.coverAlt ?? ''}
-              widths={[420, 640, 900]}
-              sizes="(max-width: 1024px) 100vw, 33vw"
+              widths={[420, 640, 900, 1200]}
+              sizes="(max-width: 1024px) 100vw, 50vw"
               loading="lazy"
               decoding="async"
             />
@@ -123,5 +127,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
 
 <script>
   import { initProjects } from './projects/controller';
+  import { initCursor } from './projects/cursor';
   initProjects();
+  initCursor();
 </script>

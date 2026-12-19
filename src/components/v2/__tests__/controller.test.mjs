@@ -20,12 +20,24 @@ const bundle = await build({
   logLevel: 'silent',
 });
 const js = bundle.outputFiles[0].text;
+const cursorBundle = await build({
+  entryPoints: [join(root, 'src/components/v2/projects/cursor.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  globalName: 'Cursor',
+  logLevel: 'silent',
+});
+const cursorJs = cursorBundle.outputFiles[0].text;
 const html = readFileSync(join(here, 'harness/index.html'), 'utf8');
 
 const server = createServer((req, res) => {
   if (req.url === '/controller.js') {
     res.writeHead(200, { 'content-type': 'text/javascript' });
     res.end(js);
+  } else if (req.url === '/cursor.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(cursorJs);
   } else {
     res.writeHead(200, { 'content-type': 'text/html' });
     res.end(html);
@@ -62,7 +74,7 @@ const browser = await chromium.launch();
 const failures = [];
 
 async function test(name, fn, opts = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: opts.reducedMotion ?? 'no-preference' });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: opts.reducedMotion ?? 'no-preference', ...opts.context });
   const page = await context.newPage();
   await page.addInitScript(instrument);
   await page.goto(base);
@@ -262,6 +274,66 @@ await test('other dialogs are left alone', async (page) => {
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('other').open), false);
   assert.equal(await page.evaluate(() => window.__anims.length), 0);
+});
+
+const cursorState = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('[data-cursor]');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      shown: el.hasAttribute('data-show'),
+      hidden: el.getAttribute('aria-hidden'),
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+    };
+  });
+
+const coverCentre = (page, id) =>
+  page.evaluate((i) => {
+    const r = document.querySelector(`a[data-case="${i}"] [data-cover]`).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, id);
+
+await test('custom cursor follows the pointer inside a cover only', async (page) => {
+  const c = await coverCentre(page, 'sizer');
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.move(c.x + 20, c.y + 10);
+  await page.waitForFunction(() => document.querySelector('[data-cursor]')?.hasAttribute('data-show'));
+  let s = await cursorState(page);
+  assert.equal(s.hidden, 'true');
+  assert.ok(Math.abs(s.x - (c.x + 20)) < 2 && Math.abs(s.y - (c.y + 10)) < 2, JSON.stringify(s));
+  await page.mouse.move(c.x + 30, c.y + 12);
+  s = await cursorState(page);
+  assert.ok(Math.abs(s.x - (c.x + 30)) < 2, 'follows');
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => !document.querySelector('[data-cursor]').hasAttribute('data-show'));
+  const label = await page.evaluate(() => document.querySelector('[data-cursor]').textContent.trim());
+  assert.equal(label, 'View');
+});
+
+await test('custom cursor stays away on coarse pointers', async (page) => {
+  const c = await coverCentre(page, 'vittles');
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.move(c.x + 5, c.y + 5);
+  assert.equal(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches), true);
+  assert.equal(await page.evaluate(() => !!document.querySelector('[data-cursor]')), false);
+}, { context: { hasTouch: true } });
+
+await test('custom cursor stays away under reduced motion', async (page) => {
+  const c = await coverCentre(page, 'vittles');
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.move(c.x + 5, c.y + 5);
+  assert.equal(await page.evaluate(() => !!document.querySelector('[data-cursor]')), false);
+}, { reducedMotion: 'reduce' });
+
+await test('custom cursor hides while a case study is open', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  const c = await coverCentre(page, 'sizer');
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.move(c.x + 5, c.y + 5);
+  assert.notEqual((await cursorState(page))?.shown, true);
 });
 
 await browser.close();

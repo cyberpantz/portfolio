@@ -49,8 +49,6 @@ export function initProjects(doc: Document = document): ProjectsController {
 
   let currentId: string | null = null;
   let busy = false;
-  // A dialog we close ourselves must not run the fallback cleanup in its `close` listener.
-  let closingByUs = false;
   let pendingSync = false;
 
   const api: ProjectsController = {
@@ -123,12 +121,7 @@ export function initProjects(doc: Document = document): ProjectsController {
   }
 
   function shut(dlg: HTMLDialogElement): void {
-    closingByUs = true;
-    try {
-      dlg.close();
-    } finally {
-      closingByUs = false;
-    }
+    dlg.close();
     dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   }
 
@@ -264,9 +257,11 @@ export function initProjects(doc: Document = document): ProjectsController {
       void api.close();
     });
     // The browser can still close a dialog itself (a form with method="dialog",
-    // a cancel it will not let us prevent); clean up after it.
+    // a cancel it will not let us prevent); clean up after it. `close` is a queued
+    // task that fires after our own finishClose() has cleared `currentId`, so the
+    // `currentId` check is what keeps our closes out of this path.
     dlg.addEventListener('close', () => {
-      if (closingByUs || !currentId || dialogFor(currentId) !== dlg) return;
+      if (!currentId || dialogFor(currentId) !== dlg) return;
       dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       finishClose(currentId, true);
       busy = false;
