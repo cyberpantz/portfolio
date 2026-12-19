@@ -38,6 +38,21 @@ for (const name of shots) {
     if (v > MAX) failures.push(`${files[name]}: ${side} edge has detail (${v.toFixed(2)}) that the 1.1 scale crops`);
   }
 }
+// The case-study title card covers the cover's bottom third, so the MealTrip headline must sit above it.
+{
+  const { data, info } = await sharp(join(root, 'src/assets/projects/mealtrip-cover.jpg')).raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels: c } = info;
+  const bg = [data[0], data[1], data[2]];
+  let bottom = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * c;
+      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 40) { bottom = y; break; }
+    }
+  }
+  if (bottom / h > 0.58) failures.push(`mealtrip-cover.jpg: headline reaches ${(100 * bottom / h).toFixed(0)}% down, under the title card (max 58%)`);
+}
+
 for (const f of failures) console.log(`  FAIL  ${f}`);
 if (failures.length) process.exit(1);
 console.log(`  ok  ${shots.length} MealTrip figures keep their edges clear`);
