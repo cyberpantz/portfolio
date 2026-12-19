@@ -287,6 +287,26 @@ await test('one canvas after ten laps', async (page) => {
   assert.equal(await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev] img').hidden), false, 'the still is back');
 });
 
+await test('live Lev keeps the still\'s description on his host', async (page) => {
+  await page.click('a[data-case="the-crumb"]');
+  await idle(page);
+  await page.evaluate(() => document.querySelector('#case-the-crumb [data-lev]').scrollIntoView({ block: 'center' }));
+  await page.waitForFunction(() => document.querySelector('#case-the-crumb [data-lev] canvas'), null, { timeout: 5000 });
+  const live = await page.evaluate(() => {
+    const host = document.querySelector('#case-the-crumb [data-lev]');
+    return { role: host.getAttribute('role'), label: host.getAttribute('aria-label') };
+  });
+  assert.deepEqual(live, { role: 'img', label: 'Lev' });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await idle(page);
+  const still = await page.evaluate(() => {
+    const host = document.querySelector('#case-the-crumb [data-lev]');
+    return { role: host.getAttribute('role'), label: host.getAttribute('aria-label') };
+  });
+  assert.deepEqual(still, { role: null, label: null }, 'back to the still, its alt describes it');
+});
+
 await test('disposing before the import resolves mounts nothing', async (page) => {
   await page.addScriptTag({ url: '/lev.js' });
   const canvases = await page.evaluate(async () => {

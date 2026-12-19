@@ -134,7 +134,7 @@ export interface ProjectV2 {
   /** Null renders the "No screens kept" well. */
   cover: ImageMetadata | null;
   coverAlt?: string;
-  /** CSS object-position for the cover once open. */
+  /** CSS object-position for the cover, on the card and in the case study. */
   coverPos: string;
   sigAt: 'top' | 'bottom';
   signature: Signature;

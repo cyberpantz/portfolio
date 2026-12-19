@@ -265,6 +265,8 @@
   /* The grid stays visible while the frame grows out of its card; the dialog
      paints nothing, and the spread supplies its own ground. */
   dialog.cs::backdrop { background: transparent; }
+  /* During a step the outgoing dialog fades over its case study's ground. */
+  dialog.cs[data-stepping]::backdrop { background: var(--cs-ground, #f6f3ea); }
 
   summary::-webkit-details-marker { display: none; }
 }

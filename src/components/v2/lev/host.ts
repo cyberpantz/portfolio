@@ -23,7 +23,12 @@ export function watchLev(host: HTMLElement): () => void {
     // Disposed while the chunk loaded: the case study has already gone.
     if (disposed) return;
     live = mount(host, { dropAfter: delay });
-    if (live && still) still.hidden = true;
+    if (live && still) {
+      // The canvas is aria-hidden and the still goes, so the host carries its alt.
+      host.setAttribute('role', 'img');
+      host.setAttribute('aria-label', still.alt);
+      still.hidden = true;
+    }
   };
   host.addEventListener('lev:reveal', onReveal);
 
@@ -36,6 +41,8 @@ export function watchLev(host: HTMLElement): () => void {
       live.dispose();
       live = null;
     }
+    host.removeAttribute('role');
+    host.removeAttribute('aria-label');
     if (still) still.hidden = false;
   };
 }

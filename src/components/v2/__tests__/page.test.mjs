@@ -275,6 +275,122 @@ await test('previous and next step in the dialog; close returns to the stepped-t
   assert.equal(await page.evaluate(() => document.querySelectorAll('dialog[open]').length), 0);
 });
 
+// The lightbox island is not hydrated here: a stand-in for its portal goes
+// into the dialog, with its own Escape handling on the dialog element, where
+// React's delegated listener sits.
+async function stubLightbox(page, id) {
+  await page.evaluate((id) => {
+    const dlg = document.getElementById(`case-${id}`);
+    const portal = document.createElement('div');
+    portal.className = 'yarl__portal';
+    portal.innerHTML = '<div class="yarl__root" tabindex="-1"><button type="button">Close lightbox</button></div>';
+    dlg.append(portal);
+    dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && portal.contains(e.target)) portal.remove(); });
+    portal.querySelector('button').focus();
+  }, id);
+}
+
+await test('Escape inside the lightbox closes the lightbox, not the case study', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await stubLightbox(page, 'vittles');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => !!document.querySelector('.yarl__portal')), false, 'the lightbox closed');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.id)), ['case-vittles']);
+  assert.equal(await page.evaluate(() => location.pathname), '/work/vittles');
+});
+
+await test('a cancel while the lightbox is open leaves the case study open', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await stubLightbox(page, 'vittles');
+  const prevented = await page.evaluate(() => {
+    const e = new Event('cancel', { cancelable: true });
+    document.getElementById('case-vittles').dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  await page.waitForTimeout(700);
+  assert.equal(prevented, true, 'the browser is kept from closing the dialog');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.id)), ['case-vittles']);
+});
+
+// Close is clicked in the same task that reads the collapse, so the card is
+// measured right after the step, while any transition on it would still run.
+await test('closing after a step collapses onto the stepped-to card, in view and at rest', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  assert.ok(await page.evaluate(() => document.querySelector('a[data-case="mealtrip"] [data-cover]').getBoundingClientRect().top > innerHeight), 'mealtrip starts out of view');
+  await page.click('#case-vittles button[data-step="-1"]');
+  await idle(page);
+  const to = await page.evaluate(() => {
+    document.querySelector('#case-mealtrip [data-close]').click();
+    const a = document.querySelector('#case-mealtrip [data-frame]').getAnimations().find((x) => x.effect.getTiming().duration === 400);
+    const k = a.effect.getKeyframes().at(-1);
+    return Object.fromEntries(['top', 'left', 'width', 'height'].map((p) => [p, parseFloat(k[p])]));
+  });
+  await idle(page);
+  await page.waitForTimeout(700);
+  const rest = await page.evaluate(() => {
+    const r = document.querySelector('a[data-case="mealtrip"] [data-cover]').getBoundingClientRect();
+    return { top: r.top, left: r.left, width: r.width, height: r.height, vh: innerHeight };
+  });
+  assert.ok(to.top >= 0 && to.top + to.height <= rest.vh, `the well is in view at collapse: ${JSON.stringify(to)}`);
+  for (const p of ['top', 'left', 'width', 'height']) {
+    assert.ok(Math.abs(to[p] - rest[p]) < 0.5, `collapse ${p} ${to[p]} matches the card at rest ${rest[p]}`);
+  }
+});
+
+await test('mid-step, a plain ground covers the page; after it the backdrop is clear again', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  const mid = await page.evaluate(() => {
+    const from = document.getElementById('case-vittles');
+    from.querySelector('button[data-step="1"]').click();
+    const fade = from.getAnimations().find((a) => a.effect.getTiming().duration === 220);
+    fade.pause();
+    fade.currentTime = 110;
+    const bg = getComputedStyle(from, '::backdrop').backgroundColor;
+    fade.play();
+    return { bg, opacity: Number(getComputedStyle(from).opacity) };
+  });
+  assert.ok(mid.opacity < 1, `the outgoing dialog is fading (${mid.opacity})`);
+  assert.match(mid.bg, /^rgb\(\d+, \d+, \d+\)$/, `the backdrop is opaque mid-step: ${mid.bg}`);
+  await idle(page);
+  const after = await page.evaluate(() => ({
+    to: getComputedStyle(document.getElementById('case-the-crumb'), '::backdrop').backgroundColor,
+    from: document.getElementById('case-vittles').hasAttribute('data-stepping'),
+  }));
+  assert.equal(after.to, 'rgba(0, 0, 0, 0)', 'the stepped-to backdrop paints nothing');
+  assert.equal(after.from, false);
+});
+
+// Headless chromium hides scrollbars; a styled one with the flag dropped has width.
+{
+  const scrolly = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const page = await (await scrolly.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' })).newPage();
+  const name = 'with a classic scrollbar, the frame starts on the card as it sits under the lock';
+  try {
+    await page.goto(base);
+    await page.addStyleTag({ content: '::-webkit-scrollbar { width: 15px; background: #ccc; }' });
+    assert.ok(await page.evaluate(() => innerWidth - document.documentElement.clientWidth) > 0, 'the page has a scrollbar');
+    await page.waitForFunction(() => window.projects);
+    const got = await page.evaluate(() => {
+      document.querySelector('a[data-case="the-crumb"]').click();
+      const k = document.querySelector('#case-the-crumb [data-frame]').getAnimations()[0].effect.getKeyframes()[0];
+      const r = document.querySelector('a[data-case="the-crumb"] [data-cover]').getBoundingClientRect();
+      return { from: { left: parseFloat(k.left), width: parseFloat(k.width) }, card: { left: r.left, width: r.width } };
+    });
+    assert.ok(Math.abs(got.from.left - got.card.left) < 0.5 && Math.abs(got.from.width - got.card.width) < 0.5, JSON.stringify(got));
+    console.log(`  ok  ${name}`);
+  } catch (err) {
+    failures.push(name);
+    console.log(`  FAIL  ${name}\n${String(err.stack || err).replace(/^/gm, '        ')}`);
+  } finally {
+    await scrolly.close();
+  }
+}
+
 async function showLev(page) {
   await page.click('a[data-case="the-crumb"]');
   await idle(page);

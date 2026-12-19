@@ -18,13 +18,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
     </p>
   </div>
 
-  {/*
-    Cards are real links to the routed case study at /work/<id>.
-    The script below upgrades them into the overlay; without JS they
-    simply navigate. That keeps the design's overlay behaviour, gives
-    every case study a shareable URL, and answers the handoff's open
-    question about routed pages with "both" rather than "either".
-  */}
+  {/* Cards are links to /work/<id>; controller.ts upgrades them to the dialog. */}
   <div
     class="reveal grid grid-cols-1 gap-x-[clamp(28px,3.2vw,44px)] gap-y-[clamp(48px,6vw,72px)]
            border-t border-ink pt-[clamp(28px,3vw,44px)] lg:grid-cols-2"
@@ -90,13 +84,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
   </div>
 </section>
 
-{/*
-  One native <dialog> per project. showModal() brings the focus trap,
-  Escape handling, aria-modal and focus restoration with it — the
-  handoff lists "no focus trap" as an open accessibility gap, and this
-  closes it by letting the platform own the behaviour instead of
-  reimplementing it.
-*/}
+{/* One modal <dialog> per project; controller.ts opens, steps and closes it. */}
 {PROJECTS_V2.map((p) => (
   <dialog
     class="cs fixed inset-0 m-0 size-full max-h-full max-w-full overflow-hidden border-0 bg-transparent

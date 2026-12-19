@@ -154,6 +154,18 @@ export function initProjects(doc: Document = document): ProjectsController {
     }
   }
 
+  // Takes the card out of its recede with no transition and scrolls it into
+  // view, unseen under the open dialog.
+  function settleCard(id: string): void {
+    const card = cardFor(id);
+    if (!card) return;
+    card.style.transition = 'none';
+    delete card.dataset.recede;
+    card.getBoundingClientRect();
+    card.style.transition = '';
+    card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+
   function finishClose(id: string, navigate: boolean): void {
     dispose();
     recede(null);
@@ -162,6 +174,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     cardFor(id)?.focus({ preventScroll: true });
     const s = caseState();
     if (navigate && s) win.history.go(-s.depth);
+    else if (!s) win.history.scrollRestoration = 'auto';
   }
 
   async function openTo(id: string, push: boolean): Promise<boolean> {
@@ -169,11 +182,16 @@ export function initProjects(doc: Document = document): ProjectsController {
     const dlg = dialogFor(id);
     if (!dlg) return false;
     const card = cardFor(id);
-    const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
     show(dlg, id);
+    // Measured under the lock: a classic scrollbar has gone and the grid moved.
+    const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
     primeCover(dlg, id);
     recede(id);
-    if (push) win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
+    if (push) {
+      // Steps can scroll the grid under the dialog; the way back must not undo that.
+      win.history.scrollRestoration = 'manual';
+      win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
+    }
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
     let a: Animation;
     if (!prefersCalm() && frame && from) {
@@ -229,13 +247,17 @@ export function initProjects(doc: Document = document): ProjectsController {
     const to = dialogFor(next);
     if (!id || !from || !to || next === id) return false;
     const calm = prefersCalm();
+    // The backdrop is clear for the grow and the collapse; here it hides the page.
+    from.dataset.stepping = '';
     await settle(from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }));
+    delete from.dataset.stepping;
     if (currentId !== id) return true;
     dispose();
     shut(from);
     show(to, next);
     primeCover(to, next);
-    // Close measures this card mid-flight, so it must already be in place.
+    // Close may measure this card at once, so it must already be at rest and in view.
+    settleCard(next);
     recede(next);
     if (push) {
       const depth = (caseState()?.depth ?? 0) + 1;
@@ -290,15 +312,18 @@ export function initProjects(doc: Document = document): ProjectsController {
         void api.close();
       }
     });
+    // The lightbox portals into the dialog and closes itself on Escape; its
+    // listener sits on this same element, so stopPropagation cannot reach us.
+    const lightboxOpen = () => !!dlg.querySelector('.yarl__root');
     dlg.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      void api.close();
+      if (!lightboxOpen()) void api.close();
     });
     dlg.addEventListener('cancel', (e) => {
       if (!e.cancelable) return;
       e.preventDefault();
-      void api.close();
+      if (!lightboxOpen()) void api.close();
     });
     // The browser can still close a dialog itself (a form with method="dialog",
     // a cancel it will not let us prevent); clean up after it. `close` is a queued
@@ -313,6 +338,7 @@ export function initProjects(doc: Document = document): ProjectsController {
   });
 
   win.addEventListener('popstate', () => {
+    if (!caseState() && !currentId) win.history.scrollRestoration = 'auto';
     if (busy) pendingSync = true;
     else sync();
   });
