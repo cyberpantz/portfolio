@@ -51,6 +51,7 @@ export function initProjects(doc: Document = document): ProjectsController {
   let currentId: string | null = null;
   let busy = false;
   let pendingSync = false;
+  let ownTraversal = false;
 
   const api: ProjectsController = {
     open: (id) => run(() => openTo(id, true)),
@@ -143,6 +144,7 @@ export function initProjects(doc: Document = document): ProjectsController {
   }
 
   function shut(dlg: HTMLDialogElement): void {
+    delete dlg.dataset.stepping;
     dlg.close();
     dlg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   }
@@ -173,8 +175,10 @@ export function initProjects(doc: Document = document): ProjectsController {
     delete doc.body.dataset.lock;
     cardFor(id)?.focus({ preventScroll: true });
     const s = caseState();
-    if (navigate && s) win.history.go(-s.depth);
-    else if (!s) win.history.scrollRestoration = 'auto';
+    if (navigate && s) {
+      ownTraversal = true;
+      win.history.go(-s.depth);
+    }
   }
 
   async function openTo(id: string, push: boolean): Promise<boolean> {
@@ -187,11 +191,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
     primeCover(dlg, id);
     recede(id);
-    if (push) {
-      // Steps can scroll the grid under the dialog; the way back must not undo that.
-      win.history.scrollRestoration = 'manual';
-      win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
-    }
+    if (push) win.history.pushState({ caseId: id, depth: 1 } satisfies CaseState, '', `/work/${id}`);
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
     let a: Animation;
     if (!prefersCalm() && frame && from) {
@@ -209,6 +209,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     const id = currentId;
     const dlg = id && dialogFor(id);
     if (!id || !dlg) return false;
+    delete dlg.dataset.stepping;
     dispose();
     recede(null);
     const frame = dlg.querySelector<HTMLElement>('[data-frame]');
@@ -264,7 +265,10 @@ export function initProjects(doc: Document = document): ProjectsController {
       win.history.pushState({ caseId: next, depth } satisfies CaseState, '', `/work/${next}`);
     }
     if (calm) {
-      to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      to.dataset.stepping = '';
+      void settle(to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })).then(() => {
+        delete to.dataset.stepping;
+      });
     } else {
       to.querySelector<HTMLElement>('[data-frame] img')?.animate(
         [{ transform: 'scale(1.08)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
@@ -337,8 +341,16 @@ export function initProjects(doc: Document = document): ProjectsController {
     });
   });
 
+  // The browser restores the page's scroll after popstate, before the next
+  // frame. Under a case study, or on the way out of one, the page stays where
+  // the controller put it: a step may have scrolled its card into view.
   win.addEventListener('popstate', () => {
-    if (!caseState() && !currentId) win.history.scrollRestoration = 'auto';
+    if (currentId || ownTraversal) {
+      const x = win.scrollX;
+      const y = win.scrollY;
+      win.requestAnimationFrame(() => win.scrollTo({ left: x, top: y, behavior: 'instant' }));
+    }
+    ownTraversal = false;
     if (busy) pendingSync = true;
     else sync();
   });

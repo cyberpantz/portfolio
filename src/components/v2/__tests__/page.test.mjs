@@ -317,9 +317,8 @@ await test('a cancel while the lightbox is open leaves the case study open', asy
 
 // Close is clicked in the same task that reads the collapse, so the card is
 // measured right after the step, while any transition on it would still run.
-await test('closing after a step collapses onto the stepped-to card, in view and at rest', async (page) => {
-  await page.click('a[data-case="vittles"]');
-  await idle(page);
+// The page must then stay where the step left it once history is back at /.
+async function closeAfterStepLandsInView(page) {
   assert.ok(await page.evaluate(() => document.querySelector('a[data-case="mealtrip"] [data-cover]').getBoundingClientRect().top > innerHeight), 'mealtrip starts out of view');
   await page.click('#case-vittles button[data-step="-1"]');
   await idle(page);
@@ -330,6 +329,7 @@ await test('closing after a step collapses onto the stepped-to card, in view and
     return Object.fromEntries(['top', 'left', 'width', 'height'].map((p) => [p, parseFloat(k[p])]));
   });
   await idle(page);
+  await page.waitForFunction(() => location.pathname === '/');
   await page.waitForTimeout(700);
   const rest = await page.evaluate(() => {
     const r = document.querySelector('a[data-case="mealtrip"] [data-cover]').getBoundingClientRect();
@@ -339,31 +339,82 @@ await test('closing after a step collapses onto the stepped-to card, in view and
   for (const p of ['top', 'left', 'width', 'height']) {
     assert.ok(Math.abs(to[p] - rest[p]) < 0.5, `collapse ${p} ${to[p]} matches the card at rest ${rest[p]}`);
   }
-});
+}
 
-await test('mid-step, a plain ground covers the page; after it the backdrop is clear again', async (page) => {
+await test('closing after a step collapses onto the stepped-to card, in view and at rest', async (page) => {
   await page.click('a[data-case="vittles"]');
   await idle(page);
-  const mid = await page.evaluate(() => {
-    const from = document.getElementById('case-vittles');
-    from.querySelector('button[data-step="1"]').click();
-    const fade = from.getAnimations().find((a) => a.effect.getTiming().duration === 220);
-    fade.pause();
-    fade.currentTime = 110;
-    const bg = getComputedStyle(from, '::backdrop').backgroundColor;
-    fade.play();
-    return { bg, opacity: Number(getComputedStyle(from).opacity) };
-  });
-  assert.ok(mid.opacity < 1, `the outgoing dialog is fading (${mid.opacity})`);
-  assert.match(mid.bg, /^rgb\(\d+, \d+, \d+\)$/, `the backdrop is opaque mid-step: ${mid.bg}`);
-  await idle(page);
-  const after = await page.evaluate(() => ({
-    to: getComputedStyle(document.getElementById('case-the-crumb'), '::backdrop').backgroundColor,
-    from: document.getElementById('case-vittles').hasAttribute('data-stepping'),
-  }));
-  assert.equal(after.to, 'rgba(0, 0, 0, 0)', 'the stepped-to backdrop paints nothing');
-  assert.equal(after.from, false);
+  await closeAfterStepLandsInView(page);
 });
+
+await test('reopened by Forward, a step then close still lands on the card in view', async (page) => {
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  await page.click('#case-vittles [data-close]');
+  await idle(page);
+  await page.waitForFunction(() => location.pathname === '/' && !document.querySelector('dialog[open]'));
+  await page.evaluate(() => history.forward());
+  await page.waitForFunction(() => document.getElementById('case-vittles').open && !window.projects.isBusy());
+  await closeAfterStepLandsInView(page);
+});
+
+await test('history scroll restoration is never left manual', async (page) => {
+  const modes = [];
+  modes.push(await page.evaluate(() => history.scrollRestoration));
+  await page.click('a[data-case="vittles"]');
+  await idle(page);
+  modes.push(await page.evaluate(() => history.scrollRestoration));
+  await page.click('#case-vittles button[data-step="1"]');
+  await idle(page);
+  modes.push(await page.evaluate(() => history.scrollRestoration));
+  await page.click('#case-the-crumb [data-close]');
+  await idle(page);
+  await page.waitForFunction(() => location.pathname === '/');
+  modes.push(await page.evaluate(() => history.scrollRestoration));
+  assert.deepEqual(modes, ['auto', 'auto', 'auto', 'auto']);
+});
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  await test(`mid-step, a plain ground covers the page; after it the backdrop is clear again (${reducedMotion})`, async (page) => {
+    await page.click('a[data-case="vittles"]');
+    await idle(page);
+    const opaque = /^rgb\(\d+, \d+, \d+\)$/;
+    const mid = await page.evaluate(() => {
+      const from = document.getElementById('case-vittles');
+      from.querySelector('button[data-step="1"]').click();
+      const fade = from.getAnimations().find((a) => a.effect.getTiming().duration === 220);
+      fade.pause();
+      fade.currentTime = 110;
+      const bg = getComputedStyle(from, '::backdrop').backgroundColor;
+      fade.play();
+      return { bg, opacity: Number(getComputedStyle(from).opacity) };
+    });
+    assert.ok(mid.opacity < 1, `the outgoing dialog is fading (${mid.opacity})`);
+    assert.match(mid.bg, opaque, `the backdrop is opaque mid-step: ${mid.bg}`);
+    await idle(page);
+    if (reducedMotion === 'reduce') {
+      const incoming = await page.evaluate(async () => {
+        const to = document.getElementById('case-the-crumb');
+        const fade = to.getAnimations().find((a) => a.effect.getTiming().duration === 200);
+        fade.pause();
+        fade.currentTime = 100;
+        const out = { bg: getComputedStyle(to, '::backdrop').backgroundColor, opacity: Number(getComputedStyle(to).opacity) };
+        fade.play();
+        await fade.finished;
+        await new Promise((r) => requestAnimationFrame(() => r()));
+        return out;
+      });
+      assert.ok(incoming.opacity < 1, `the incoming dialog is fading (${incoming.opacity})`);
+      assert.match(incoming.bg, opaque, `the backdrop is opaque while the next fades in: ${incoming.bg}`);
+    }
+    const after = await page.evaluate(() => ({
+      to: getComputedStyle(document.getElementById('case-the-crumb'), '::backdrop').backgroundColor,
+      stepping: document.querySelectorAll('[data-stepping]').length,
+    }));
+    assert.equal(after.to, 'rgba(0, 0, 0, 0)', 'the stepped-to backdrop paints nothing');
+    assert.equal(after.stepping, 0);
+  }, { reducedMotion });
+}
 
 // Headless chromium hides scrollbars; a styled one with the flag dropped has width.
 {
