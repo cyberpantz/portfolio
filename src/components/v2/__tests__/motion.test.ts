@@ -1,6 +1,6 @@
 // stepFor is pure; onScroll runs against a fake scroller.
 import assert from 'node:assert/strict';
-import { EASE, EXIT, POP, coverLift, pileSpec, stepFor, onScroll } from '../projects/motion.ts';
+import { EASE, EXIT, POP, coverLift, phoneStack, pileSpec, stepFor, onScroll } from '../projects/motion.ts';
 
 const rise = stepFor('rise', 420, 0, 1)!;
 assert.equal(rise.duration, 780);
@@ -88,6 +88,22 @@ assert.equal(tall.scale, 1, 'room to rise means no shrink');
   assert.ok(sides.size >= 3, `cards come from ${[...sides].join('')}`);
   specs.slice(1).forEach((s, i) => assert.ok(s.at > specs[i].at && s.lands < specs[i].at + 2 * s.flight, 'overlapping arrivals'));
   assert.equal(pileSpec(2, 6, 1000, 750, 0.5).flight, 280);
+}
+
+// phoneStack: phones rise in turn into a tipped stack, then spread together and rest flat.
+{
+  const ph = [0, 1, 2].map((i) => phoneStack(i, 3, (1 - i) * 270, 0, 1000, 750, 1));
+  assert.ok(ph.every((p) => p.duration === ph[0].duration), 'one shared timeline, so they spread together');
+  for (const p of ph) {
+    assert.equal(p.keyframes.at(-1)!.transform, 'none');
+    assert.match(String(p.keyframes[2].transform), /rotateX\(56deg\) rotateZ\(-32deg\)/);
+    assert.equal(p.keyframes[2].transform, p.keyframes[3].transform, 'holds the stack before spreading');
+    assert.equal(p.keyframes[3].offset, ph[0].keyframes[3].offset);
+  }
+  const rises = ph.map((p) => Number(p.keyframes[1].offset));
+  assert.ok(rises[0] < rises[1] && rises[1] < rises[2], 'rise one after another');
+  const z = ph.map((p) => Number(String(p.keyframes[2].transform).match(/translateZ\((-?\d+)px\)/)![1]));
+  assert.ok(z[0] < z[1] && z[1] < z[2] && z[1] === 0, `stacked in depth around the middle: ${z}`);
 }
 
 console.log('motion ok');

@@ -167,7 +167,7 @@ const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-
                 <div class="stg" data-stage="1" data-deal={shot.deal} aria-hidden="true">
                   {shot.layers.map((l) => (
                     <div
-                      class:list={['lw', { bare: !l.label }]}
+                      class:list={['lw', { bare: !l.label && shot.deal !== 'phones', phone: shot.deal === 'phones' }]}
                       data-l="1"
                       style={[`left: ${l.x}; top: ${l.y}`, l.w && `width: ${l.w}`, l.r && `rotate: ${l.r}deg`].filter(Boolean).join('; ')}
                     >

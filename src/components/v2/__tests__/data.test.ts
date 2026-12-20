@@ -200,8 +200,12 @@ check("the Crumb's first figure is layered", () => {
       ['Six loaves', '41.25%', '52.5%', 'crumb-l2.jpg'],
     ],
   );
+  const phones = byId('the-crumb').shots[1];
+  assert.equal(phones.deal, 'phones');
+  assert.equal(phones.src.file, 'crumb-phones.jpg');
+  assert.deepEqual(phones.layers.map((l: any) => l.src.file), ['crumb-m-home.jpg', 'crumb-m-reading.jpg', 'crumb-m-aliquot.jpg']);
   for (const p of PROJECTS) {
-    for (const s of p.shots.slice(p.id === 'the-crumb' || p.id === 'mealtrip' ? 1 : 0)) {
+    for (const s of p.shots.slice(p.id === 'the-crumb' ? 2 : p.id === 'mealtrip' ? 1 : 0)) {
       assert.equal(s.layers, undefined, `${p.id} ${s.caption}`);
     }
   }

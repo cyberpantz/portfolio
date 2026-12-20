@@ -22,6 +22,10 @@ import crumbProgression from '../assets/projects/crumb-progression.jpg';
 import crumbL0 from '../assets/projects/crumb-l0.jpg';
 import crumbL1 from '../assets/projects/crumb-l1.jpg';
 import crumbL2 from '../assets/projects/crumb-l2.jpg';
+import crumbMHome from '../assets/projects/crumb-m-home.jpg';
+import crumbMReading from '../assets/projects/crumb-m-reading.jpg';
+import crumbMAliquot from '../assets/projects/crumb-m-aliquot.jpg';
+import crumbPhones from '../assets/projects/crumb-phones.jpg';
 import crumbDiagnosis from '../assets/projects/crumb-diagnosis.jpg';
 import crumbEcosystem from '../assets/projects/crumb-ecosystem.jpg';
 import crumbDish from '../assets/projects/crumb-dish.jpg';
@@ -80,8 +84,12 @@ export interface Figure {
   /** Describes the screen for someone who cannot see it. */
   alt: string;
   layers?: Layer[];
-  /** "pile": the layers fly in from all sides and land where they rest, instead of dealing onto one spot. */
-  deal?: 'pile';
+  /**
+   * "pile": the layers fly in from all sides and land where they rest.
+   * "phones": the layers are phone screens in a frame; they rise into a stack seen in
+   * perspective, then spread out flat. Otherwise they deal onto one spot and fan out.
+   */
+  deal?: 'pile' | 'phones';
 }
 
 export interface Swatch {
@@ -516,6 +524,17 @@ export const PROJECTS_V2: ProjectV2[] = [
           { src: crumbL0, label: 'Day one', x: '5%', y: '5.83%' },
           { src: crumbL1, label: 'Three loaves', x: '23.13%', y: '29.17%' },
           { src: crumbL2, label: 'Six loaves', x: '41.25%', y: '52.5%' },
+        ],
+      },
+      {
+        src: crumbPhones,
+        caption: 'On a phone: the home screen, the reading for a loaf, and the aliquot calculator',
+        alt: 'Three phones: The Crumb’s home screen with three loaves; a loaf’s fermentation marked just right above scores for crumb, crust, oven spring and shaping; and the aliquot calculator saying to mark the jar at 2.25 inches.',
+        deal: 'phones',
+        layers: [
+          { src: crumbMHome, x: '10.5%', y: '16%' },
+          { src: crumbMReading, x: '37.5%', y: '11%' },
+          { src: crumbMAliquot, x: '64.5%', y: '16%' },
         ],
       },
       {

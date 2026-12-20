@@ -135,11 +135,49 @@ function pile(stage: HTMLElement, layers: NodeListOf<HTMLElement>, delay: number
   });
 }
 
+// Phones rise one at a time into a stack tipped back in perspective, hold, then
+// all spread out flat together to where they rest. `dx`/`dy` move a phone onto
+// the middle one's spot; the stage's CSS perspective gives the depth.
+export function phoneStack(i: number, n: number, dx: number, dy: number, w: number, h: number, speed: number) {
+  const rise = 520 * speed;
+  const gap = 240 * speed;
+  const start = 150 * speed;
+  const hold = 380 * speed;
+  const spread = 1000 * speed;
+  const at = start + i * gap;
+  const spreadAt = start + (n - 1) * gap + rise + hold;
+  const T = spreadAt + spread;
+  const depth = Math.round((i - (n - 1) / 2) * w * 0.07);
+  const pose = (lift: number) =>
+    `translate(${dx}px, ${dy + lift}px) rotateX(56deg) rotateZ(-32deg) translateZ(${depth}px)`;
+  return {
+    keyframes: [
+      { offset: 0, transform: pose(Math.round(h * 0.35)), opacity: 0 },
+      { offset: at / T, transform: pose(Math.round(h * 0.35)), opacity: 0, easing: EASE },
+      { offset: (at + rise) / T, transform: pose(0), opacity: 1 },
+      { offset: spreadAt / T, transform: pose(0), opacity: 1, easing: EASE },
+      { offset: 1, transform: 'none', opacity: 1 },
+    ] as Keyframe[],
+    duration: T,
+  };
+}
+
+function phones(stage: HTMLElement, layers: NodeListOf<HTMLElement>, delay: number, speed: number): void {
+  const mid = layers[Math.floor(layers.length / 2)];
+  layers.forEach((l, i) => {
+    l.style.opacity = '';
+    const s = phoneStack(i, layers.length, mid.offsetLeft - l.offsetLeft, mid.offsetTop - l.offsetTop,
+      stage.clientWidth, stage.clientHeight, speed);
+    l.animate(s.keyframes, { duration: s.duration, delay, fill: 'backwards' });
+  });
+}
+
 // Screens arrive one at a time on a single spot, then fan out to the layout the CSS gives them.
 export function deal(stage: HTMLElement, delay: number, speed: number): void {
   const layers = stage.querySelectorAll<HTMLElement>('[data-l]');
   if (layers.length < 2) return;
   if (stage.dataset.deal === 'pile') return pile(stage, layers, delay, speed);
+  if (stage.dataset.deal === 'phones') return phones(stage, layers, delay, speed);
   const mid = layers[Math.floor(layers.length / 2)];
   const H = stage.clientHeight;
   const gap = 480 * speed;

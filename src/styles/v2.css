@@ -722,6 +722,27 @@
   .lw img { display: block; width: 100%; aspect-ratio: 2435 / 1302; object-fit: cover; }
   .lw.bare { background: #111113; }
   .lw.bare img { aspect-ratio: auto; }
+  /* Phone screens: a bezel drawn in CSS, sized like the composed still (1cqw = 16px of its 1600) */
+  .stg[data-deal='phones'] { perspective: 180cqw; }
+  .lw.phone {
+    width: 25%;
+    box-sizing: border-box;
+    padding: 2.625cqw 0.8125cqw 0.8125cqw;
+    border-radius: 3.5cqw;
+    overflow: visible;
+    background: #1d1b18;
+  }
+  .lw.phone::before {
+    content: '';
+    position: absolute;
+    top: 0.875cqw;
+    left: 36.5%;
+    width: 27%;
+    height: 1cqw;
+    border-radius: 0.5cqw;
+    background: #000;
+  }
+  .lw.phone img { aspect-ratio: auto; border-radius: 0 0 2.75cqw 2.75cqw; }
 
   .sig[data-at='top'] { top: 112px; bottom: auto !important; }
   @media (max-width: 900px) {
