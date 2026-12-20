@@ -337,6 +337,7 @@ export const sizerEngineering: Engineering = {
 
 export const mealtripEngineering: Engineering = {
   accent: '#0b5c55',
+  caption: 'Each food’s diet tags come from three facts about it: its USDA food group, its allergens and its animal products. Food and recipe cards show them, and search filters by them.',
   lead: 'A fun little experiment that kept growing, until one Next.js app covered trips, parties, recipes, drinks and games. Measuring which parts people actually used decided what Vittles would be.',
   stats: [],
   decisions: [

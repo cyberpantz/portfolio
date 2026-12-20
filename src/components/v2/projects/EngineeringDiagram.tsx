@@ -234,5 +234,91 @@ export default function EngineeringDiagram({ signature, id }: Props) {
         </text>
       </svg>
     );
+  if (signature === 'mealtrip')
+    return (
+      <svg viewBox="0 0 1000 300" role="img" aria-label="Three facts about each food, its USDA food group, its allergens and its animal products, go through one set of rules that gives six diet tags, which the food and recipe cards and the diet filters in search read.">
+        <defs>
+          <marker id={id} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill="#0d0d0c" />
+          </marker>
+        </defs>
+        <rect x="20" y="40" width="180" height="60" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="110" y="66" textAnchor="middle" fontSize="15" fill="#0d0d0c">
+          Food group
+        </text>
+        <text x="110" y="86" textAnchor="middle" fontSize="12" fill="#6b675e">
+          USDA
+        </text>
+        <line x1="200" y1="70" x2="268" y2="150" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <rect x="20" y="120" width="180" height="60" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="110" y="146" textAnchor="middle" fontSize="15" fill="#0d0d0c">
+          Allergens
+        </text>
+        <text x="110" y="166" textAnchor="middle" fontSize="12" fill="#6b675e">
+          coconut on its own
+        </text>
+        <line x1="200" y1="150" x2="268" y2="150" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <rect x="20" y="200" width="180" height="60" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="110" y="226" textAnchor="middle" fontSize="15" fill="#0d0d0c">
+          Animal products
+        </text>
+        <text x="110" y="246" textAnchor="middle" fontSize="12" fill="#6b675e">
+          meat, pork, fish, dairy
+        </text>
+        <line x1="200" y1="230" x2="268" y2="150" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <rect x="270" y="100" width="200" height="100" fill="#fcfbf9" stroke="currentColor" strokeWidth="2" />
+        <text x="370" y="146" textAnchor="middle" fontSize="15" fontWeight="500" fill="currentColor">
+          Diet rules
+        </text>
+        <text x="370" y="166" textAnchor="middle" fontSize="12" fill="#6b675e">
+          one set, per food group
+        </text>
+        <line x1="470" y1="150" x2="528" y2="150" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <rect x="530" y="56" width="270" height="188" fill="none" stroke="#0d0d0c" />
+        <rect x="545" y="78" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="602" y="101" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Vegan
+        </text>
+        <rect x="670" y="78" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="727" y="101" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Vegetarian
+        </text>
+        <rect x="545" y="128" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="602" y="151" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Pescatarian
+        </text>
+        <rect x="670" y="128" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="727" y="151" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Gluten-free
+        </text>
+        <rect x="545" y="178" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="602" y="201" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Dairy-free
+        </text>
+        <rect x="670" y="178" width="115" height="36" rx="18" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="727" y="201" textAnchor="middle" fontSize="13" fill="#0d0d0c">
+          Nut-free
+        </text>
+        <text x="545" y="270" fontSize="12" fill="#6b675e">
+          no one tags these by hand
+        </text>
+        <line x1="800" y1="150" x2="828" y2="105" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <line x1="800" y1="150" x2="828" y2="195" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
+        <rect x="830" y="75" width="150" height="60" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="905" y="101" textAnchor="middle" fontSize="14" fill="#0d0d0c">
+          Food cards
+        </text>
+        <text x="905" y="121" textAnchor="middle" fontSize="12" fill="#6b675e">
+          and recipes
+        </text>
+        <rect x="830" y="165" width="150" height="60" fill="#fcfbf9" stroke="#0d0d0c" />
+        <text x="905" y="191" textAnchor="middle" fontSize="14" fill="#0d0d0c">
+          Search
+        </text>
+        <text x="905" y="211" textAnchor="middle" fontSize="12" fill="#6b675e">
+          filtered by diet
+        </text>
+      </svg>
+    );
   return null;
 }

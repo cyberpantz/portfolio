@@ -207,14 +207,14 @@ check("the Crumb's first figure is layered", () => {
   }
 });
 
-check('engineering on every project; a diagram on all but MealTrip', () => {
+check('engineering and a diagram on every project', () => {
   assert.deepEqual(
     PROJECTS.map((p) => [p.id, !!p.engineering, !!p.engineering?.caption]),
     [
       ['vittles', true, true],
       ['the-crumb', true, true],
       ['sizer', true, true],
-      ['mealtrip', true, false],
+      ['mealtrip', true, true],
     ],
   );
 });
