@@ -263,7 +263,7 @@ export default function EngineeringDiagram({ signature, id }: Props) {
           Animal products
         </text>
         <text x="110" y="246" textAnchor="middle" fontSize="12" fill="#6b675e">
-          meat, pork, fish, dairy
+          meat, pork, fish, eggs
         </text>
         <line x1="200" y1="230" x2="268" y2="150" stroke="#0d0d0c" markerEnd={`url(#${id})`} />
         <rect x="270" y="100" width="200" height="100" fill="#fcfbf9" stroke="currentColor" strokeWidth="2" />
