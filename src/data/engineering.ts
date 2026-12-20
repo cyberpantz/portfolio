@@ -94,7 +94,7 @@ export const vittlesEngineering: Engineering = {
     },
     {
       t: 'Types are checked separately',
-      b: "The test runner strips types without checking them, so CI runs the type checker on its own. It skips test jobs for whichever side of the app didn't change.",
+      b: "The test runner strips types without checking them, so CI runs the type checker on its own. It skips test jobs for whichever side of the app didn’t change.",
     },
   ],
   inBuild: [

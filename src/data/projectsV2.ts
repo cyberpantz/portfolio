@@ -506,7 +506,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     coverPos: 'top',
     sigAt: 'bottom',
     signature: 'crumb',
-    para: 'Sourdough has a slow feedback loop — change one variable, wait, observe, repeat. For new bakers it can be overwhelming and hard to know what went wrong when your loaf doesn’t turn out as expected. With The Crumb, users can log a bake, photograph the loaf, and get a structured read on timing, fermentation, crust and shaping, scored against the numbers, starter, and ingredients you actually used. Owned product from start to finish. Product, design, front end, backend and deployment.',
+    para: 'Sourdough has a slow feedback loop — change one variable, wait, observe, repeat. For new bakers it can be overwhelming and hard to know what went wrong when your loaf doesn’t turn out as expected. With The Crumb, you log a bake, photograph the loaf and get a structured read on timing, fermentation, crust and shaping, scored against the numbers, starter and ingredients you actually used. Owned product from start to finish. Product, design, front end, backend and deployment.',
     notes: [
       { label: 'The problem', body: 'A million things can go wrong when you bake sourdough. Advice online is confident, contradictory and untethered from your kitchen.' },
       { label: 'Product decisions', body: 'The verdict is always tied to the bake’s own variables, never generic advice. Scores are coarse on purpose — out of ten, four axes — so the tool reads as a second opinion, not a grade.' },
