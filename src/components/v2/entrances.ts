@@ -30,6 +30,20 @@ function enter(el: HTMLElement): void {
   setTimeout(() => el.setAttribute('data-done', ''), total + 50);
 }
 
+// Two frames, so the hidden start state is painted before the build plays.
+function build(doc: Document): void {
+  const root = doc.documentElement;
+  if (!root.hasAttribute('data-building')) return;
+  root.removeAttribute('data-building');
+  try { sessionStorage.setItem('fy-build', '1'); } catch {}
+  const els = doc.querySelectorAll<HTMLElement>('[data-build] [data-enter]');
+  els.forEach((el) => el.setAttribute('data-in-pending', ''));
+  requestAnimationFrame(() => requestAnimationFrame(() => els.forEach((el) => {
+    el.removeAttribute('data-in-pending');
+    enter(el);
+  })));
+}
+
 export function finishEntrances(doc: Document = document): void {
   doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in])').forEach((el) => {
     el.setAttribute('data-in', '');
@@ -40,6 +54,7 @@ export function finishEntrances(doc: Document = document): void {
 export function initEntrances(doc: Document = document): () => void {
   if (!doc.documentElement.hasAttribute('data-anim')) return () => {};
   doc.querySelectorAll<HTMLElement>('[data-stagger]').forEach(stagger);
+  build(doc);
 
   const members = (t: Element) =>
     t.hasAttribute('data-stagger')
@@ -53,7 +68,7 @@ export function initEntrances(doc: Document = document): () => void {
     }),
     { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
   );
-  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in])').forEach((el) => {
+  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in]):not([data-in-pending])').forEach((el) => {
     const group = el.parentElement?.closest('[data-stagger]');
     io.observe(group && members(group).includes(el) ? group : el);
   });

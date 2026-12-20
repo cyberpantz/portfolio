@@ -94,7 +94,7 @@ const states = (p) => p.evaluate(() => [...document.querySelectorAll('[data-ente
     top: el.offsetTop, left: el.offsetLeft, what: (el.textContent || '').trim().slice(0, 40),
   };
 }));
-const atRest = (s) => s.opacity === 1 && (s.translate === 'none' || s.translate === '0px') && (s.clip === 'none' || /^inset\(-1em\)$/.test(s.clip));
+const atRest = (s) => s.opacity === 1 && (s.translate === 'none' || s.translate === '0px') && (s.clip === 'none' || /^inset\(-[\d.]+(em|px)\)$/.test(s.clip));
 const scrollThrough = async (p) => {
   const h = await p.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y <= h; y += 400) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(60); }
@@ -168,6 +168,59 @@ await test('a stagger group spaces its children 70ms apart, up to 490ms', async 
   assert.deepEqual(await d('#list'), ['0ms', '70ms', '140ms', '210ms', '280ms', '350ms', '420ms', '490ms', '490ms', '490ms']);
   assert.deepEqual(await d('#grid'), ['0ms', '70ms', '140ms', '70ms', '140ms', '210ms']);
 }, {}, '/stagger');
+
+const opening = (p) => p.evaluate(() => [...document.querySelectorAll('[data-build] [data-enter]')].map((el) => {
+  const cs = getComputedStyle(el);
+  return { move: el.dataset.enter, d: el.style.getPropertyValue('--d'), in: el.hasAttribute('data-in'), still: el.hasAttribute('data-still'),
+    opacity: Number(cs.opacity), translate: cs.translate, clip: cs.clipPath, what: (el.textContent || '').trim().slice(0, 30) };
+}));
+
+await test('the Opening builds on the first visit', async (p) => {
+  await p.waitForFunction(() => document.querySelector('[data-build] h1')?.hasAttribute('data-in'));
+  const h1 = await p.evaluate(() => {
+    const el = document.querySelector('[data-build] h1');
+    return { still: el.hasAttribute('data-still'), clip: getComputedStyle(el).clipPath, delay: getComputedStyle(el).transitionDelay };
+  });
+  assert.equal(h1.still, false, 'the headline plays rather than appearing');
+  assert.doesNotMatch(h1.clip, /^inset\(-[\d.]+(em|px)\)$/, 'caught before the headline has unmasked');
+  assert.match(h1.delay, /120ms|0\.12s/);
+  const o = await opening(p);
+  assert.deepEqual(o.map((x) => [x.move, x.d]).slice(0, 4), [['rise', '0ms'], ['unmask', '120ms'], ['wipe', '500ms'], ['rise', '620ms']]);
+  assert.deepEqual(o.slice(4).map((x) => [x.move, x.d]), [['wipe', '700ms'], ['wipe', '770ms'], ['wipe', '840ms'], ['wipe', '910ms']]);
+  await p.waitForTimeout(1700);
+  assert.deepEqual((await opening(p)).filter((x) => !x.in || !atRest(x)), []);
+});
+
+await test('the build plays once per tab session', async (p) => {
+  await p.waitForTimeout(1700);
+  await p.reload();
+  const o = await opening(p);
+  assert.ok(o.length >= 8);
+  for (const x of o) assert.deepEqual([x.in, x.still, x.opacity], [true, true, 1], x.what);
+});
+
+await test('a reload never flashes the Opening hidden', async (p) => {
+  await p.waitForTimeout(1700);
+  await p.addInitScript(() => {
+    window.__min = 1;
+    const t0 = performance.now();
+    const tick = () => {
+      const els = document.querySelectorAll('[data-build] [data-enter]');
+      window.__seen = Math.max(window.__seen || 0, els.length);
+      els.forEach((el) => {
+        const cs = getComputedStyle(el);
+        const hidden = Number(cs.opacity) < 1 || (cs.clipPath !== 'none' && !/^inset\(-[\d.]+(em|px)\)$/.test(cs.clipPath));
+        if (hidden) window.__min = 0;
+      });
+      if (performance.now() - t0 < 600) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await p.reload();
+  await p.waitForTimeout(700);
+  assert.ok((await p.evaluate(() => window.__seen)) >= 8, 'the Opening was sampled');
+  assert.equal(await p.evaluate(() => window.__min), 1);
+});
 
 await browser.close();
 server.close();

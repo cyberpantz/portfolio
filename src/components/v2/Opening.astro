@@ -19,18 +19,21 @@ const ROW =
 {/* No 100vh lock — spec §8. Padding-driven, so the lede and the
     first rule sit near the fold on a laptop. */}
 <section
+  data-build
   id="top"
   aria-labelledby="h-open"
   class="mx-auto max-w-shell px-gut pt-[clamp(56px,8vw,104px)] pb-[clamp(64px,9vw,120px)]"
 >
-  <div data-enter="rise">
-    <p class="mb-[clamp(24px,3.4vw,40px)] text-meta font-medium tracking-[0.2em] uppercase text-muted">
+  <div>
+    <p data-enter="rise" style="--d:0ms" class="mb-[clamp(24px,3.4vw,40px)] text-meta font-medium tracking-[0.2em] uppercase text-muted">
       Application development · user experience · systems · prototyping
     </p>
 
     {/* Descriptive, not a slogan — spec §3 asks the headline to name
         the service rather than behave like a campaign line. */}
     <h1
+      data-enter="unmask"
+      style="--d:120ms"
       id="h-open"
       class="max-w-[15ch] font-display text-display tracking-[-0.026em] [text-wrap:balance]
              [overflow-wrap:break-word] max-[400px]:tracking-[-0.018em]"
@@ -39,22 +42,23 @@ const ROW =
     </h1>
   </div>
 
+  <span data-enter="wipe" style="--d:500ms" class="mt-[clamp(44px,6vw,72px)] block h-px bg-rule" aria-hidden="true"></span>
   <div
-    data-enter="rise" class="mt-[clamp(44px,6vw,72px)] grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]
-           gap-[clamp(36px,7vw,104px)] border-t border-rule pt-8 max-xl:grid-cols-1"
+    class="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]
+           gap-[clamp(36px,7vw,104px)] pt-8 max-xl:grid-cols-1"
   >
-    <p class="text-standfirst tracking-[-0.007em] text-ink-2 [text-wrap:pretty]">
+    <p data-enter="rise" style="--d:620ms" class="text-standfirst tracking-[-0.007em] text-ink-2 [text-wrap:pretty]">
       Twenty years spent where product thinking meets the front end — turning functional requirements into well-built UI that goes the extra mile.
     </p>
 
     <dl>
-      {META.map((row) => (
-        <div class={ROW}>
+      {META.map((row, i) => (
+        <div data-enter="wipe" style={`--d:${700 + i * 70}ms`} class={ROW}>
           <dt class={DT}>{row.k}</dt>
           <dd>{row.v}</dd>
         </div>
       ))}
-      <div class={ROW}>
+      <div data-enter="wipe" style={`--d:${700 + META.length * 70}ms`} class={ROW}>
         <dt class={DT}>Status</dt>
         {/* Reads as available by word, not by colour alone */}
         <dd class="font-medium text-accent">Open to new work</dd>
