@@ -1,5 +1,5 @@
-// A "View" disc that follows the pointer while it is inside a card's
-// `[data-cover]`. Decorative: aria-hidden, pointer-events none, and never
+// A dot with two rings pulsing out of it that follows the pointer while it is
+// inside a card's `[data-cover]`. Decorative: aria-hidden, pointer-events none, and never
 // created for coarse pointers or reduced motion.
 
 export function initCursor(doc: Document = document): (() => void) | null {
@@ -10,7 +10,7 @@ export function initCursor(doc: Document = document): (() => void) | null {
   const dot = doc.createElement('span');
   dot.dataset.cursor = '';
   dot.setAttribute('aria-hidden', 'true');
-  dot.textContent = 'View';
+  dot.append(doc.createElement('i'), doc.createElement('i'));
   doc.body.append(dot);
   doc.documentElement.toggleAttribute('data-cursor-on', true);
 

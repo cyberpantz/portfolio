@@ -403,8 +403,14 @@ await test('custom cursor follows the pointer inside a cover only', async (page)
   assert.ok(Math.abs(s.x - (c.x + 30)) < 2, 'follows');
   await page.mouse.move(5, 5);
   await page.waitForFunction(() => !document.querySelector('[data-cursor]').hasAttribute('data-show'));
-  const label = await page.evaluate(() => document.querySelector('[data-cursor]').textContent.trim());
-  assert.equal(label, 'View');
+  const look = await page.evaluate(() => {
+    const el = document.querySelector('[data-cursor]');
+    return { text: el.textContent.trim(), rings: el.querySelectorAll('i').length };
+  });
+  assert.deepEqual(look, { text: '', rings: 2 }, 'a wordless dot with two rings');
+  assert.match(v2css, /\[data-cursor\] i \{[^}]*animation: cursor-ring [^}]*infinite/, 'the rings pulse');
+  assert.match(v2css, /\[data-cursor\] i \+ i \{ animation-delay: [\d.]+s; \}/, 'out of step with each other');
+  assert.match(v2css, /@keyframes cursor-ring \{/);
 });
 
 await test('custom cursor stays away on coarse pointers', async (page) => {
