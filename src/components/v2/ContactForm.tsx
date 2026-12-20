@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import Select from './Select';
 
 /**
  * Netlify Forms.
@@ -196,13 +197,7 @@ export default function ContactForm() {
         <label className={LABEL} htmlFor="cf-about">
           What&rsquo;s this about
         </label>
-        <select className="field mt-2.5" id="cf-about" name="about" defaultValue={ABOUT[0]}>
-          {ABOUT.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
+        <Select className="field mt-2.5" id="cf-about" name="about" options={ABOUT} defaultValue={ABOUT[0]} />
       </div>
 
       <div>

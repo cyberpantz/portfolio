@@ -1,0 +1,92 @@
+/* Select.tsx. Colours come from the page's tokens where it has them (the
+   portfolio's), with fallbacks for pages that bring their own (explorations). */
+.sel {
+  --sel-bg: var(--paper, #131311);
+  --sel-hover: var(--paper-2, rgb(255 255 255 / 6%));
+  --sel-line: var(--field-hover, rgb(255 255 255 / 28%));
+  --sel-ink: var(--ink, currentColor);
+  --sel-muted: var(--muted, currentColor);
+  --sel-mark: var(--accent, currentColor);
+  position: relative;
+}
+
+/* Hydrated: the native select only carries the value. */
+.sel-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sel-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.sel-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-chev {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 4px 0 0;
+  border-right: 1.5px solid var(--sel-muted);
+  border-bottom: 1.5px solid var(--sel-muted);
+  rotate: 45deg;
+  transition: rotate 220ms ease, translate 220ms ease;
+}
+.sel[data-open] .sel-chev { rotate: 225deg; translate: 0 4px; }
+
+.sel-list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  background: var(--sel-bg);
+  border: 1px solid var(--sel-line);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35);
+  transform-origin: top;
+  animation: sel-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sel[data-up] .sel-list { top: auto; bottom: calc(100% + 6px); transform-origin: bottom; }
+.sel-list[hidden] { display: none; }
+@keyframes sel-in {
+  from { opacity: 0; scale: 1 0.96; }
+}
+
+.sel-opt {
+  position: relative;
+  padding: 11px 14px 11px 34px;
+  color: var(--sel-ink);
+  cursor: pointer;
+  line-height: 1.4;
+}
+.sel-opt[data-active] { background: var(--sel-hover); }
+.sel-opt[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 5px;
+  height: 9px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--sel-mark);
+  border-bottom: 1.5px solid var(--sel-mark);
+  rotate: 45deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sel-list { animation: none; }
+  .sel-chev { transition: none; }
+}

@@ -10,6 +10,7 @@
  * SVG throughout: crisp at any size, renderable on the server, and so
  * testable without a browser. Nothing here needs a canvas.
  */
+import Select from '../../components/v2/Select';
 import { useState } from 'react';
 import data from '../../data/cap.json';
 import s from './cap.module.css';
@@ -225,9 +226,13 @@ export function ChapterRates({ you }: { you?: { rate: number } }) {
     <div className={s.rates}>
       <div className={s.ratesHead}>
         <label htmlFor="cap-denominator">Rate as a share of</label>
-        <select id="cap-denominator" value={pick} onChange={(e) => setPick(e.target.value)}>
-          {data.rates.map((x) => <option key={x.id} value={x.id}>{x.denominator} · {x.period}</option>)}
-        </select>
+        <Select
+          id="cap-denominator"
+          className={s.rateSelect}
+          options={data.rates.map((x) => ({ value: x.id, label: `${x.denominator} · ${x.period}` }))}
+          value={pick}
+          onChange={setPick}
+        />
       </div>
       <div className={s.rateRow}>
         <span>{r.label}</span>

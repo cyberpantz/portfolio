@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from './Select';
 
 /**
  * The /hire enquiry form.
@@ -224,39 +225,21 @@ export default function HireForm() {
           <label className={LABEL} htmlFor="hf-shape">
             What shape
           </label>
-          <select className="field mt-2.5" id="hf-shape" name="shape" defaultValue={SHAPE[0]}>
-            {SHAPE.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
+          <Select className="field mt-2.5" id="hf-shape" name="shape" options={SHAPE} defaultValue={SHAPE[0]} />
         </div>
 
         <div>
           <label className={LABEL} htmlFor="hf-when">
             Starting when
           </label>
-          <select className="field mt-2.5" id="hf-when" name="timeline" defaultValue={WHEN[1]}>
-            {WHEN.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
+          <Select className="field mt-2.5" id="hf-when" name="timeline" options={WHEN} defaultValue={WHEN[1]} />
         </div>
 
         <div>
           <label className={LABEL} htmlFor="hf-budget">
             Budget
           </label>
-          <select className="field mt-2.5" id="hf-budget" name="budget" defaultValue={BUDGET[0]}>
-            {BUDGET.map((o) => (
-              <option key={o} value={o}>
-                {o}
-              </option>
-            ))}
-          </select>
+          <Select className="field mt-2.5" id="hf-budget" name="budget" options={BUDGET} defaultValue={BUDGET[0]} />
         </div>
       </div>
 

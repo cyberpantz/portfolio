@@ -474,12 +474,13 @@
 
 .rates { display: grid; gap: 14px; }
 .ratesHead { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 12px; color: var(--mute); }
-.ratesHead select {
+.rateSelect {
   font: inherit; font-size: 13px; color: var(--ink);
   background: rgb(255 255 255 / 5%); border: 1px solid var(--line); border-radius: 6px;
   padding: 6px 10px;
 }
-.ratesHead select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rateSelect:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ratesHead :global(.sel) { min-width: 15rem; }
 .rateRow { display: grid; grid-template-columns: 9.5rem 1fr 4rem; gap: 12px; align-items: center; font-size: 13px; }
 .rateRow span:first-child { color: var(--ink); }
 .rateBar { height: 14px; background: rgb(255 255 255 / 8%); border-radius: 2px; overflow: hidden; }
