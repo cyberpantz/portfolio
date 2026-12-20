@@ -24,6 +24,8 @@ export interface Exploration {
    * block and hoping it still compiles.
    */
   hidden?: boolean;
+  /** On the homepage. Everything visible is on the explorations index. */
+  featured?: boolean;
   /** Warn on small screens where the experiment needs room. */
   needsRoom?: boolean;
   /**
@@ -41,6 +43,7 @@ export interface Exploration {
 export const EXPLORATIONS: Exploration[] = [
   {
     id: 'lazers',
+    featured: true,
     name: 'Lazers',
     type: 'Toy',
     tags: ['WebGL', 'Shaders', 'GPU skinning', 'Rigging'],
@@ -89,6 +92,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'chatbots',
+    featured: true,
     name: 'Chatbots',
     type: 'Interface',
     tags: ['React', 'Conversational UI', 'A11y', 'Motion'],
@@ -106,6 +110,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'clickwheel',
+    featured: true,
     name: 'Click Wheel',
     type: 'Object',
     tags: ['CSS', 'Canvas', 'Interaction', 'Audio'],
@@ -121,7 +126,7 @@ export const EXPLORATIONS: Exploration[] = [
     type: 'Game',
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
     url: '/explorations/quizzolator',
-    desc: 'A quiz engine built around its transitions — staggered springs, one question at a time. ',
+    desc: 'A quiz engine built around its transitions — staggered springs, one question at a time.',
     cover: quizzolatorCover,
     coverAlt:
       'A typography question asking which of two words was kerned, with both specimens shown.',
@@ -139,6 +144,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'wage-gap',
+    featured: true,
     name: 'Wage Gap',
     type: 'Interactive',
     tags: ['Audio', 'React', 'Data'],
@@ -150,11 +156,12 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'weather-vibe',
+    featured: true,
     name: 'Weather Vibe',
     type: 'Experience',
     tags: ['WebGL', 'Three.js', 'Shaders', 'Web Audio'],
     url: '/explorations/weather-vibe',
-    desc: 'A vibe-coded meditative 3D scene that changes with the weather for the current location. Open source ambient soundscapes and shaders for rain, fog and golden hour.',
+    desc: 'A vibe-coded meditative 3D scene that changes with the weather for the current location. Open-source ambient soundscapes and shaders for rain, fog and golden hour.',
     cover: weatherVibeCover,
     coverAlt:
       'A low-poly San Francisco street canyon under overcast light, looking toward a distant spire.',
@@ -176,7 +183,7 @@ export const EXPLORATIONS: Exploration[] = [
     type: 'Game',
     tags: ['Game', 'Canvas', 'React'],
     url: '/explorations/kitchen-dodgeball',
-    desc: 'Hilarious result of late night vibe coding. Dodge falling kitchen items thrown by menacing chickens. Progressively harder waves, and boss fowl that do not play fair. ',
+    desc: 'Hilarious result of late-night vibe coding. Dodge falling kitchen items thrown by menacing chickens. Progressively harder waves, and boss fowl that do not play fair.',
     cover: fowlPlayCover,
     coverAlt:
       'A dark play field with eggs falling toward a chef at the bottom of the screen.',
@@ -186,6 +193,7 @@ export const EXPLORATIONS: Exploration[] = [
 
 /** What the homepage and the index actually render. */
 export const VISIBLE_EXPLORATIONS = EXPLORATIONS.filter((e) => !e.hidden);
+export const FEATURED_EXPLORATIONS = VISIBLE_EXPLORATIONS.filter((e) => e.featured);
 
 /**
  * Ken Burns drift vectors, one per card position.

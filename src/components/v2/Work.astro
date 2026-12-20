@@ -1,6 +1,17 @@
 ---
 import SectionHead from './SectionHead.astro';
-import { EXPERIENCE } from '../../data/experience';
+import {
+  SELECTED_EXPERIENCE,
+  EARLIER_EMPLOYERS,
+  HAS_FREELANCE,
+  CAREER_START,
+} from '../../data/experience';
+
+const CV = '/Frank_Young_Resume.pdf';
+const others = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format([
+  ...EARLIER_EMPLOYERS,
+  ...(HAS_FREELANCE ? ['freelance contracts'] : []),
+]);
 
 const bulletText = (b: string | { text: string; dates?: string }) =>
   typeof b === 'string' ? b : b.text;
@@ -13,7 +24,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
   aria-labelledby="h-work"
   class="mx-auto max-w-shell px-gut py-[clamp(80px,12vw,160px)]"
 >
-  <SectionHead num="02" id="h-work" label="Work" />
+  <SectionHead num="03" id="h-work" label="Selected experience" />
 
   <div class="reveal mb-[clamp(36px,5vw,60px)] max-w-[62ch]">
     <p class="text-standfirst tracking-[-0.007em] text-ink-2 [text-wrap:pretty]">
@@ -30,7 +41,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
     v2.css behind an @supports and is never load-bearing.
   */}
   <div class="reveal">
-    {EXPERIENCE.map((role, i) => (
+    {SELECTED_EXPERIENCE.map((role, i) => (
       <details
         class="job group border-b border-rule-2 first-of-type:border-t first-of-type:border-t-rule last-of-type:border-b-rule"
         open={i === 0}
@@ -101,5 +112,9 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
         </div>
       </details>
     ))}
+    <p class="mt-[clamp(24px,3vw,36px)] max-w-[64ch] text-base/[1.72] text-ink-3 [text-wrap:pretty]" data-others>
+      Other roles since {CAREER_START}: {others}. The full history is in the
+      <a class="text-accent underline decoration-1 underline-offset-[3px]" href={CV}>CV</a>.
+    </p>
   </div>
 </section>

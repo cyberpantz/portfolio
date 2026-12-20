@@ -10,23 +10,18 @@ export interface Role {
   tags: string[];
   blurb?: string;
   bullets: (string | Bullet)[];
+  /** Shown in full on the homepage; the rest are named in one line that points to the CV. */
+  selected?: boolean;
 }
 
 /**
  * Career chapters, sourced from Frank_Young_Resume_2026_DesignTechnologist.pdf.
- *
- * Two things changed from the earlier version of this file:
- *   - Protrigga Design was a bullet under "Earlier Career". A two-person
- *     agency where you were the entire technical half is a chapter, not
- *     a footnote, so it stands on its own.
- *   - Freelance / Contract 2019–2020 was missing entirely, which left an
- *     unexplained year between Tesla and Kaiser.
- *
- * The Role interface is unchanged so v1's Work.tsx keeps compiling.
+ * v1's Work.tsx also reads this list, so new Role fields stay optional.
  */
 export const EXPERIENCE: Role[] = [
   {
     co: 'ChargePoint',
+    selected: true,
     role: 'Staff Frontend Engineer',
     yr: '2021–2026',
     tags: ['React', 'TypeScript', 'Tailwind', 'TanStack Query', 'AWS', 'Docker', 'WCAG'],
@@ -41,6 +36,7 @@ export const EXPERIENCE: Role[] = [
   },
   {
     co: 'Kaiser Permanente',
+    selected: true,
     role: 'UI Architect',
     yr: '2020–2021',
     tags: ['React', 'TypeScript', 'Node', 'UX Design'],
@@ -60,17 +56,19 @@ export const EXPERIENCE: Role[] = [
   },
   {
     co: 'Tesla',
+    selected: true,
     role: 'Senior Applications Developer',
     yr: '2015–2019',
-    tags: ['React', 'Redux', 'Node', 'Express', 'ElasticSearch'],
+    tags: ['React', 'Redux', 'Node', 'Express', 'Elasticsearch'],
     bullets: [
-      "One of the leads on Tesla's vehicle configurator — consumer-facing discovery, customization and purchase, shipped across global markets.",
+      "One of the leads on Tesla’s vehicle configurator — consumer-facing discovery, customization and purchase, shipped across global markets.",
       'Built A/B testing and controlled-rollout workflows, established testing practices, integrated with CI/CD pipelines.',
       'Partnered with design, product, localization and accessibility on brand-critical commerce experiences.',
     ],
   },
   {
     co: 'Power-One / ABB',
+    selected: true,
     role: 'User Experience Engineer',
     yr: '2010–2014',
     tags: ['Data Visualization', 'UX Design', 'JavaScript'],
@@ -94,7 +92,7 @@ export const EXPERIENCE: Role[] = [
     yr: '2005–2009',
     tags: ['Flash', 'Motion', 'Audio', 'Interactive Advertising'],
     blurb:
-      'A two-person interactive agency. I was the technical half - Bela Spohrer was the design half. Go check out his work <a href="https://bela-sf.com/" target="_blank">here</a>.',
+      'A two-person interactive agency. I was the technical half — Bela Spohrer was the design half. Go check out his work <a href="https://bela-sf.com/" target="_blank">here</a>.',
     bullets: [
       'Built Flash campaign sites for Warner Bros. Records — deeply interactive artist and release sites with embedded music players and cinematic scenes.',
       'Motion and audio were the medium, not decoration: the whole experience was timeline, sound and state.'
@@ -127,3 +125,20 @@ export const EXPERIENCE: Role[] = [
     ],
   },
 ];
+
+export const SELECTED_EXPERIENCE = EXPERIENCE.filter((r) => r.selected);
+
+/** Who the unselected roles were for: a bullet's text before its " — " names the employer. */
+export const EARLIER_EMPLOYERS = EXPERIENCE.filter((r) => !r.selected).flatMap((r) =>
+  r.co === 'Earlier roles'
+    ? r.bullets.map((b) => (typeof b === 'string' ? b : b.text).split(' — ')[0])
+    : r.co === 'Freelance / Contract'
+      ? []
+      : [r.co],
+);
+
+/** Whether any unselected role was freelance, so the summary line can say so. */
+export const HAS_FREELANCE = EXPERIENCE.some((r) => !r.selected && r.co === 'Freelance / Contract');
+
+/** First year of the earliest role. */
+export const CAREER_START = Math.min(...EXPERIENCE.map((r) => Number(r.yr.slice(0, 4))));
