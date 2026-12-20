@@ -25,7 +25,7 @@ const MORE = 'mt-auto pt-[18px] text-meta font-medium tracking-[0.16em] uppercas
 >
   <SectionHead num="04" id="h-exp" label="Explorations" />
 
-  <div class="reveal mb-[clamp(36px,5vw,60px)] max-w-[62ch]">
+  <div data-enter="rise" class="mb-[clamp(36px,5vw,60px)] max-w-[62ch]">
     <p class="text-standfirst tracking-[-0.007em] text-ink-2 [text-wrap:pretty]">
       Games, generative work, small experiments. No brief, no client, no deadline, no stress.
     </p>
@@ -36,7 +36,7 @@ const MORE = 'mt-auto pt-[18px] text-meta font-medium tracking-[0.16em] uppercas
     "Read more →" that went nowhere and was not focusable, so its
     :focus-within rule could never fire.
   */}
-  <div class="reveal grid grid-cols-3 border-t border-ink max-xl:grid-cols-2 max-md:grid-cols-1">
+  <div data-enter="rise" class="grid grid-cols-3 border-t border-ink max-xl:grid-cols-2 max-md:grid-cols-1">
     {FEATURED_EXPLORATIONS.map((exp, i) => (
       <a class={`exp-card group/exp text-ink hover:bg-paper-2 ${CELL}`} href={exp.url ?? '/explorations'}>
         <span class="flex items-baseline justify-between gap-3">

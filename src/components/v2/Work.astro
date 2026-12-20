@@ -26,7 +26,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
 >
   <SectionHead num="03" id="h-work" label="Selected experience" />
 
-  <div class="reveal mb-[clamp(36px,5vw,60px)] max-w-[62ch]">
+  <div data-enter="rise" class="mb-[clamp(36px,5vw,60px)] max-w-[62ch]">
     <p class="text-standfirst tracking-[-0.007em] text-ink-2 [text-wrap:pretty]">
       Every role on this list had a progress bar or spinner that I got sick of looking at. I have some opinions.
     </p>
@@ -40,7 +40,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
     interrupted mid-transition. The height animation lives in
     v2.css behind an @supports and is never load-bearing.
   */}
-  <div class="reveal">
+  <div data-enter="rise">
     {SELECTED_EXPERIENCE.map((role, i) => (
       <details
         class="job group border-b border-rule-2 first-of-type:border-t first-of-type:border-t-rule last-of-type:border-b-rule"
