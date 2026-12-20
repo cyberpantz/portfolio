@@ -1,25 +1,31 @@
 // Section entrances on the homepage. entrances-arm.js has already armed the
-// page and shown what was on screen at load; this staggers groups, plays the
-// rest once as they scroll in, and marks each done so its own transitions
-// (hover and the like) take back over.
+// page and shown what was on screen at load; this plays the rest once as they
+// scroll in, staggering items that arrive together, and marks each done so
+// its own transitions (hover and the like) take back over.
 
 const STEP = 70;
 const CAP = 7 * STEP;
 const DEFAULT_MS = { wipe: 700, unmask: 900, rise: 700 } as Record<string, number>;
+// Read by entrances-arm.js on reload, to stand where the browser will restore to.
+export const SCROLL_KEY = 'fy-y';
 
 const ms = (v: string) => (v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000) || 0;
 
-function stagger(group: HTMLElement): void {
-  const kids = [...group.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.hasAttribute('data-enter'));
-  let delay: (el: HTMLElement, i: number) => number = (_, i) => Math.min(i * STEP, CAP);
+const groupOf = (el: HTMLElement) =>
+  el.parentElement?.hasAttribute('data-stagger') ? el.parentElement : null;
+
+// Delays for items of one group arriving in the same batch: by order, or on a
+// diagonal of the columns and rows they occupy now.
+function stagger(group: HTMLElement, items: HTMLElement[]): void {
+  const order = [...group.children];
+  items.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   if (group.dataset.stagger === 'diagonal') {
-    const cols = [...new Set(kids.map((k) => k.offsetLeft))].sort((a, b) => a - b);
-    const rows = [...new Set(kids.map((k) => k.offsetTop))].sort((a, b) => a - b);
-    delay = (el) => Math.min((cols.indexOf(el.offsetLeft) + rows.indexOf(el.offsetTop)) * STEP, CAP);
+    const cols = [...new Set(items.map((k) => k.offsetLeft))].sort((a, b) => a - b);
+    const rows = [...new Set(items.map((k) => k.offsetTop))].sort((a, b) => a - b);
+    items.forEach((k) => k.style.setProperty('--d', `${Math.min((cols.indexOf(k.offsetLeft) + rows.indexOf(k.offsetTop)) * STEP, CAP)}ms`));
+  } else {
+    items.forEach((k, i) => k.style.setProperty('--d', `${Math.min(i * STEP, CAP)}ms`));
   }
-  kids.forEach((k, i) => {
-    if (!k.style.getPropertyValue('--d')) k.style.setProperty('--d', `${delay(k, i)}ms`);
-  });
 }
 
 function enter(el: HTMLElement): void {
@@ -45,55 +51,45 @@ function build(doc: Document): void {
 }
 
 export function finishEntrances(doc: Document = document): void {
-  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in])').forEach((el) => {
-    el.setAttribute('data-in', '');
-    el.setAttribute('data-still', '');
-    el.setAttribute('data-done', '');
-  });
   doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-done])').forEach((el) => {
+    el.setAttribute('data-in', '');
     el.setAttribute('data-still', '');
     el.setAttribute('data-done', '');
   });
 }
 
 export function initEntrances(doc: Document = document): () => void {
+  const win = doc.defaultView as Window & { __fyEntrances?: boolean };
+  win.__fyEntrances = true;
   if (!doc.documentElement.hasAttribute('data-anim')) return () => {};
-  doc.querySelectorAll<HTMLElement>('[data-stagger]').forEach(stagger);
   build(doc);
 
-  const members = (t: Element) =>
-    t.hasAttribute('data-stagger')
-      ? [...t.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.hasAttribute('data-enter'))
-      : [t as HTMLElement];
   const io = new IntersectionObserver(
-    (entries) => entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      members(e.target).forEach(enter);
-      io.unobserve(e.target);
-    }),
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
-  );
-  // A wipe or unmask starts clipped to nothing, and the observer ignores a
-  // target with no area: those are watched through their parent instead.
-  const proxied = new Map<Element, HTMLElement[]>();
-  const viaParent = new IntersectionObserver(
-    (entries) => entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      proxied.get(e.target)?.forEach(enter);
-      viaParent.unobserve(e.target);
-    }),
+    (entries) => {
+      const batches = new Map<HTMLElement, HTMLElement[]>();
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const el = e.target as HTMLElement;
+        io.unobserve(el);
+        const group = groupOf(el);
+        if (group) batches.set(group, [...(batches.get(group) ?? []), el]);
+        else enter(el);
+      }
+      batches.forEach((items, group) => {
+        stagger(group, items);
+        items.forEach(enter);
+      });
+    },
     { rootMargin: '0px 0px -8% 0px', threshold: 0 },
   );
-  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in]):not([data-in-pending])').forEach((el) => {
-    const group = el.parentElement?.closest('[data-stagger]');
-    if (group && members(group).includes(el)) return io.observe(group);
-    if (el.dataset.enter === 'rise' || !el.parentElement) return io.observe(el);
-    const list = proxied.get(el.parentElement) ?? [];
-    if (!list.length) viaParent.observe(el.parentElement);
-    proxied.set(el.parentElement, [...list, el]);
-  });
+  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in]):not([data-in-pending])').forEach((el) => io.observe(el));
+
+  const save = () => {
+    try { sessionStorage.setItem(SCROLL_KEY, `${location.pathname}|${Math.round(win.scrollY)}`); } catch {}
+  };
+  win.addEventListener('pagehide', save);
   return () => {
     io.disconnect();
-    viaParent.disconnect();
+    win.removeEventListener('pagehide', save);
   };
 }

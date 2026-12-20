@@ -53,8 +53,10 @@ const page = (extra = '') => `<!DOCTYPE html><html lang="en" data-theme="light">
 <script type="module">import { initEntrances } from '/js/entrances.js'; import { initProjects } from '/js/controller.js'; window.projects = initProjects(); window.entrances = initEntrances();</script></body></html>`;
 const docs = {
   '/': page(),
+  '/no-module': page().replace(/<script type="module">[\s\S]*?<\/script>/, ''),
   '/stagger': page(`<div data-stagger id="list">${'<p data-enter="rise">x</p>'.repeat(10)}</div>
-    <div data-stagger="diagonal" class="stg-test" id="grid">${'<p data-enter="rise">x</p>'.repeat(6)}</div>`),
+    <div data-stagger="diagonal" class="stg-test" id="grid">${'<p data-enter="rise">x</p>'.repeat(6)}</div>
+    <div style="height:100vh"></div>`),
 };
 
 const server = createHttp((req, res) => {
@@ -164,8 +166,12 @@ await test('landing on #work shows it at rest at once', async (p) => {
 }, {}, '/#work');
 
 await test('a stagger group spaces its children 70ms apart, up to 490ms', async (p) => {
+  await p.evaluate(() => document.getElementById('list').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await p.waitForTimeout(300);
   const d = (sel) => p.evaluate((sel) => [...document.querySelectorAll(`${sel} > [data-enter]`)].map((el) => el.style.getPropertyValue('--d')), sel);
   assert.deepEqual(await d('#list'), ['0ms', '70ms', '140ms', '210ms', '280ms', '350ms', '420ms', '490ms', '490ms', '490ms']);
+  await p.evaluate(() => document.getElementById('grid').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await p.waitForTimeout(300);
   assert.deepEqual(await d('#grid'), ['0ms', '70ms', '140ms', '70ms', '140ms', '210ms']);
 }, {}, '/stagger');
 
@@ -256,6 +262,13 @@ await test('each section enters in its own way', async (p) => {
 await test('a jump from the nav leaves nothing hidden', async (p) => {
   await p.click('a[href="#explorations"]');
   await p.waitForTimeout(1800);
+  const above = (await states(p)).filter((s) => s.top + 40 < (s.scrollY ?? 0));
+  const passed = await p.evaluate(() => [...document.querySelectorAll('[data-enter]')]
+    .filter((el) => el.getBoundingClientRect().bottom < innerHeight)
+    .filter((el) => !el.hasAttribute('data-in') || Number(getComputedStyle(el).opacity) < 1)
+    .map((el) => el.textContent.trim().slice(0, 40)));
+  assert.deepEqual(passed, [], 'every section the jump passed is at rest before any further scrolling');
+  void above;
   await scrollThrough(p);
   await p.waitForTimeout(1800);
   assert.deepEqual((await states(p)).filter((s) => !s.in || !atRest(s)), []);
@@ -264,6 +277,7 @@ await test('a jump from the nav leaves nothing hidden', async (p) => {
 await test('a card clicked mid-entrance opens normally and finishes every entrance', async (p) => {
   await p.evaluate(() => document.getElementById('projects').scrollIntoView({ behavior: 'instant' }));
   await p.waitForTimeout(80);
+  assert.ok(await p.evaluate(() => !!document.querySelector('#projects [data-enter]:not([data-done])')), 'an entrance is still running at the click');
   await p.click('a[data-case="vittles"]');
   await p.waitForFunction(() => !window.projects.isBusy());
   assert.equal(await p.evaluate(() => document.getElementById('case-vittles').open), true);
@@ -271,6 +285,50 @@ await test('a card clicked mid-entrance opens normally and finishes every entran
   const recede = await p.evaluate(() => getComputedStyle(document.querySelector('a[data-case="sizer"]')).transitionProperty);
   assert.match(recede, /opacity/, 'cards keep their own transition');
 });
+
+await test('every entrance still in flight transitions its own properties', async (p) => {
+  const bad = await p.evaluate(() => [...document.querySelectorAll('[data-enter]:not([data-done])')]
+    .map((el) => [el.dataset.enter, getComputedStyle(el).transitionProperty, el.className.slice(0, 40)])
+    .filter(([move, props]) => !(props.includes('opacity') && props.includes('translate') && props.includes('clip-path'))));
+  assert.deepEqual(bad, []);
+});
+
+await test('reloading a #fragment URL after scrolling elsewhere plays nothing already on screen', async (p) => {
+  await p.goto(base + '/#about');
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.getElementById('explorations').scrollIntoView({ behavior: 'instant' }));
+  await p.waitForTimeout(1800);
+  await p.reload();
+  await p.waitForTimeout(150);
+  const onScreen = await p.evaluate(() => [...document.querySelectorAll('[data-enter]')]
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 0.92 && r.bottom > 0; })
+    .map((el) => [el.hasAttribute('data-still'), getComputedStyle(el).opacity, el.textContent.trim().slice(0, 30)]));
+  assert.ok(onScreen.length > 0);
+  assert.ok(await p.evaluate(() => document.getElementById('explorations').getBoundingClientRect().top < innerHeight), 'the reload stayed on Explorations');
+  assert.deepEqual(onScreen.filter(([still, o]) => !still || o !== '1'), []);
+});
+
+await test('if the entrance module never runs, the page still shows', async (p) => {
+  await p.waitForTimeout(3200);
+  const bad = (await states(p)).filter((s) => !atRest(s));
+  assert.deepEqual(bad.map((s) => s.what), []);
+}, {}, '/no-module');
+
+await test('on a phone, staggered items start their entrance on screen', async (p) => {
+  await p.evaluate(() => {
+    window.__starts = [];
+    new MutationObserver((ms) => ms.forEach((m) => {
+      const el = m.target;
+      if (m.oldValue === null && el.hasAttribute('data-in') && !el.hasAttribute('data-still') && el.parentElement?.closest('[data-stagger]') === el.parentElement)
+        window.__starts.push([el.textContent.trim().slice(0, 30), Math.round(el.getBoundingClientRect().top), innerHeight]);
+    })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-in'], attributeOldValue: true });
+  });
+  const h = await p.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= h; y += 60) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(25); }
+  const starts = await p.evaluate(() => window.__starts);
+  assert.ok(starts.length >= 10, `${starts.length} staggered starts`);
+  assert.deepEqual(starts.filter(([, top, vh]) => top > vh), []);
+}, { viewport: { width: 390, height: 844 } });
 
 await browser.close();
 server.close();

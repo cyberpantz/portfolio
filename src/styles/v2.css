@@ -403,29 +403,6 @@
     margin-top: 13px;
   }
 
-  /* Homepage entrances from components/v2/entrances*.  [data-anim] is set by
-     script, so a JS-off or reduced-motion visitor never meets a start state.
-     Only opacity, translate and clip-path move: cards and the cursor own
-     transform. The transition lifts at data-done so hover transitions return. */
-  [data-enter='wipe'] { --dur: 700ms; }
-  [data-enter='unmask'] { --dur: 900ms; }
-  [data-enter='rise'] { --dur: 700ms; }
-  :root[data-anim] [data-enter]:not([data-done]) {
-    transition:
-      opacity var(--dur) var(--ease-enter) var(--d, 0ms),
-      translate var(--dur) var(--ease-enter) var(--d, 0ms),
-      clip-path var(--dur) var(--ease-enter) var(--d, 0ms);
-  }
-  :root[data-anim] [data-enter][data-still] { transition: none; }
-  :root[data-anim] [data-enter='wipe'],
-  :root[data-anim] [data-enter='unmask'] { clip-path: inset(-1em); }
-  :root[data-anim] [data-enter='wipe']:not([data-in]) { clip-path: inset(-1em 100% -1em -1em); }
-  :root[data-anim] [data-enter='unmask']:not([data-in]) { clip-path: inset(100% -1em -1em -1em); translate: 0 0.35em; }
-  :root[data-anim] [data-enter='rise']:not([data-in]) { opacity: 0; translate: 0 14px; }
-  @media print {
-    :root[data-anim] [data-enter] { opacity: 1 !important; translate: none !important; clip-path: none !important; transition: none !important; }
-  }
-
   /* Reveal-on-scroll is opt-in: [data-anim] is set by script, so a
      JS-off visitor never meets the opacity:0 start state. */
   :root[data-anim] .reveal {
@@ -451,6 +428,34 @@
     details.job[open]::details-content { block-size: auto; }
   }
 }
+
+/* Homepage entrances from components/v2/entrances*.  [data-anim] is set by
+   script, so a JS-off or reduced-motion visitor never meets a start state.
+   Unlayered on purpose: a Tailwind transition utility on the same element
+   would otherwise replace the entrance's transition list.
+   Only opacity, translate and clip-path move: cards and the cursor own
+   transform. The transition lifts at data-done so hover transitions return.
+   A start state keeps 2px of the box: clipped to nothing, the
+   IntersectionObserver never reports the block on screen. */
+[data-enter='wipe'] { --dur: 700ms; }
+[data-enter='unmask'] { --dur: 900ms; }
+[data-enter='rise'] { --dur: 700ms; }
+:root[data-anim] [data-enter]:not([data-done]) {
+  transition:
+    opacity var(--dur) var(--ease-enter) var(--d, 0ms),
+    translate var(--dur) var(--ease-enter) var(--d, 0ms),
+    clip-path var(--dur) var(--ease-enter) var(--d, 0ms);
+}
+:root[data-anim] [data-enter][data-still] { transition: none; }
+:root[data-anim] [data-enter='wipe'],
+:root[data-anim] [data-enter='unmask'] { clip-path: inset(-1em); }
+:root[data-anim] [data-enter='wipe']:not([data-in]) { clip-path: inset(-1em calc(100% - 2px) -1em -1em); }
+:root[data-anim] [data-enter='unmask']:not([data-in]) { clip-path: inset(calc(100% - 2px) -1em -1em -1em); translate: 0 0.35em; }
+:root[data-anim] [data-enter='rise']:not([data-in]) { opacity: 0; translate: 0 14px; }
+@media print {
+  :root[data-anim] [data-enter] { opacity: 1 !important; translate: none !important; clip-path: none !important; transition: none !important; }
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
