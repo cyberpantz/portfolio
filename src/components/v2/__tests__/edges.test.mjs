@@ -38,19 +38,22 @@ for (const name of shots) {
     if (v > MAX) failures.push(`${files[name]}: ${side} edge has detail (${v.toFixed(2)}) that the 1.1 scale crops`);
   }
 }
-// The case-study title card covers the cover's bottom third, so the MealTrip headline must sit above it.
+// The case study lifts the MealTrip headline by its declared box, so the box must be the image's.
 {
+  const src = readFileSync(join(root, 'src/data/projectsV2.ts'), 'utf8');
+  const box = JSON.parse(src.match(/coverBox: (\[[^\]]+\])/)[1]);
+  const ground = src.match(/coverGround: '#([0-9a-f]{6})'/)[1].match(/../g).map((x) => parseInt(x, 16));
   const { data, info } = await sharp(join(root, 'src/assets/projects/mealtrip-cover.jpg')).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h, channels: c } = info;
-  const bg = [data[0], data[1], data[2]];
-  let bottom = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * c;
-      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 40) { bottom = y; break; }
-    }
+  const off = (i) => Math.abs(data[i] - ground[0]) + Math.abs(data[i + 1] - ground[1]) + Math.abs(data[i + 2] - ground[2]);
+  if (off(0) > 6) failures.push(`coverGround is not mealtrip-cover.jpg's ground (${data[0]}, ${data[1]}, ${data[2]})`);
+  let l = w, t = h, r = 0, b = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (off((y * w + x) * c) <= 40) continue;
+    l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
   }
-  if (bottom / h > 0.58) failures.push(`mealtrip-cover.jpg: headline reaches ${(100 * bottom / h).toFixed(0)}% down, under the title card (max 58%)`);
+  const got = [l / w, t / h, r / w, b / h];
+  if (got.some((v, i) => Math.abs(v - box[i]) > 0.01)) failures.push(`coverBox ${box} is not the headline's box ${got.map((v) => v.toFixed(3))}`);
 }
 
 for (const f of failures) console.log(`  FAIL  ${f}`);

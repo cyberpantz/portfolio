@@ -87,18 +87,24 @@ const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-
 {/* The cover and its ancestors paint nothing: in the dialog the frame grows out
     of the card over the still-visible grid. The ground starts below it. */}
 <div class="relative h-[100vh] min-h-[560px]">
-  <div data-frame="1" class="absolute top-0 left-0 size-full overflow-hidden bg-paper-2">
+  <div
+    data-frame="1"
+    class="absolute top-0 left-0 size-full overflow-hidden bg-paper-2"
+    style={p.coverGround ? `background-color: ${p.coverGround}` : undefined}
+  >
     {p.cover && (
-      <Image
-        class="block size-full object-cover"
-        style={`object-position: ${p.coverPos}`}
-        src={p.cover}
-        alt={p.coverAlt ?? ''}
-        widths={[640, 1200, 1600, 2000, 2600]}
-        sizes="100vw"
-        loading={inDialog ? 'lazy' : 'eager'}
-        decoding="async"
-      />
+      <div data-lift={p.coverBox?.join(' ')} class="size-full origin-top">
+        <Image
+          class="block size-full object-cover"
+          style={`object-position: ${p.coverPos}`}
+          src={p.cover}
+          alt={p.coverAlt ?? ''}
+          widths={[640, 1200, 1600, 2000, 2600]}
+          sizes="100vw"
+          loading={inDialog ? 'lazy' : 'eager'}
+          decoding="async"
+        />
+      </div>
     )}
   </div>
 

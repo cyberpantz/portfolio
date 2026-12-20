@@ -150,6 +150,10 @@ export interface ProjectV2 {
   coverAlt?: string;
   /** CSS object-position for the cover, on the card and in the case study. */
   coverPos: string;
+  /** The cover's headline, as fractions of the image (left, top, right, bottom). The case study lifts it clear of the title panel. */
+  coverBox?: [number, number, number, number];
+  /** Fills the frame below a lifted cover. */
+  coverGround?: string;
   sigAt: 'top' | 'bottom';
   signature: Signature;
   para: string;
@@ -585,6 +589,8 @@ export const PROJECTS_V2: ProjectV2[] = [
     cover: mealtripCover,
     coverAlt: 'The MealTrip landing page headline: Plan food for your beach weekend, under a badge reading Your all-in-one food planning hub, with buttons to start planning or see how it works.',
     coverPos: 'center',
+    coverBox: [0.229, 0.248, 0.76, 0.785],
+    coverGround: '#050915',
     sigAt: 'bottom',
     signature: 'mealtrip',
     para: 'It started reasonably: a group food planner more fun than a spreadsheet. Then one poorly defined prompt after another. It became one planner for any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Every scenario made the data model more general and the interface less usable, until it could describe any meal plan and help with none. I stopped before launch. Vittles is what that lesson turned into.',

@@ -1,6 +1,6 @@
 // stepFor is pure; onScroll runs against a fake scroller.
 import assert from 'node:assert/strict';
-import { EASE, EXIT, POP, stepFor, onScroll } from '../projects/motion.ts';
+import { EASE, EXIT, POP, coverLift, stepFor, onScroll } from '../projects/motion.ts';
 
 const rise = stepFor('rise', 420, 0, 1)!;
 assert.equal(rise.duration, 780);
@@ -57,5 +57,26 @@ assert.equal(s.bar.style.transform, 'scaleX(1)');
 s = scroller(true);
 onScroll(s.el as any, null);
 assert.equal(s.bar.style.transform, '');
+
+// coverLift: the MealTrip box on a 2400x1500 cover under a 360px-tall, 660px-wide panel.
+const BOX = [0.229, 0.248, 0.76, 0.785];
+const at = (fw: number, fh: number, panelH: number, panelW = 660) => {
+  const { lift, scale } = coverLift(fw, fh, 2400, 1500, BOX, fh - panelH, panelW);
+  const k = Math.max(fw / 2400, fh / 1500);
+  const oy = (fh - 1500 * k) / 2;
+  return { lift, scale, top: scale * (oy + BOX[1] * 1500 * k) - lift, bottom: scale * (oy + BOX[3] * 1500 * k) - lift, floor: fh - panelH - 32 };
+};
+for (const [fw, fh] of [[1440, 900], [1280, 720], [1920, 1080], [1024, 1366], [2560, 1080]]) {
+  const r = at(fw, fh, 360);
+  if (r.lift || r.scale !== 1) {
+    assert.ok(r.bottom <= r.floor + 1 || (r.scale === 0.6 && r.bottom < r.floor + 32), `${fw}x${fh}: headline ends ${r.bottom.toFixed(0)}, panel gap at ${r.floor}`);
+    assert.ok(r.top >= 72 - 1 || r.scale === 0.6, `${fw}x${fh}: headline starts at ${r.top.toFixed(0)}, under the top bar`);
+  }
+}
+assert.deepEqual(coverLift(1440, 900, 2400, 1500, BOX, 540, 200), { lift: 0, scale: 1 }, 'a panel left of the headline needs no lift');
+assert.deepEqual(coverLift(1440, 900, 2400, 1500, BOX, 880, 660), { lift: 0, scale: 1 }, 'a panel below the headline needs no lift');
+assert.equal(coverLift(390, 560, 2400, 1500, BOX, 100, 390).scale, 0.6, 'never shrinks below 0.6');
+const tall = coverLift(1440, 1400, 2400, 1500, BOX, 1040, 660);
+assert.equal(tall.scale, 1, 'room to rise means no shrink');
 
 console.log('motion ok');

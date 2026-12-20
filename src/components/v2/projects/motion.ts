@@ -228,3 +228,66 @@ export function onScroll(scroller: HTMLElement, frame: HTMLElement | null): void
     img.style.translate = `0 ${(t * -5).toFixed(2)}%`;
   });
 }
+
+export interface Lift {
+  lift: number;
+  scale: number;
+}
+
+const TOP_CLEAR = 72;
+const PANEL_GAP = 32;
+const MIN_SCALE = 0.6;
+
+// Where a centred object-cover image puts `box` (fractions of the image) in a
+// frame, and how far it must rise, shrinking about the frame's top edge only
+// when rising alone would push it under TOP_CLEAR, to end PANEL_GAP above a
+// panel whose top edge and right edge are given in frame pixels.
+export function coverLift(
+  fw: number, fh: number, iw: number, ih: number,
+  box: readonly number[], panelTop: number, panelRight: number,
+): Lift {
+  const k = Math.max(fw / iw, fh / ih);
+  const w = iw * k;
+  const h = ih * k;
+  const ox = (fw - w) / 2;
+  const oy = (fh - h) / 2;
+  const left = ox + box[0] * w;
+  const top = oy + box[1] * h;
+  const bottom = oy + box[3] * h;
+  const floor = panelTop - PANEL_GAP;
+  if (left >= panelRight + PANEL_GAP || bottom <= floor) return { lift: 0, scale: 1 };
+  if (top - (bottom - floor) >= TOP_CLEAR) return { lift: Math.round(bottom - floor), scale: 1 };
+  const scale = Math.max(MIN_SCALE, (floor - TOP_CLEAR) / (bottom - top));
+  return { lift: Math.round(scale * top - TOP_CLEAR), scale: Math.round(scale * 1000) / 1000 };
+}
+
+const liftCss = ({ lift, scale }: Lift) =>
+  lift === 0 && scale === 1 ? '' : `translateY(${-lift}px) scale(${scale})`;
+
+// Moves a case study's cover out from under its title panel. `animate` plays
+// the move with the panel's wipe; "drop" plays it back to rest for the collapse.
+export function fitCover(frame: HTMLElement | null, mode: 'set' | 'animate' | 'drop' = 'set', delay = 300): void {
+  const wrap = frame?.querySelector<HTMLElement>('[data-lift]');
+  const box = wrap?.dataset.lift?.split(' ').map(Number);
+  const img = wrap?.querySelector<HTMLImageElement>('img');
+  const stage = frame?.parentElement;
+  const panel = stage?.querySelector<HTMLElement>('[data-x]');
+  if (!wrap || !box || box.length !== 4 || !img || !stage || !panel) return;
+  const iw = img.naturalWidth || Number(img.getAttribute('width'));
+  const ih = img.naturalHeight || Number(img.getAttribute('height'));
+  if (!iw || !ih) return;
+  const to = liftCss(coverLift(
+    stage.offsetWidth, stage.offsetHeight, iw, ih, box,
+    panel.offsetTop, panel.offsetLeft + panel.offsetWidth,
+  ));
+  if (mode === 'drop') {
+    const from = wrap.style.transform;
+    wrap.style.transform = '';
+    if (from && !prefersCalm()) wrap.animate([{ transform: from }, { transform: 'none' }], { duration: 400, easing: EXIT });
+    return;
+  }
+  wrap.style.transform = to;
+  if (mode === 'animate' && to && !prefersCalm()) {
+    wrap.animate([{ transform: 'none' }, { transform: to }], { duration: 640, delay, easing: EASE, fill: 'backwards' });
+  }
+}

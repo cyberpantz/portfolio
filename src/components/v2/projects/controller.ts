@@ -7,7 +7,7 @@
 // `[data-step="1"|"-1"]`. Only the card and the dialog are required.
 
 import { watchLev } from '../lev/host';
-import { EASE, armReveals, collapse, expand, onScroll, playBuild, prefersCalm } from './motion';
+import { EASE, armReveals, collapse, expand, fitCover, onScroll, playBuild, prefersCalm } from './motion';
 
 export interface ProjectsController {
   open(id: string): Promise<void>;
@@ -125,7 +125,7 @@ export function initProjects(doc: Document = document): ProjectsController {
   // card's own image, which is already on screen.
   function primeCover(dlg: HTMLDialogElement, id: string): void {
     const big = coverOf(dlg);
-    const frame = big?.parentElement;
+    const frame = big?.closest<HTMLElement>('[data-frame]');
     if (!big || !frame) return;
     big.loading = 'eager';
     if (big.complete && big.naturalWidth) return;
@@ -206,7 +206,9 @@ export function initProjects(doc: Document = document): ProjectsController {
     if (!prefersCalm() && frame && from) {
       a = expand(frame, from, 1);
       playBuild(dlg, 0, 1);
+      fitCover(frame, 'animate');
     } else {
+      fitCover(frame);
       a = dlg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
     }
     arm(dlg);
@@ -231,6 +233,7 @@ export function initProjects(doc: Document = document): ProjectsController {
     } else {
       const cover = frame.querySelector<HTMLElement>('img');
       if (cover) cover.style.translate = '';
+      fitCover(frame, 'drop');
       dlg.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => {
         el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
       });
@@ -275,6 +278,7 @@ export function initProjects(doc: Document = document): ProjectsController {
       win.history.pushState({ caseId: next, depth } satisfies CaseState, '', `/work/${next}`);
     }
     if (calm) {
+      fitCover(to.querySelector<HTMLElement>('[data-frame]'));
       to.dataset.stepping = '';
       const fade = to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
       calmFades.set(to, fade);
@@ -289,6 +293,7 @@ export function initProjects(doc: Document = document): ProjectsController {
         { duration: 1100, easing: EASE },
       );
       playBuild(to, -200, 1);
+      fitCover(to.querySelector<HTMLElement>('[data-frame]'), 'animate', 100);
     }
     arm(to);
     return true;
@@ -360,6 +365,11 @@ export function initProjects(doc: Document = document): ProjectsController {
   // restores the entry's scroll before popstate, chromium after it, so the
   // place comes from `held`, never from the window here, and is applied on
   // both sides of the restore.
+  win.addEventListener('resize', () => {
+    const dlg = currentId && dialogFor(currentId);
+    if (dlg) fitCover(dlg.querySelector<HTMLElement>('[data-frame]'));
+  });
+
   win.addEventListener('popstate', () => {
     const place = held;
     if (place && (currentId || ownTraversal)) {

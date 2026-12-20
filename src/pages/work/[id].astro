@@ -22,3 +22,11 @@ const { project } = Astro.props;
     <CaseStudy project={project} level={1} />
   </main>
 </V2Base>
+
+<script>
+  import { fitCover } from '../../components/v2/projects/motion';
+  const frame = document.querySelector<HTMLElement>('[data-frame]');
+  const fit = () => fitCover(frame);
+  fit();
+  addEventListener('resize', fit);
+</script>
