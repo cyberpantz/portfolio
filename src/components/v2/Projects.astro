@@ -20,10 +20,12 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
 
   {/* Cards are links to /work/<id>; controller.ts upgrades them to the dialog. */}
   <div
-    data-enter="rise" class="grid grid-cols-1 gap-x-[clamp(28px,3.2vw,44px)] gap-y-[clamp(48px,6vw,72px)]
+    data-stagger
+    class="grid grid-cols-1 gap-x-[clamp(28px,3.2vw,44px)] gap-y-[clamp(48px,6vw,72px)]
            border-t border-ink pt-[clamp(28px,3vw,44px)] lg:grid-cols-2"
   >
     {PROJECTS_V2.map((p) => (
+      <div data-enter="rise" class="flex min-w-0 flex-col">
       <a class="group/card flex min-w-0 flex-col gap-3 text-ink" href={`/work/${p.id}`} data-case={p.id}>
         {/* border-rule, not rule-2: The Crumb's UI is warm cream and
             near-identical to the paper ground, so the well needs a real
@@ -80,6 +82,7 @@ import { PROJECTS_V2 } from '../../data/projectsV2';
           >
         </span>
       </a>
+      </div>
     ))}
   </div>
 </section>

@@ -40,9 +40,10 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
     interrupted mid-transition. The height animation lives in
     v2.css behind an @supports and is never load-bearing.
   */}
-  <div data-enter="rise">
+  <div data-stagger>
     {SELECTED_EXPERIENCE.map((role, i) => (
       <details
+        data-enter="wipe"
         class="job group border-b border-rule-2 first-of-type:border-t first-of-type:border-t-rule last-of-type:border-b-rule"
         open={i === 0}
       >
@@ -74,6 +75,8 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
         </summary>
 
         <div
+          data-enter={i === 0 ? 'rise' : undefined}
+          style={i === 0 ? '--d:300ms' : undefined}
           class="grid grid-cols-[clamp(72px,8vw,124px)_minmax(0,1fr)] gap-x-[clamp(16px,3vw,44px)]
                  pb-[clamp(28px,3.4vw,44px)] max-md:grid-cols-1"
         >
@@ -112,7 +115,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
         </div>
       </details>
     ))}
-    <p class="mt-[clamp(24px,3vw,36px)] max-w-[64ch] text-base/[1.72] text-ink-3 [text-wrap:pretty]" data-others>
+    <p data-enter="rise" class="mt-[clamp(24px,3vw,36px)] max-w-[64ch] text-base/[1.72] text-ink-3 [text-wrap:pretty]" data-others>
       Other roles since {CAREER_START}: {others}. The full history is in the
       <a class="text-accent underline decoration-1 underline-offset-[3px]" href={CV}>CV</a>.
     </p>

@@ -17,41 +17,43 @@ const SIDE = 'mt-[clamp(32px,4vw,52px)] border-t border-rule pt-[22px]';
     class="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start
            gap-[clamp(44px,8vw,120px)] max-xl:grid-cols-1"
   >
-    <div data-enter="rise">
-      <p class={`dropcap ${P}`}>
+    <div data-stagger>
+      <p data-enter="rise" class={`dropcap ${P}`}>
         I care less about which framework is on the page than whether the thing works for
         the person using it. Most of my career has been spent on products where that
         distinction matters — tools where a wrong number, a buried control, or an
         unreadable table has a real cost on the other side of the screen.
       </p>
-      <p class={`mt-[22px] ${P}`}>
+      <p data-enter="rise" class={`mt-[22px] ${P}`}>
         At ChargePoint I led front-end architecture for the Fleet Charging platform.
         Charging is a scheduling problem wearing a hardware costume: limited power,
         competing vehicles, tariffs with seasonal and critical-peak rules, equipment that
         fails at inconvenient moments. Real-time updates and intuitive, thoughtful UX make the difference between running blind and running a tight ship.
       </p>
-      <p class={`mt-[22px] ${P}`}>
+      <p data-enter="rise" class={`mt-[22px] ${P}`}>
         Before that I was a lead on Tesla’s vehicle configurator team. We were responsible for the discovery and
         configuration flows customers used across 40-plus markets. Different
         domain, same shape — a great many constraints underneath, and an interface that had
         to feel simple even though it was anything but.
       </p>
-      <p class={`mt-[22px] ${P}`}>
+      <p data-enter="rise" class={`mt-[22px] ${P}`}>
         I work across the stack when it helps, know my way around design tools like Figma, and treat
         accessibility as part of the definition of done rather than a late audit. I build
         with AI in the loop daily — spec-first, planning, brainstorming, prototyping, refactoring; I’ve also built LLM-enhanced features that are vendor-neutral, tunable, cost-tracked, and grounded in real data.
       </p>
     </div>
 
-    <aside data-enter="rise">
+    <aside>
       <p
+        data-enter="unmask"
+        style="--dur:1100ms;--d:280ms"
         class="border-l-2 border-accent pl-6 font-display text-pull italic
                tracking-[-0.016em] text-ink [text-wrap:balance]"
       >
         The interface is where a system either earns someone’s trust or loses it.
       </p>
 
-      <div class={SIDE}>
+      <div data-enter="rise" style="--d:420ms" class={SIDE}>
         <p class={EYEBROW}>What I bring</p>
         <p class="text-caption text-ink-3 [text-wrap:pretty]">
           Twenty years of shipped front end. Comfort with genuinely complicated domains —
@@ -66,7 +68,7 @@ const SIDE = 'mt-[clamp(32px,4vw,52px)] border-t border-rule pt-[22px]';
         separate inventories on the homepage, which is the toolkit
         section the redesign set out to remove.
       */}
-      <div class={SIDE}>
+      <div data-enter="rise" style="--d:420ms" class={SIDE}>
         <p class={EYEBROW}>Mostly working in</p>
         <p class="text-caption text-ink-3 [text-wrap:pretty]">
           React · TypeScript · Node · Tailwind · Figma. The full list, and the twenty-plus years

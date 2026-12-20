@@ -222,6 +222,56 @@ await test('a reload never flashes the Opening hidden', async (p) => {
   assert.equal(await p.evaluate(() => window.__min), 1);
 });
 
+await test('each section enters in its own way', async (p) => {
+  const m = await p.evaluate(() => {
+    const move = (el) => el?.dataset.enter ?? null;
+    const q = (s) => document.querySelector(s);
+    return {
+      heads: ['h-about', 'h-proj', 'h-work', 'h-exp'].map((id) => move(document.getElementById(id).closest('[data-enter]'))),
+      contactLabel: move(q('#h-con').parentElement.querySelector('p[data-enter]')),
+      contactHeading: move(q('#h-con')),
+      quote: [move(q('#about aside p')), q('#about aside p')?.style.getPropertyValue('--dur')],
+      aboutParas: q('#about [data-stagger]') ? [...q('#about [data-stagger]').children].map(move) : null,
+      projects: q('#projects [data-stagger]') ? [...q('#projects [data-stagger]').children].map(move) : null,
+      cardsBare: [...document.querySelectorAll('a[data-case]')].every((a) => !a.hasAttribute('data-enter')),
+      rows: q('#work [data-stagger]') ? [...document.querySelectorAll('#work [data-stagger] > details')].map(move) : null,
+      openBody: move(q('#work details[open] > div')),
+      grid: q('#explorations [data-stagger]')?.dataset.stagger ?? null,
+      cells: q('#explorations [data-stagger]') ? [...q('#explorations [data-stagger]').children].map(move) : null,
+    };
+  });
+  assert.deepEqual(m.heads, ['wipe', 'wipe', 'wipe', 'wipe'], 'section heads wipe');
+  assert.equal(m.contactLabel, 'wipe');
+  assert.equal(m.contactHeading, 'unmask');
+  assert.deepEqual(m.quote, ['unmask', '1100ms']);
+  assert.ok(m.aboutParas?.length >= 3 && m.aboutParas.every((x) => x === 'rise'), `about ${m.aboutParas}`);
+  assert.ok(m.projects?.length === 4 && m.projects.every((x) => x === 'rise'), `projects ${m.projects}`);
+  assert.ok(m.cardsBare, 'no entrance on a card itself: it owns the recede transition');
+  assert.ok(m.rows?.length >= 3 && m.rows.every((x) => x === 'wipe'), `rows ${m.rows}`);
+  assert.equal(m.openBody, 'rise');
+  assert.equal(m.grid, 'diagonal');
+  assert.ok(m.cells?.length >= 4 && m.cells.every((x) => x === 'rise'), `cells ${m.cells}`);
+});
+
+await test('a jump from the nav leaves nothing hidden', async (p) => {
+  await p.click('a[href="#explorations"]');
+  await p.waitForTimeout(1800);
+  await scrollThrough(p);
+  await p.waitForTimeout(1800);
+  assert.deepEqual((await states(p)).filter((s) => !s.in || !atRest(s)), []);
+});
+
+await test('a card clicked mid-entrance opens normally and finishes every entrance', async (p) => {
+  await p.evaluate(() => document.getElementById('projects').scrollIntoView({ behavior: 'instant' }));
+  await p.waitForTimeout(80);
+  await p.click('a[data-case="vittles"]');
+  await p.waitForFunction(() => !window.projects.isBusy());
+  assert.equal(await p.evaluate(() => document.getElementById('case-vittles').open), true);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-enter]:not([data-in])')].length), 0);
+  const recede = await p.evaluate(() => getComputedStyle(document.querySelector('a[data-case="sizer"]')).transitionProperty);
+  assert.match(recede, /opacity/, 'cards keep their own transition');
+});
+
 await browser.close();
 server.close();
 if (failures.length) process.exit(1);

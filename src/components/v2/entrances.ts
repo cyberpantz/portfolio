@@ -47,6 +47,11 @@ function build(doc: Document): void {
 export function finishEntrances(doc: Document = document): void {
   doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in])').forEach((el) => {
     el.setAttribute('data-in', '');
+    el.setAttribute('data-still', '');
+    el.setAttribute('data-done', '');
+  });
+  doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-done])').forEach((el) => {
+    el.setAttribute('data-still', '');
     el.setAttribute('data-done', '');
   });
 }
@@ -68,9 +73,27 @@ export function initEntrances(doc: Document = document): () => void {
     }),
     { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
   );
+  // A wipe or unmask starts clipped to nothing, and the observer ignores a
+  // target with no area: those are watched through their parent instead.
+  const proxied = new Map<Element, HTMLElement[]>();
+  const viaParent = new IntersectionObserver(
+    (entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      proxied.get(e.target)?.forEach(enter);
+      viaParent.unobserve(e.target);
+    }),
+    { rootMargin: '0px 0px -8% 0px', threshold: 0 },
+  );
   doc.querySelectorAll<HTMLElement>('[data-enter]:not([data-in]):not([data-in-pending])').forEach((el) => {
     const group = el.parentElement?.closest('[data-stagger]');
-    io.observe(group && members(group).includes(el) ? group : el);
+    if (group && members(group).includes(el)) return io.observe(group);
+    if (el.dataset.enter === 'rise' || !el.parentElement) return io.observe(el);
+    const list = proxied.get(el.parentElement) ?? [];
+    if (!list.length) viaParent.observe(el.parentElement);
+    proxied.set(el.parentElement, [...list, el]);
   });
-  return () => io.disconnect();
+  return () => {
+    io.disconnect();
+    viaParent.disconnect();
+  };
 }

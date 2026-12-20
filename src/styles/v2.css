@@ -218,6 +218,9 @@
   --container-spread: 1560px;
 
   --ease-editorial: cubic-bezier(0.19, 1, 0.22, 1);
+  /* Entrances only: the editorial curve lands nearly all its travel in the
+     first sixth, so an entrance on it reads as a cut. */
+  --ease-enter: cubic-bezier(0.4, 0, 0.12, 1);
 }
 
 /* ============================================================
@@ -409,9 +412,9 @@
   [data-enter='rise'] { --dur: 700ms; }
   :root[data-anim] [data-enter]:not([data-done]) {
     transition:
-      opacity var(--dur) var(--ease-editorial) var(--d, 0ms),
-      translate var(--dur) var(--ease-editorial) var(--d, 0ms),
-      clip-path var(--dur) var(--ease-editorial) var(--d, 0ms);
+      opacity var(--dur) var(--ease-enter) var(--d, 0ms),
+      translate var(--dur) var(--ease-enter) var(--d, 0ms),
+      clip-path var(--dur) var(--ease-enter) var(--d, 0ms);
   }
   :root[data-anim] [data-enter][data-still] { transition: none; }
   :root[data-anim] [data-enter='wipe'],

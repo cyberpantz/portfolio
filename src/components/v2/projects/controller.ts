@@ -6,6 +6,7 @@
 // holding `[data-cs-scroll]`, `[data-frame]`, `[data-x]`, `[data-close]` and
 // `[data-step="1"|"-1"]`. Only the card and the dialog are required.
 
+import { finishEntrances } from '../entrances';
 import { watchLev } from '../lev/host';
 import { EASE, armReveals, collapse, expand, fitCover, onScroll, playBuild, prefersCalm } from './motion';
 
@@ -195,6 +196,8 @@ export function initProjects(doc: Document = document): ProjectsController {
     const dlg = dialogFor(id);
     if (!dlg) return false;
     const card = cardFor(id);
+    // The card is measured below; an entrance still moving it would skew the grow.
+    finishEntrances();
     show(dlg, id);
     // Measured under the lock: a classic scrollbar has gone and the grid moved.
     const from = (card?.querySelector<HTMLElement>('[data-cover]') ?? card)?.getBoundingClientRect();
