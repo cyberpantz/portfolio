@@ -629,8 +629,8 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
       {
         src: mealtripWizard,
-        caption: 'Setting up a house party: the invitation is drawn as the form is filled in',
-        alt: 'Under a House Party chip and a two-step progress bar, a party form with title, description and date, beside a live preview of the invitation reading In This Economy? YES.',
+        caption: 'Setting up a house party: the kind of event stays pinned at the top, a click away from changing',
+        alt: 'A House Party chip with a Change link, above the heading Just a few more details and a progress bar on step one of two.',
       },
       {
         src: mealtripTemplates,
