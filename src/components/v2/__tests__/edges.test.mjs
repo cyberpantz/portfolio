@@ -11,7 +11,7 @@ const source = readFileSync(join(root, 'src/data/projectsV2.ts'), 'utf8');
 const files = Object.fromEntries(
   [...source.matchAll(/^import\s+(\w+)\s+from\s+['"]\.\.\/assets\/projects\/([\w.-]+\.(?:jpe?g|png))['"];?$/gm)].map((m) => [m[1], m[2]]),
 );
-const layered = new Set([...source.matchAll(/src:\s*(\w+),\s*\n[^\n]*\n[^\n]*\n\s*layers:/g)].map((m) => m[1]));
+const layered = new Set([...source.matchAll(/src:\s*(\w+),\s*\n(?:[^\n]*\n){2,3}\s*layers:/g)].map((m) => m[1]));
 const shots = [...source.matchAll(/^\s+src:\s*(\w+),$/gm)]
   .map((m) => m[1])
   .filter((n) => !layered.has(n) && files[n]?.startsWith('mealtrip-'));
@@ -54,6 +54,19 @@ for (const name of shots) {
   }
   const got = [l / w, t / h, r / w, b / h];
   if (got.some((v, i) => Math.abs(v - box[i]) > 0.01)) failures.push(`coverBox ${box} is not the headline's box ${got.map((v) => v.toFixed(3))}`);
+}
+
+// A pile's cards rest where the CSS puts them, on a stage the shape of the still; none may run off it.
+{
+  const pile = source.match(/src: (\w+),\n(?:[^\n]*\n){2}\s*deal: 'pile',\n\s*layers: \[\n([\s\S]*?)\n\s*\],/);
+  const still = await sharp(join(root, 'src/assets/projects', files[pile[1]])).metadata();
+  for (const m of pile[2].matchAll(/src: (\w+), x: '([\d.]+)%', y: '([\d.]+)%', w: '([\d.]+)%'/g)) {
+    const [, name, x, y, w] = m;
+    const card = await sharp(join(root, 'src/assets/projects', files[name])).metadata();
+    const bottom = Number(y) + Number(w) * (card.height / card.width) * (still.width / still.height);
+    if (Number(x) + Number(w) > 100) failures.push(`${files[name]} runs off the right of the pile`);
+    if (bottom > 100) failures.push(`${files[name]} runs off the bottom of the pile (${bottom.toFixed(1)}%)`);
+  }
 }
 
 for (const f of failures) console.log(`  FAIL  ${f}`);

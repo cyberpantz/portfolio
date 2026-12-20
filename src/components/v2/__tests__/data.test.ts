@@ -174,17 +174,19 @@ check('every figure and panel has a caption and alt', () => {
   }
 });
 
-check("MealTrip's first figure is layered", () => {
+check("MealTrip's first figure is a pile of bare crops", () => {
   const f = byId('mealtrip').shots[0];
-  assert.equal(f.src.file, 'mealtrip-progression.jpg');
+  assert.equal(f.src.file, 'mealtrip-pile.jpg');
+  assert.equal(f.deal, 'pile');
   assert.deepEqual(
-    f.layers.map((l: any) => [l.label, l.x, l.y, l.src.file]),
-    [
-      ['Home', '5%', '5.83%', 'mealtrip-l-home.jpg'],
-      ['A party', '23.13%', '29.17%', 'mealtrip-l-party.jpg'],
-      ['Points', '41.25%', '52.5%', 'mealtrip-l-points.jpg'],
-    ],
+    f.layers.map((l: any) => l.src.file),
+    ['faq', 'drinks', 'breakdown', 'invites', 'suggestions', 'community'].map((n) => `mealtrip-p-${n}.jpg`),
   );
+  for (const l of f.layers) {
+    assert.equal(l.label, undefined, `${l.src.file} has no browser bar`);
+    assert.ok(l.w && typeof l.r === 'number' && l.r !== 0, `${l.src.file} has a width and a tilt`);
+  }
+  assert.equal(byId('the-crumb').shots[0].deal, undefined, 'the Crumb still deals onto one spot');
 });
 
 check("the Crumb's first figure is layered", () => {

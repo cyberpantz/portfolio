@@ -164,10 +164,14 @@ const stepLabel = 'block text-meta font-medium tracking-[0.18em] uppercase text-
               class="block size-full cursor-zoom-in border-0 bg-transparent p-0"
             >
               {shot.layers ? (
-                <div class="stg" data-stage="1" aria-hidden="true">
+                <div class="stg" data-stage="1" data-deal={shot.deal} aria-hidden="true">
                   {shot.layers.map((l) => (
-                    <div class="lw" data-l="1" style={`left: ${l.x}; top: ${l.y}`}>
-                      <div class="lb" aria-hidden="true"><i></i><i></i><i></i><span>{l.label}</span></div>
+                    <div
+                      class:list={['lw', { bare: !l.label }]}
+                      data-l="1"
+                      style={[`left: ${l.x}; top: ${l.y}`, l.w && `width: ${l.w}`, l.r && `rotate: ${l.r}deg`].filter(Boolean).join('; ')}
+                    >
+                      {l.label && <div class="lb" aria-hidden="true"><i></i><i></i><i></i><span>{l.label}</span></div>}
                       <Image
                         src={l.src}
                         alt=""

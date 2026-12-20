@@ -98,10 +98,48 @@ export function playBuild(root: ParentNode, base: number, speed: number): void {
   });
 }
 
+// Each layer flies in from its own side of the stage, spinning, and lands where
+// it rests; every landing knocks the ones already down. Layers keep their resting
+// tilt in the `rotate` property, so the flight animates `transform` alone.
+export function pileSpec(i: number, n: number, w: number, h: number, speed: number) {
+  const gap = 190 * speed;
+  const flight = 560 * speed;
+  const start = 160 * speed;
+  const angle = (i * 137.5 + 200) * (Math.PI / 180);
+  const reach = Math.hypot(w, h) * 0.75;
+  const spin = (i % 2 ? 1 : -1) * (18 + ((i * 7) % 4) * 6);
+  return {
+    from: `translate(${Math.round(Math.cos(angle) * reach)}px, ${Math.round(Math.sin(angle) * reach)}px) rotate(${spin}deg) scale(1.3)`,
+    at: start + i * gap,
+    flight,
+    lands: start + i * gap + flight * 0.72,
+    knock: `translate(${(i % 2 ? -1 : 1) * Math.round(w * 0.012)}px, ${Math.round(h * 0.014)}px) rotate(${i % 2 ? 1.6 : -1.6}deg)`,
+  };
+}
+
+function pile(stage: HTMLElement, layers: NodeListOf<HTMLElement>, delay: number, speed: number): void {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  const specs = [...layers].map((_, i) => pileSpec(i, layers.length, w, h, speed));
+  layers.forEach((l, i) => {
+    l.style.opacity = '';
+    const s = specs[i];
+    l.animate([{ transform: s.from }, { transform: 'none' }], {
+      duration: s.flight, delay: delay + s.at, easing: POP, fill: 'backwards',
+    });
+    for (let j = 0; j < i; j++) {
+      layers[j].animate([{ transform: 'none' }, { transform: specs[j].knock }, { transform: 'none' }], {
+        duration: 300 * speed, delay: delay + s.lands, easing: EASE,
+      });
+    }
+  });
+}
+
 // Screens arrive one at a time on a single spot, then fan out to the layout the CSS gives them.
 export function deal(stage: HTMLElement, delay: number, speed: number): void {
   const layers = stage.querySelectorAll<HTMLElement>('[data-l]');
   if (layers.length < 2) return;
+  if (stage.dataset.deal === 'pile') return pile(stage, layers, delay, speed);
   const mid = layers[Math.floor(layers.length / 2)];
   const H = stage.clientHeight;
   const gap = 480 * speed;

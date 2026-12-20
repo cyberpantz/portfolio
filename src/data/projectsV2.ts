@@ -32,10 +32,13 @@ import sizerBag from '../assets/projects/sizer-bag.jpg';
 import sizerCompat from '../assets/projects/sizer-compat.jpg';
 import sizerGuide from '../assets/projects/sizer-guide.jpg';
 import mealtripCover from '../assets/projects/mealtrip-cover.jpg';
-import mealtripProgression from '../assets/projects/mealtrip-progression.jpg';
-import mealtripHome from '../assets/projects/mealtrip-l-home.jpg';
-import mealtripParty from '../assets/projects/mealtrip-l-party.jpg';
-import mealtripPoints from '../assets/projects/mealtrip-l-points.jpg';
+import mealtripPile from '../assets/projects/mealtrip-pile.jpg';
+import mealtripPFaq from '../assets/projects/mealtrip-p-faq.jpg';
+import mealtripPDrinks from '../assets/projects/mealtrip-p-drinks.jpg';
+import mealtripPBreakdown from '../assets/projects/mealtrip-p-breakdown.jpg';
+import mealtripPInvites from '../assets/projects/mealtrip-p-invites.jpg';
+import mealtripPSuggestions from '../assets/projects/mealtrip-p-suggestions.jpg';
+import mealtripPCommunity from '../assets/projects/mealtrip-p-community.jpg';
 import mealtripWizard from '../assets/projects/mealtrip-wizard.jpg';
 import mealtripTemplates from '../assets/projects/mealtrip-templates.jpg';
 import mealtripKitchen from '../assets/projects/mealtrip-kitchen.jpg';
@@ -59,10 +62,15 @@ import {
 
 export interface Layer {
   src: ImageMetadata;
-  label: string;
+  /** The browser bar's address label. A layer without one is a bare crop at its own shape. */
+  label?: string;
   /** Offset of the layer's top-left corner within the composed still. */
   x: string;
   y: string;
+  /** Width as a share of the stage, for a bare crop. */
+  w?: string;
+  /** Resting tilt in degrees. */
+  r?: number;
 }
 
 export interface Figure {
@@ -72,6 +80,8 @@ export interface Figure {
   /** Describes the screen for someone who cannot see it. */
   alt: string;
   layers?: Layer[];
+  /** "pile": the layers fly in from all sides and land where they rest, instead of dealing onto one spot. */
+  deal?: 'pile';
 }
 
 export interface Swatch {
@@ -604,13 +614,17 @@ export const PROJECTS_V2: ProjectV2[] = [
     cta: null,
     shots: [
       {
-        src: mealtripProgression,
-        caption: 'Home, a party, and the points and achievements you earn along the way',
-        alt: 'Three MealTrip screens stacked: the home page with upcoming parties and a dietary breakdown of recipes; a house party page; and an account page of points and unlocked achievements.',
+        src: mealtripPile,
+        caption: 'One party, and the screens it grew: an FAQ, drinks, guest invites, recipe diets, supply suggestions and everyone you’ve eaten with',
+        alt: 'MealTrip panels piled at angles: an FAQ answer on seeing what others bring; an empty Drinks list; Manage Invites with no guests yet; a donut of recipes by diet; a list of suggested supplies; and a row of emoji avatars under Your Community.',
+        deal: 'pile',
         layers: [
-          { src: mealtripHome, label: 'Home', x: '5%', y: '5.83%' },
-          { src: mealtripParty, label: 'A party', x: '23.13%', y: '29.17%' },
-          { src: mealtripPoints, label: 'Points', x: '41.25%', y: '52.5%' },
+          { src: mealtripPFaq, x: '4%', y: '5%', w: '48%', r: -4 },
+          { src: mealtripPDrinks, x: '54%', y: '3%', w: '38%', r: 3 },
+          { src: mealtripPBreakdown, x: '6%', y: '42%', w: '36%', r: 2.5 },
+          { src: mealtripPInvites, x: '65%', y: '30%', w: '28%', r: -3 },
+          { src: mealtripPSuggestions, x: '30%', y: '36%', w: '33%', r: -1.5 },
+          { src: mealtripPCommunity, x: '24%', y: '72%', w: '52%', r: 1.5 },
         ],
       },
       {

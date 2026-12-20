@@ -720,6 +720,8 @@
     color: rgba(0, 0, 0, 0.5);
   }
   .lw img { display: block; width: 100%; aspect-ratio: 2435 / 1302; object-fit: cover; }
+  .lw.bare { background: #111113; }
+  .lw.bare img { aspect-ratio: auto; }
 
   .sig[data-at='top'] { top: 112px; bottom: auto !important; }
   @media (max-width: 900px) {
