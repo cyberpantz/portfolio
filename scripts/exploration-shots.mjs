@@ -126,6 +126,35 @@ const RECIPES = {
     },
   },
 
+  lev: {
+    note: 'Lev in the air over his floor, facing the camera, surprised.',
+    /*
+     * The whole floor in frame, so it reads as a tabletop rather than a
+     * stripe. He is hopped once toward the camera, which turns him to face
+     * it, and shot near the top of a short jump: in the air he reads as
+     * alive, at rest as a still life. SHOT_AT is ms after Space is released.
+     */
+    frame: '[data-lev-toy]',
+    // A stage close to 4:3, so the window is the whole stage and the floor's corners stay in.
+    viewport: { width: 1000, height: 850 },
+    // Inside the stage's border; the 984x738 window at 1.626x lands on the set's 1600x1200.
+    pad: -4,
+    scale: 1.626,
+    async drive(page) {
+      const stage = page.locator('[data-lev-toy][data-live]');
+      await stage.waitFor({ timeout: 20000 });
+      await page.waitForTimeout(2600);
+      await stage.press('ArrowDown');
+      await page.waitForTimeout(1300);
+      await page.keyboard.down('Space');
+      await page.waitForTimeout(500);
+      // Blurred first, or the stage's focus ring is in the picture.
+      await stage.evaluate((el) => el.addEventListener('keyup', () => el.blur(), { once: true }));
+      await page.keyboard.up('Space');
+      await page.waitForTimeout(Number(process.env.SHOT_AT ?? 180));
+    },
+  },
+
   clickwheel: {
     note: 'The device leaning, screen lit, on Now Playing.',
     frame: '[class*="_mount_"]',

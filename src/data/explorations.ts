@@ -9,6 +9,7 @@ import fowlPlayCover from '../assets/explorations/kitchen-dodgeball.png';
 import wageGapCover from '../assets/explorations/wage-gap.png';
 import quizzolatorCover from '../assets/explorations/quizzolator.png';
 import patternMatchCover from '../assets/explorations/pattern-match.png';
+import levCover from '../assets/explorations/lev.png';
 
 export interface Exploration {
   id: string;
@@ -59,6 +60,9 @@ export const EXPLORATIONS: Exploration[] = [
     type: 'Toy',
     tags: ['WebGL', 'three.js', 'Character animation'],
     url: '/explorations/lev',
+    cover: levCover,
+    coverAlt:
+      'Lev, a round cartoon loaf of dough with a surprised face, caught in mid-air above a cream-coloured floor on near-black, his shadow on the floor below him.',
     desc: 'Lev, the ball of dough from The Crumb, on a floor of his own. Hop him around with the arrow keys, hold Space to jump, and leave him alone long enough to see where he goes.',
   },
   {
