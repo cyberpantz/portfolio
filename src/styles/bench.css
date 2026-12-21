@@ -1,0 +1,283 @@
+/* The bench at /explorations. Numbers here are read by bench/camera.ts:
+   the frame is 1280x800, perspective 1100px, origin 50% 45%. */
+
+.bench {
+  position: relative;
+  height: calc(100dvh - var(--exp-chrome-h) - 1px);
+  min-height: 420px;
+  /* clip, not hidden: a hidden box still scrolls to show a focused print, which
+     slides the whole bench out from under the camera. */
+  overflow: clip;
+  background: #161613;
+  color: #f4f2ec;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bench-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 800px;
+  translate: -50% -50%;
+  transform-origin: 50% 50%;
+  scale: var(--bench-k, 1);
+}
+
+.bench-surf {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  perspective-origin: 50% 45%;
+}
+
+.bench-world,
+.bench-prints,
+.bench-prints > li,
+.print {
+  transform-style: preserve-3d;
+}
+
+.bench-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.bench-prints {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench-prints > li {
+  position: absolute;
+  inset: 0;
+}
+
+.bench-floor {
+  position: absolute;
+  left: -2600px;
+  top: -2200px;
+  width: 7000px;
+  height: 5600px;
+  transform: translateZ(-900px);
+  background-image: radial-gradient(rgba(244, 242, 236, 0.12) 1.4px, transparent 1.8px);
+  background-size: 44px 44px;
+}
+
+.print {
+  position: absolute;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Lit and tilted toward the pointer from bench.ts through --rx/--ry/--gx/--gy.
+   A filter or opacity on .print itself would flatten the 3D below it, so the
+   distance look (blur, dim, fade) is set on this face. */
+.print-face {
+  position: relative;
+  display: block;
+  padding: 8px 8px 0;
+  background: #f4f2ec;
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.8);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
+  transition:
+    rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.print-face img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.print-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 4px 12px;
+  color: #131311;
+}
+
+.print-n {
+  font: italic 13px var(--font-serif, 'Bodoni Moda', serif);
+  color: #0b5c55;
+}
+
+.print-name {
+  font: 400 19px/1.1 var(--font-serif, 'Bodoni Moda', serif);
+}
+
+.print-type {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #545049;
+}
+
+.print-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(60% 60% at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 65%);
+  mix-blend-mode: soft-light;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .print:hover .print-face {
+    transition:
+      rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.5s,
+      transform 0.12s linear;
+  }
+  .print:hover .print-face,
+  .print:focus-visible .print-face {
+    rotate: 0deg !important;
+    scale: 1.05;
+    --tz: 30px;
+    box-shadow: 0 34px 60px -18px rgba(0, 0, 0, 0.75);
+  }
+  .print:hover .print-glare {
+    opacity: 1;
+  }
+}
+
+.print:focus-visible {
+  outline: none;
+}
+.print:focus-visible .print-face {
+  rotate: 0deg !important;
+  scale: 1.05;
+  box-shadow:
+    0 0 0 3px #6fd0c2,
+    0 34px 60px -18px rgba(0, 0, 0, 0.75);
+}
+
+/* In flight: the target straightens, nothing else takes the pointer. */
+.bench.is-flying .print {
+  pointer-events: none;
+}
+.bench.is-flying .print-face {
+  transform: none !important;
+  scale: 1 !important;
+}
+.bench.is-flying [data-target] .print-face {
+  rotate: 0deg !important;
+  transition: rotate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bench-hud {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bench.is-flying .bench-hud {
+  opacity: 0;
+  translate: 0 -6px;
+}
+
+.bench-title {
+  left: clamp(20px, 3.6vw, 48px);
+  top: clamp(20px, 3.4vw, 40px);
+  max-width: min(36rem, 80vw);
+}
+
+.bench-eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #aaa59c;
+}
+
+.bench-title h1 {
+  margin: 0;
+  font: 400 clamp(40px, 6.4vw, 84px) / 0.95 var(--font-serif, 'Bodoni Moda', serif);
+  letter-spacing: -0.026em;
+  text-shadow: 0 2px 24px rgba(22, 22, 19, 0.8);
+}
+
+.bench-title h1 em {
+  font-style: normal;
+  color: #6fd0c2;
+}
+
+.bench-lede {
+  margin: 12px 0 0;
+  font-size: clamp(15px, 1.3vw, 18px);
+  color: #e8e4dc;
+  text-shadow: 0 1px 12px rgba(22, 22, 19, 0.9);
+}
+
+.bench-hint {
+  right: clamp(20px, 3.6vw, 48px);
+  bottom: clamp(18px, 3vw, 36px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px 28px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a8478;
+}
+
+.bench-hint a {
+  pointer-events: auto;
+  color: #6fd0c2;
+  text-decoration: none;
+}
+.bench-hint a:hover,
+.bench-hint a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.hint-coarse {
+  display: none;
+}
+@media (pointer: coarse) {
+  .hint-fine {
+    display: none;
+  }
+  .hint-coarse {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-face,
+  .bench-hud {
+    transition: none;
+  }
+  .print-face {
+    transform: none !important;
+  }
+}

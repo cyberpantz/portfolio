@@ -39,11 +39,26 @@ export interface Exploration {
    */
   cover?: ImageMetadata;
   coverAlt?: string;
+  /**
+   * Where its print lies on the bench at /explorations, in the bench's
+   * 1280x800 frame: left and top in px, width, tilt in degrees, and depth
+   * (positive is nearer). Every visible exploration needs one.
+   */
+  bench?: BenchSpot;
+}
+
+export interface BenchSpot {
+  x: number;
+  y: number;
+  w: number;
+  r: number;
+  z: number;
 }
 
 export const EXPLORATIONS: Exploration[] = [
   {
     id: 'lazers',
+    bench: { x: 560, y: 360, w: 380, r: -2.5, z: 0 },
     featured: true,
     name: 'Lazers',
     type: 'Toy',
@@ -56,6 +71,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'lev',
+    bench: { x: 900, y: 1160, w: 300, r: -2, z: 80 },
     name: 'Lev',
     type: 'Toy',
     tags: ['WebGL', 'three.js', 'Character animation'],
@@ -104,6 +120,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'chatbots',
+    bench: { x: 1010, y: 250, w: 300, r: 3, z: -380 },
     featured: true,
     name: 'Chatbots',
     type: 'Interface',
@@ -122,6 +139,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'clickwheel',
+    bench: { x: 1380, y: 400, w: 250, r: -4, z: -160 },
     featured: true,
     name: 'Click Wheel',
     type: 'Object',
@@ -134,6 +152,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'quizzolator',
+    bench: { x: 1640, y: 760, w: 300, r: 4, z: -260 },
     name: 'The Quizzolator',
     type: 'Game',
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
@@ -145,6 +164,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'pattern-match',
+    bench: { x: 320, y: 760, w: 270, r: -3, z: 220 },
     name: 'Pattern Match',
     type: 'Game',
     tags: ['Game', 'AudioContext', 'React'],
@@ -156,6 +176,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'wage-gap',
+    bench: { x: 720, y: 780, w: 330, r: 1.5, z: 140 },
     featured: true,
     name: 'Wage Gap',
     type: 'Interactive',
@@ -168,6 +189,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'weather-vibe',
+    bench: { x: 1130, y: 690, w: 420, r: -1, z: -560 },
     featured: true,
     name: 'Weather Vibe',
     type: 'Experience',
@@ -191,6 +213,7 @@ export const EXPLORATIONS: Exploration[] = [
     // Route stays /kitchen-dodgeball so existing links keep working;
     // the game has always called itself Fowl Play.
     id: 'kitchen-dodgeball',
+    bench: { x: 1560, y: 1120, w: 320, r: 2, z: -440 },
     name: 'Fowl Play',
     type: 'Game',
     tags: ['Game', 'Canvas', 'React'],

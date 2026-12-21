@@ -1,0 +1,77 @@
+---
+/**
+ * The explorations laid out as prints on a bench, in CSS 3D. Each print is
+ * a plain link placed by inline styles, so without the script it is still
+ * a page of links; bench.ts adds the camera.
+ */
+import { Image } from 'astro:assets';
+import { VISIBLE_EXPLORATIONS } from '../../data/explorations';
+import { HOME } from './bench/camera';
+import '../../styles/bench.css';
+
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+const prints = VISIBLE_EXPLORATIONS.filter((e) => e.bench && e.cover && e.url);
+---
+
+<section class="bench" data-bench tabindex="-1" aria-labelledby="bench-title">
+  <div class="bench-frame">
+    <div class="bench-surf">
+      <div class="bench-world" style={`transform:translate3d(${HOME.px}px,${HOME.py}px,${HOME.cz}px)`}>
+        <div class="bench-floor" aria-hidden="true"></div>
+        <ul class="bench-prints" role="list">
+          {prints.map((e, i) => {
+            const b = e.bench!;
+            return (
+              <li>
+                <a
+                  class="print"
+                  href={e.url}
+                  data-print={JSON.stringify(b)}
+                  data-id={e.id}
+                  draggable="false"
+                  style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:translateZ(${b.z}px)`}
+                >
+                  <span class="print-face" style={`rotate:${b.r}deg`}>
+                    <Image
+                      src={e.cover!}
+                      alt=""
+                      widths={[400, 800, 1600]}
+                      sizes={`${b.w}px`}
+                      loading="eager"
+                      decoding="async"
+                      draggable="false"
+                    />
+                    <span class="print-caption">
+                      <span class="print-n" aria-hidden="true">{pad(i)}</span>
+                      <span class="print-name">{e.name}</span>
+                      <span class="print-type">{e.type}</span>
+                    </span>
+                    <span class="print-glare" aria-hidden="true"></span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="bench-hud bench-title">
+    <p class="bench-eyebrow">Explorations</p>
+    <h1 id="bench-title">Things built <em>for fun.</em></h1>
+    <p class="bench-lede">No brief, no client, no deadline, no stress.</p>
+  </div>
+
+  <div class="bench-hud bench-hint">
+    <span class="hint-fine">Drag or arrow keys to look around · scroll to move in</span>
+    <span class="hint-coarse">Drag to look around · pinch to move in</span>
+    <a href="#list">As a list</a>
+  </div>
+</section>
+
+<script>
+  import { initBench } from './bench/bench';
+  const root = document.querySelector<HTMLElement>('[data-bench]');
+  if (root) initBench(root);
+</script>

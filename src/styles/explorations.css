@@ -197,3 +197,13 @@
 .exp-stage .min-h-screen {
   min-height: calc(100dvh - var(--exp-chrome-h));
 }
+
+/* Pages here fade into each other; the bench at /explorations lands its
+   picture full screen first, so the fade reads as the picture becoming the
+   page. Both sides of a navigation must opt in, so this lives here, not in
+   bench.css. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}

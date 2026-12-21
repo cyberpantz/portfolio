@@ -26,5 +26,20 @@ test('every visible exploration has a page, a cover and alt text for it', () => 
   }
 });
 
+test('every visible exploration has a spot on the bench, and no two prints sit on top of each other', () => {
+  const spots = X.VISIBLE_EXPLORATIONS.map((e) => {
+    assert.ok(e.bench, `${e.id} has no bench spot`);
+    return { id: e.id, ...e.bench };
+  });
+  for (const a of spots) for (const b of spots) {
+    if (a.id >= b.id) continue;
+    const ah = a.w * 0.75 + 50, bh = b.w * 0.75 + 50;
+    const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const oy = Math.min(a.y + ah, b.y + bh) - Math.max(a.y, b.y);
+    const overlap = Math.max(0, ox) * Math.max(0, oy);
+    assert.ok(overlap < 0.25 * Math.min(a.w * ah, b.w * bh), `${a.id} and ${b.id} overlap`);
+  }
+});
+
 if (failures.length) process.exit(1);
 console.log('explorations ok');
