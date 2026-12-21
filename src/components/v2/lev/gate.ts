@@ -7,7 +7,10 @@ export interface LevEnv {
   webgl2: boolean;
 }
 
-export function levMode(env: LevEnv): '3d' | 'still' {
+// The case study's figure needs a wide screen and a mouse; the toy page is his
+// whole stage and takes touch.
+export function levMode(env: LevEnv, opts: { toy?: boolean } = {}): '3d' | 'still' {
+  if (opts.toy) return !env.reduced && env.webgl2 ? '3d' : 'still';
   return env.wide && env.fine && !env.reduced && env.webgl2 ? '3d' : 'still';
 }
 
@@ -23,11 +26,11 @@ function canWebGL2(doc: Document): boolean {
 }
 
 // The WebGL2 probe runs only when the media queries already allow 3D.
-export function readLevEnv(win: Window): LevEnv {
+export function readLevEnv(win: Window, opts: { toy?: boolean } = {}): LevEnv {
   const q = (m: string) => win.matchMedia(m).matches;
   const wide = q('(min-width: 768px)');
   const fine = q('(any-pointer: fine)');
   const reduced = q('(prefers-reduced-motion: reduce)');
-  const webgl2 = wide && fine && !reduced && canWebGL2(win.document);
+  const webgl2 = (opts.toy || (wide && fine)) && !reduced && canWebGL2(win.document);
   return { wide, fine, reduced, webgl2 };
 }

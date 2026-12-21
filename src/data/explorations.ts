@@ -54,6 +54,14 @@ export const EXPLORATIONS: Exploration[] = [
     desc: 'The red dot is back, and the cat is watching it. A WebGL experiment with a rigged model, GPU skinning, and a shader that draws the cat from points of light.',
   },
   {
+    id: 'lev',
+    name: 'Lev',
+    type: 'Toy',
+    tags: ['WebGL', 'three.js', 'Character animation'],
+    url: '/explorations/lev',
+    desc: 'Lev, the ball of dough from The Crumb, on a floor of his own. Hop him around with the arrow keys, hold Space to jump, and leave him alone long enough to see where he goes.',
+  },
+  {
     id: 'half',
     /* Off the grid until it is up to standard. The page still builds at
        /explorations/half and is noindexed while hidden. */

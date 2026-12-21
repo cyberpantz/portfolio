@@ -62,7 +62,7 @@ export type LevProps = {
   dispose(): void;
 };
 
-export function createProps(scene: THREE.Scene, palette: LevPalette): LevProps {
+export function createProps(scene: THREE.Scene, palette: LevPalette, opts: { basket?: boolean } = {}): LevProps {
   const ramp = toonRamp([120, 170, 215, 255]);
   const shadowTex = contactShadowTexture();
   const shadowMat = new THREE.MeshBasicMaterial({
@@ -122,6 +122,7 @@ export function createProps(scene: THREE.Scene, palette: LevPalette): LevProps {
   basketShadow.rotation.x = -Math.PI / 2;
   basketShadow.position.set(BASKET.x, MIN_Y + 0.005, BASKET.z);
   scene.add(basketShadow);
+  basket.visible = basketShadow.visible = opts.basket !== false;
 
   const crumbGeo = crumbGeometry();
   geometries.push(crumbGeo);

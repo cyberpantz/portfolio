@@ -45,6 +45,12 @@ export type LevState = {
   lastMoveAt: number;
   samples: PointerSample[];
   clicks: number[];
+  /** On his own floor at /explorations/lev: no basket, and idle hops stay near where he stands. */
+  toy: boolean;
+  steerUntil: number;
+  bumps: number[];
+  charging: boolean;
+  charge: number;
 };
 
 export type Rng = () => number;
@@ -54,6 +60,8 @@ export const CRUMB_REST_Y = MIN_Y + 0.045;
 export const CRUMB_Z = 0.45;
 export const CRUMB_EAT_SECONDS = 0.18;
 export const FULLNESS_SCALE = 0.035;
+export const TOY_FLOOR = { x: [-4, 4], z: [-3, 1.6] } as const;
+export const STEP = 0.9;
 
 const MAX_DT = 0.05;
 const SLEEP_AFTER = 9;
@@ -66,6 +74,11 @@ const EAT_REACH = 1.05;
 const CHASE_DELAY = 0.35;
 const BLINK_SECONDS = 0.14;
 const OUT_OF_BED = { x: -0.3, z: 0 };
+const STEER_HOLD = 5;
+const TAP_REACH = 1.8;
+const BUMP_WINDOW = 4;
+const BUMPS_TO_ANNOY = 3;
+const CHARGE_SECONDS = 0.8;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -74,7 +87,7 @@ function spring(x: number, v: number, target: number, k: number, damp: number, d
   return [x + nv * dt, nv] as const;
 }
 
-export function createLevState(now: number): LevState {
+export function createLevState(now: number, opts: { toy?: boolean } = {}): LevState {
   return {
     now,
     mood: 'content',
@@ -107,6 +120,11 @@ export function createLevState(now: number): LevState {
     lastMoveAt: now,
     samples: [],
     clicks: [],
+    toy: !!opts.toy,
+    steerUntil: -1,
+    bumps: [],
+    charging: false,
+    charge: 0,
   };
 }
 
@@ -127,6 +145,12 @@ function wake(s: LevState) {
 }
 
 function roamTarget(s: LevState, rng: Rng) {
+  if (s.toy) {
+    return {
+      x: clamp(s.hop.x + (rng() - 0.5) * 0.6, TOY_FLOOR.x[0], TOY_FLOOR.x[1]),
+      z: clamp(s.hop.z + (rng() - 0.5) * 0.3, TOY_FLOOR.z[0], TOY_FLOOR.z[1]),
+    };
+  }
   const toward = clamp(s.cursorTarget.x * 0.5 * Math.sign(s.expr.look || 1), -0.4, 0.3);
   return { x: clamp(toward + (rng() - 0.5) * 0.5, -0.7, 0.25), z: 0 };
 }
@@ -155,7 +179,9 @@ function updateMood(s: LevState) {
 
 function updateHop(s: LevState, dt: number, chase: Crumb | null, rng: Rng) {
   const hop = s.hop;
-  if (s.mood === 'sleepy' && !s.inBasket && !s.bedtime && hop.phase === 'rest') {
+  if (s.toy && s.mood === 'sleepy' && hop.phase === 'rest') {
+    hop.time = 0;
+  } else if (s.mood === 'sleepy' && !s.inBasket && !s.bedtime && hop.phase === 'rest') {
     hopTo(s, 1.15, BASKET);
   } else if (hop.phase === 'rest' && chase && s.mood !== 'sleepy') {
     hop.time += dt;
@@ -163,6 +189,8 @@ function updateHop(s: LevState, dt: number, chase: Crumb | null, rng: Rng) {
       const x = clamp(chase.x, -0.7, 0.75);
       hopTo(s, Math.abs(x - hop.x) > 0.6 ? 1.1 : 0.8, { x, z: 0 });
     }
+  } else if (hop.phase === 'rest' && (s.charging || s.now < s.steerUntil)) {
+    hop.time = 0;
   } else if (hop.phase === 'rest') {
     hop.time += dt * s.expr.hopRate;
     if (hop.time > s.hopWait) hopTo(s, (0.8 + rng() * 0.5) * s.expr.hopPower, roamTarget(s, rng));
@@ -242,13 +270,19 @@ export function stepLev(s: LevState, rawDt: number, rng: Rng): void {
   const lookY = chase ? -0.7 : s.cursorTarget.y * Math.abs(s.expr.look);
   [s.gaze.x, s.gazeV.x] = spring(s.gaze.x, s.gazeV.x, lookX, 60, 9, dt);
   [s.gaze.y, s.gazeV.y] = spring(s.gaze.y, s.gazeV.y, lookY, 60, 9, dt);
-  [s.squash, s.squashV] = spring(s.squash, s.squashV, s.expr.sleep * 0.06, 180, 7, dt);
+  if (s.charging) s.charge = Math.min(1, s.charge + dt / CHARGE_SECONDS);
+  [s.squash, s.squashV] = spring(s.squash, s.squashV, s.expr.sleep * 0.06 + s.charge * 0.16, 180, 7, dt);
 
   s.jiggleTarget *= Math.exp(-2.5 * dt);
   s.jiggle += (s.jiggleTarget - s.jiggle) * Math.min(1, dt * 6);
 
   updateHop(s, dt, chase, rng);
   updateCrumbs(s, dt);
+  // A landing's rebound must not carry him off his floor.
+  if (s.toy && !s.inBasket && !s.bedtime) {
+    s.hop.x = clamp(s.hop.x, TOY_FLOOR.x[0], TOY_FLOOR.x[1]);
+    s.hop.z = clamp(s.hop.z, TOY_FLOOR.z[0], TOY_FLOOR.z[1]);
+  }
 
   s.breathPhase += dt * (1.1 - 0.55 * s.expr.sleep);
   s.breath = 0.022 * (1 + 1.6 * s.expr.sleep) * Math.sin(s.breathPhase);
@@ -333,4 +367,70 @@ export function droppedCrumb(s: LevState, x: number, y: number): void {
   s.lastMoveAt = s.now;
   if (s.mood === 'sleepy') wake(s);
   else if (s.mood !== 'dizzy') setMood(s, 'curious');
+}
+
+// Steering. A press while he is in the air is dropped: held keys repeat, so
+// holding an arrow chains hops without queueing any.
+function hopBy(s: LevState, d: { x: number; z: number }): void {
+  s.lastMoveAt = s.now;
+  s.steerUntil = s.now + STEER_HOLD;
+  s.cursorDist = Number.POSITIVE_INFINITY;
+  if (Math.hypot(d.x, d.z) > 1e-6) {
+    s.cursorTarget.x = clamp(d.x / STEP, -1, 1);
+    s.cursorTarget.y = clamp(-d.z / STEP, -1, 1) * 0.5;
+  }
+  if (s.mood === 'sleepy') {
+    wake(s);
+    return;
+  }
+  if (s.hop.phase !== 'rest' || s.charging) return;
+  const want = { x: s.hop.x + d.x, z: s.hop.z + d.z };
+  const to = {
+    x: clamp(want.x, TOY_FLOOR.x[0], TOY_FLOOR.x[1]),
+    z: clamp(want.z, TOY_FLOOR.z[0], TOY_FLOOR.z[1]),
+  };
+  if (Math.hypot(to.x - want.x, to.z - want.z) > 1e-3) {
+    s.squashV += 2;
+    s.jiggleTarget = Math.max(s.jiggleTarget, 0.6);
+    s.bumps = [...s.bumps.filter((t) => s.now - t < BUMP_WINDOW), s.now];
+    if (s.bumps.length >= BUMPS_TO_ANNOY) {
+      s.bumps = [];
+      setMood(s, 'annoyed');
+    }
+    hopTo(s, 0.6, to);
+    return;
+  }
+  hopTo(s, 0.85, to);
+}
+
+export function steered(s: LevState, dir: { x: number; z: number }): void {
+  hopBy(s, { x: dir.x * STEP, z: dir.z * STEP });
+}
+
+export function steerTo(s: LevState, p: { x: number; z: number }): void {
+  const dx = p.x - s.hop.x, dz = p.z - s.hop.z, len = Math.hypot(dx, dz);
+  const k = len > TAP_REACH ? TAP_REACH / len : 1;
+  hopBy(s, { x: dx * k, z: dz * k });
+}
+
+export function chargeJump(s: LevState): void {
+  s.lastMoveAt = s.now;
+  if (s.mood === 'sleepy') {
+    wake(s);
+    return;
+  }
+  if (s.hop.phase !== 'rest' || s.inBasket) return;
+  s.charging = true;
+  s.charge = 0;
+}
+
+export function releaseJump(s: LevState): void {
+  if (!s.charging) return;
+  const power = 0.8 + s.charge * 2.4;
+  s.charging = false;
+  s.charge = 0;
+  s.lastMoveAt = s.now;
+  s.steerUntil = s.now + STEER_HOLD;
+  setMood(s, power > 2.4 ? 'surprised' : 'happy');
+  hopTo(s, power, { x: s.hop.x, z: s.hop.z });
 }

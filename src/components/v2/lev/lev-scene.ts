@@ -8,7 +8,7 @@ import {
   type Vec3,
 } from './body';
 import { type LevPalette, LIGHTS } from './colors';
-import { BASKET, CRUMB_Z, FULLNESS_SCALE, type LevState } from './lev-state';
+import { BASKET, CRUMB_Z, FULLNESS_SCALE, type LevState, TOY_FLOOR } from './lev-state';
 import { createFace } from './lev-face';
 import { createProps, toonRamp } from './lev-props';
 
@@ -22,13 +22,21 @@ export type LevHit = { kind: 'lev' } | { kind: 'floor'; x: number; y: number };
 export type LevScene = {
   render(state: LevState): void;
   hitTest(clientX: number, clientY: number): LevHit;
+  /** Where on the floor a pointer is, in Lev's x and z. */
+  hitFloor(clientX: number, clientY: number): { x: number; z: number } | null;
+  resize(): void;
   setPalette(p: LevPalette): void;
   dispose(): void;
 };
 
-export function createLevScene(host: HTMLElement, palette: LevPalette): LevScene {
-  const width = host.clientWidth;
-  const height = Math.round(width * HEIGHT_RATIO);
+// Stage: the toy page, where the host is the whole stage and the camera
+// stands back far enough to see his floor and basket.
+export function createLevScene(host: HTMLElement, palette: LevPalette, opts: { stage?: boolean } = {}): LevScene {
+  const size = () => {
+    const w = host.clientWidth;
+    return [w, opts.stage ? host.clientHeight : Math.round(w * HEIGHT_RATIO)] as const;
+  };
+  const [width, height] = size();
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -41,8 +49,18 @@ export function createLevScene(host: HTMLElement, palette: LevPalette): LevScene
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 50);
-  camera.position.set(0, 1.75, 8);
-  camera.lookAt(0.2, -0.12, -0.5);
+  const frame = () => {
+    if (!opts.stage) {
+      camera.position.set(0, 1.75, 8);
+      camera.lookAt(0.2, -0.12, -0.5);
+      return;
+    }
+    // Narrow screens stand further back so the floor's width still fits.
+    const back = Math.max(15, 15 * (1.7 / camera.aspect));
+    camera.position.set(0, back * 0.42, back);
+    camera.lookAt(0, -0.4, -0.8);
+  };
+  frame();
 
   const key = new THREE.DirectionalLight(LIGHTS.key, 2.2);
   key.position.set(-2.5, 4, 4);
@@ -71,9 +89,19 @@ export function createLevScene(host: HTMLElement, palette: LevPalette): LevScene
   lev.add(body, outline);
   scene.add(lev);
 
+  const floorMat = new THREE.MeshBasicMaterial({ color: '#efe4cf' });
+  const floorGeo = new THREE.PlaneGeometry(TOY_FLOOR.x[1] - TOY_FLOOR.x[0] + 2.6, TOY_FLOOR.z[1] - TOY_FLOOR.z[0] + 2.2);
+  if (opts.stage) {
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, MIN_Y - 0.002, (TOY_FLOOR.z[0] + TOY_FLOOR.z[1]) / 2);
+    floor.renderOrder = -1;
+    scene.add(floor);
+  }
+
   const face = createFace(palette);
   lev.add(face.group);
-  const props = createProps(scene, palette);
+  const props = createProps(scene, palette, { basket: !opts.stage });
 
   const motion: BodyMotion = {
     t: 0,
@@ -162,6 +190,22 @@ export function createLevScene(host: HTMLElement, palette: LevPalette): LevScene
       ray.at(along, tmp);
       return { kind: 'floor', x: tmp.x, y: tmp.y };
     },
+    hitFloor(clientX, clientY) {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const ray = raycaster.ray;
+      if (ray.direction.y >= -1e-6) return null;
+      ray.at((MIN_Y - ray.origin.y) / ray.direction.y, tmp);
+      return { x: tmp.x, z: tmp.z };
+    },
+    resize() {
+      const [w, h] = size();
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      frame();
+    },
     setPalette(p) {
       bodyMat.color.set(p.dough);
       outlineMat.color.set(p.outline);
@@ -174,6 +218,8 @@ export function createLevScene(host: HTMLElement, palette: LevPalette): LevScene
       geo.dispose();
       bodyMat.dispose();
       outlineMat.dispose();
+      floorGeo.dispose();
+      floorMat.dispose();
       ramp.dispose();
       renderer.dispose();
       canvas.remove();
