@@ -6,7 +6,18 @@ import { useQuiz } from './useQuiz';
 import { useRemoteQuiz } from './useRemoteQuiz';
 import { QuestionCard } from './QuestionCard';
 import { ResultCard } from './ResultCard';
-import { FONT_WAIT_MS, itemVariants, stackVariants, stillStackVariants, stillVariants } from './motion';
+import {
+  FONT_WAIT_MS,
+  bodyVariants,
+  introVariants,
+  liftVariants,
+  riseVariants,
+  ruleVariants,
+  stillStackVariants,
+  stillVariants,
+  tabVariants,
+  tabsVariants,
+} from './motion';
 
 /**
  * A specimen question is unanswerable if its fonts have not arrived —
@@ -60,10 +71,14 @@ export default function Quizzolator() {
   const still = !!prefersReduced;
 
   // Deep-linkable: /explorations/quizzolator?quiz=farm-animals
-  const [quizId, setQuizId] = useState<string | null>(null);
+  // undefined until the URL has been read, so a deep link never builds
+  // the default quiz first and then swaps it out.
+  const [quizParam, setQuizId] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     setQuizId(new URLSearchParams(window.location.search).get('quiz'));
   }, []);
+  const urlRead = quizParam !== undefined;
+  const quizId = quizParam ?? null;
 
   // A remote quiz arrives over the network; a bundled one is already
   // here. Until the fetch resolves we hold the bundled default so the
@@ -101,14 +116,21 @@ export default function Quizzolator() {
   }, []);
 
   const gate = q.phase === 'question' && !fontsReady;
+  const activeId = isRemote(quizId) ? quizId : quiz.id;
+  // The first build waits for the tabs; every rebuild after is quick.
+  const firstBuild = useRef(true);
+  useEffect(() => {
+    if (q.phase === 'intro') return;
+    firstBuild.current = true;
+  }, [q.phase]);
 
   return (
-    <div className="mx-auto flex min-h-[inherit] w-full max-w-[900px] flex-col justify-center px-5 py-10 sm:px-8">
-      <AnimatePresence mode="wait" initial={false}>
-        {q.phase === 'intro' && (
+    <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col justify-center px-5 py-10 sm:px-8">
+      <AnimatePresence mode="wait">
+        {urlRead && q.phase === 'intro' && (
           <motion.div
             key="intro"
-            variants={still ? stillStackVariants : stackVariants}
+            variants={still ? stillStackVariants : introVariants}
             initial="enter"
             animate="center"
             exit="exit"
@@ -119,21 +141,28 @@ export default function Quizzolator() {
                 alternatives underneath a title and a Begin button
                 asks someone to commit before telling them a choice
                 existed. */}
-            <motion.div variants={still ? stillVariants : itemVariants}>
-              <p className="mb-4 text-exp-micro font-medium tracking-[0.2em] uppercase text-fg-muted">
+            <div>
+              <motion.p
+                variants={still ? stillVariants : liftVariants}
+                className="mb-4 text-exp-micro font-medium tracking-[0.2em] uppercase text-fg-muted"
+              >
                 The Quizzolator
-              </p>
+              </motion.p>
 
-              {/* All three, with the active one marked — a tab row,
-                  not an "other quizzes" footnote. aria-current rather
-                  than tab semantics, because these swap the whole
-                  screen rather than a panel. */}
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Choose a quiz">
+              {/* aria-current rather than tab semantics, because these
+                  swap the whole screen rather than a panel. */}
+              <motion.div
+                variants={still ? stillStackVariants : tabsVariants}
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Choose a quiz"
+              >
                 {QUIZ_INDEX.map((entry) => {
-                  const active = entry.id === (isRemote(quizId) ? quizId : quiz.id);
+                  const active = entry.id === activeId;
                   return (
-                    <button
+                    <motion.button
                       key={entry.id}
+                      variants={still ? stillVariants : tabVariants}
                       type="button"
                       onClick={() => switchQuiz(entry.id)}
                       aria-current={active ? 'true' : undefined}
@@ -154,57 +183,79 @@ export default function Quizzolator() {
                           ·&nbsp;json
                         </span>
                       )}
-                    </button>
+                    </motion.button>
                   );
                 })}
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
 
-            <motion.div variants={still ? stillVariants : itemVariants}>
-              <h1 className="max-w-[14ch] font-serif text-[clamp(40px,7vw,88px)] leading-[0.95] tracking-[-0.03em] text-fg">
-                {remote.status === 'loading'
-                  ? 'Fetching…'
-                  : remote.status === 'error'
-                    ? 'That did not load'
-                    : quiz.title}
-              </h1>
-            </motion.div>
-
-            <motion.p
-              variants={still ? stillVariants : itemVariants}
-              className="-mt-3 max-w-[50ch] text-[clamp(17px,1.6vw,21px)] leading-[1.5] text-exp-bright [text-wrap:pretty]"
-              role={remote.status === 'error' ? 'alert' : undefined}
-            >
-              {remote.status === 'loading'
-                ? 'This one lives in a JSON file rather than the bundle, so it has to travel.'
-                : remote.status === 'error'
-                  ? `The quiz could not be loaded — ${remote.error}. The bundled quizzes are unaffected; pick another above.`
-                  : quiz.blurb}
-            </motion.p>
-
-            <motion.div
-              variants={still ? stillVariants : itemVariants}
-              className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-rule pt-6"
-            >
-              <button
-                type="button"
-                onClick={q.begin}
-                disabled={remotePending}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-3 border border-accent
-                           px-7 text-exp-micro font-medium tracking-[0.16em] uppercase text-accent
-                           transition-colors duration-300 hover:bg-accent hover:text-ink
-                           disabled:cursor-not-allowed disabled:border-rule disabled:text-exp-dim
-                           disabled:hover:bg-transparent"
+            {/* Keyed on the quiz, so switching rebuilds the body while the
+                tabs above stay where they are. */}
+            <AnimatePresence mode="wait" initial>
+              <motion.div
+                key={`${activeId}:${remote.status}`}
+                custom={firstBuild.current}
+                variants={still ? stillStackVariants : bodyVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                onAnimationComplete={() => (firstBuild.current = false)}
+                className="flex flex-col gap-7"
               >
-                {remote.status === 'loading' ? 'Loading' : 'Begin'}
-                <span aria-hidden="true">→</span>
-              </button>
-              {!remotePending && (
-                <span className="text-exp-note text-exp-muted">
-                  {quiz.questions.length} questions
-                </span>
-              )}
-            </motion.div>
+                <h1 className="max-w-[14ch] overflow-hidden pb-[0.06em] font-serif text-[clamp(40px,7vw,88px)] leading-[0.95] tracking-[-0.03em] text-fg">
+                  <motion.span className="block" variants={still ? stillVariants : riseVariants}>
+                    {remote.status === 'loading'
+                      ? 'Fetching…'
+                      : remote.status === 'error'
+                        ? 'That did not load'
+                        : quiz.title}
+                  </motion.span>
+                </h1>
+
+                <motion.p
+                  variants={still ? stillVariants : liftVariants}
+                  className="-mt-3 max-w-[50ch] text-[clamp(17px,1.6vw,21px)] leading-[1.5] text-exp-bright [text-wrap:pretty]"
+                  role={remote.status === 'error' ? 'alert' : undefined}
+                >
+                  {remote.status === 'loading'
+                    ? 'This one lives in a JSON file rather than the bundle, so it has to travel.'
+                    : remote.status === 'error'
+                      ? `The quiz could not be loaded — ${remote.error}. The bundled quizzes are unaffected; pick another above.`
+                      : quiz.blurb}
+                </motion.p>
+
+                <div>
+                  <motion.span
+                    aria-hidden="true"
+                    variants={still ? stillVariants : ruleVariants}
+                    className="block h-px origin-left bg-rule"
+                  />
+                  <motion.div
+                    variants={still ? stillVariants : liftVariants}
+                    className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-6"
+                  >
+                    <button
+                      type="button"
+                      onClick={q.begin}
+                      disabled={remotePending}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-3 border border-accent
+                                 px-7 text-exp-micro font-medium tracking-[0.16em] uppercase text-accent
+                                 transition-colors duration-300 hover:bg-accent hover:text-ink
+                                 disabled:cursor-not-allowed disabled:border-rule disabled:text-exp-dim
+                                 disabled:hover:bg-transparent"
+                    >
+                      {remote.status === 'loading' ? 'Loading' : 'Begin'}
+                      <span aria-hidden="true">→</span>
+                    </button>
+                    {!remotePending && (
+                      <span className="text-exp-note text-exp-muted">
+                        {quiz.questions.length} questions
+                      </span>
+                    )}
+                  </motion.div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </motion.div>
         )}
 
