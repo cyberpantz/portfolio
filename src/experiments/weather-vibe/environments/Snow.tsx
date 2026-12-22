@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, BufferAttribute } from 'three';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 
 export default function Snow({ noGrass = false }: { noGrass?: boolean }) {
   const pointsRef = useRef<any>(null);
@@ -52,7 +53,7 @@ export default function Snow({ noGrass = false }: { noGrass?: boolean }) {
       <ambientLight intensity={0.9} color="#E8EEF4" />
       <fog attach="fog" args={['#E8EEF4', 20, 60]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2, 0]}>
-        <planeGeometry args={[200, 200]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshStandardMaterial color="#D8E4EF" />
       </mesh>
       {/* Sparse snow-buried stubs — blades barely poking above the snowpack */}

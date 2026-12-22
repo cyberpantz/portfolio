@@ -4,6 +4,7 @@ import { Cloud, Clouds } from '@react-three/drei';
 import { GrassField } from './GrassField';
 import { ShaderMaterial, BufferGeometry, BufferAttribute, AdditiveBlending } from 'three';
 import type { Points } from 'three';
+import { GROUND_R } from '../world';
 // @ts-ignore
 import starFrag from '../shaders/starField.frag.glsl?raw';
 // @ts-ignore
@@ -110,6 +111,11 @@ export default function PartlyCloudyNight({ noGrass = false }: { noGrass?: boole
 
       <fog attach="fog" args={['#080A14', 80, 300]} />
 
+      {/* Ground to the horizon, under the grass, which only reaches 100 out. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -5 - 0.01, 0]}>
+        <circleGeometry args={[GROUND_R, 72]} />
+        <meshBasicMaterial color={[0.02, 0.04, 0.04]} />
+      </mesh>
       {!noGrass && (
         <GrassField
           count={70000}

@@ -107,14 +107,16 @@ function Building({ x, z, w, h, d, color, roofColor, roofType, groundY, windowCo
 interface Props {
   palette: Palette;
   groundY: number;
+  /** Which copy of the set, when it is repeated round the viewer. Shifts the seeds. */
+  variant?: number;
 }
 
-export default function SmallTown({ palette, groundY }: Props) {
+export default function SmallTown({ palette, groundY, variant = 0 }: Props) {
   // Night: warm amber glow from inside. Day: grey-blue glass reflection.
   const windowColor = palette.isDark ? '#FFE07A' : '#A0B8C8';
 
   const buildings = useMemo(() => {
-    const rng = makeRng(8231);
+    const rng = makeRng(8231 + variant * 57);
     const front = Array.from({ length: 13 }, (_, i) => {
       const t = i / 12;
       return {

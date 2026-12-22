@@ -122,6 +122,8 @@ interface Props {
   relief?: number;
   layout?: CityLayout;
   landmarks?: Landmark[];
+  /** Which copy of the set, when it is repeated round the viewer. Shifts the seeds. */
+  variant?: number;
 }
 
 export default function CityScape({
@@ -130,6 +132,7 @@ export default function CityScape({
   relief = 0,
   layout = 'arc',
   landmarks = [],
+  variant = 0,
 }: Props) {
   // Night: CanvasTexture with randomly lit windows (white = emits, black = dark)
   //
@@ -217,7 +220,7 @@ export default function CityScape({
   // Stable layout — seeded so buildings never jump between weather states.
   // Arrangement comes from cityLayout.ts: most cities get the arc, a few opt
   // into a boulevard.
-  const buildings = useMemo(() => buildingsFor(layout), [layout]);
+  const buildings = useMemo(() => buildingsFor(layout, variant), [layout, variant]);
 
   /**
    * One material shared by all 32 towers rather than 32 identical ones. They
@@ -247,7 +250,7 @@ export default function CityScape({
    */
   const towers = useMemo(() => {
     const SKIRT = 6; // how far below groundY the box continues
-    const rng = makeRng(7717);
+    const rng = makeRng(7717 + variant * 131);
 
     return buildings.map((b) => {
       const base = cityHillHeight(b.x, b.z, relief);

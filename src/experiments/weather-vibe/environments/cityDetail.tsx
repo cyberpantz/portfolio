@@ -350,6 +350,8 @@ interface TreesProps {
   palette: Palette;
   groundY: number;
   layout: CityLayout;
+  /** Which copy round the viewer. Shifts the seed. */
+  variant?: number;
 }
 
 /**
@@ -360,9 +362,9 @@ interface TreesProps {
  * since there is no street to line. Both sit on the same hill function as the
  * buildings, so nothing floats.
  */
-export function StreetTrees({ palette, groundY, layout }: TreesProps) {
+export function StreetTrees({ palette, groundY, layout, variant = 0 }: TreesProps) {
   const trees = useMemo(() => {
-    const rng = makeRng(8821);
+    const rng = makeRng(8821 + variant * 57);
     const out: { x: number; z: number; h: number; seed: number }[] = [];
 
     if (layout === 'boulevard') {
@@ -389,7 +391,7 @@ export function StreetTrees({ palette, groundY, layout }: TreesProps) {
       }
     }
     return out;
-  }, [layout]);
+  }, [layout, variant]);
 
   const { canopy, trunk } = useMemo(() => {
     const bg = new Color(palette.background);

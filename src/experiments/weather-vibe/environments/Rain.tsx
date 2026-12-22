@@ -1,3 +1,4 @@
+import { GROUND_R } from '../world';
 import { useRef, useMemo, useEffect, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -56,7 +57,7 @@ function RainWorld({ noGrass = false }: { noGrass?: boolean }) {
       <ambientLight intensity={0.1} color="#1A2A3A" />
       <fog attach="fog" args={['#0D1A26', 20, 80]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2, 0]}>
-        <planeGeometry args={[200, 200]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshStandardMaterial color="#0D1520" metalness={0.8} roughness={0.2} />
       </mesh>
       {!noGrass && (

@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, BufferAttribute } from 'three';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 
 function DebrisParticles() {
   const pointsRef = useRef<any>(null);
@@ -74,7 +75,7 @@ export default function Overcast({ noGrass = false }: { noGrass?: boolean }) {
 
       {/* Wet mud base — grass blades sit on top */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-        <planeGeometry args={[200, 200]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshStandardMaterial color="#2B2619" />
       </mesh>
 

@@ -182,16 +182,16 @@ function PalmTree({ x, z, groundY, height, lean }: PalmTreeProps) {
 }
 
 // ── Palm grove ────────────────────────────────────────────────────────────────
-function PalmGrove({ groundY }: { groundY: number }) {
+function PalmGrove({ groundY, variant }: { groundY: number; variant: number }) {
   const trees = useMemo(() => {
-    const rng = makeRng(54321);
+    const rng = makeRng(54321 + variant * 57);
     return Array.from({ length: 18 }, () => ({
       x:      (rng() - 0.5) * 90,
       z:      -(7 + rng() * 25),
       height: 3.5 + rng() * 2.5,
       lean:   (rng() - 0.45) * 1.2,
     }));
-  }, []);
+  }, [variant]);
 
   return (
     <>
@@ -208,6 +208,8 @@ interface Props {
   groundY: number;
   weatherState: WeatherState;
   density?: 'urban' | 'town' | 'rural';
+  /** Which copy of the set, when it is repeated round the viewer. Shifts the seeds. */
+  variant?: number;
 }
 
 export default function TropicalBackground({
@@ -215,6 +217,7 @@ export default function TropicalBackground({
   groundY,
   weatherState: _weatherState,
   density = 'rural',
+  variant = 0,
 }: Props) {
   // See CoastalBackground: a dense city keeps the water horizon and loses the
   // beach, surf and palms, which would otherwise cut through downtown.
@@ -233,7 +236,7 @@ export default function TropicalBackground({
         shoreZ={-38}
         originZ={-90}
       />
-      <PalmGrove groundY={groundY} />
+      <PalmGrove groundY={groundY} variant={variant} />
     </>
   );
 }

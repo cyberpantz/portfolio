@@ -1,3 +1,4 @@
+import { GROUND_R } from '../world';
 import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -154,7 +155,7 @@ export default function Storm({ noGrass = false }: { noGrass?: boolean }) {
       <ambientLight intensity={0.05} color="#050810" />
       <fog attach="fog" args={['#0A0F1E', 15, 60]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2, 0]}>
-        <planeGeometry args={[200, 200]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshStandardMaterial color="#060810" metalness={0.9} roughness={0.1} />
       </mesh>
       {!noGrass && (

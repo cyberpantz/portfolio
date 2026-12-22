@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ShaderMaterial } from 'three';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 
 // ── Sky shader ────────────────────────────────────────────────────────────────
 // Uses world-space direction (same approach as atmosphere.vert/frag) so the
@@ -87,7 +88,7 @@ export default function GoldenHour({ noGrass = false }: { noGrass?: boolean }) {
 
       {/* Dark warm earth base */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-        <planeGeometry args={[400, 400]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshBasicMaterial color="#1A0D04" />
       </mesh>
 

@@ -17,8 +17,8 @@ import { cityLandColor } from '../cityTerrain';
  * urban scenes only. One component, every weather state covered, and the
  * environments stay unaware.
  *
- * It stops at z -200, so the distant water (which starts at -210) is still
- * visible past its edge rather than being paved over.
+ * A disc of radius 200 round the viewer: the distant water starts at 210, so
+ * it is still visible past the paving rather than being paved over.
  */
 
 interface Props {
@@ -35,8 +35,8 @@ export default function CityGround({ palette, groundY }: Props) {
   return (
     // Fractionally above the environment's own plane: same height would
     // z-fight, and a visible margin would show a seam at the horizon.
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, groundY + 0.02, -85]}>
-      <planeGeometry args={[900, 230]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, groundY + 0.02, 0]}>
+      <circleGeometry args={[200, 72]} />
       <meshBasicMaterial color={color} />
     </mesh>
   );

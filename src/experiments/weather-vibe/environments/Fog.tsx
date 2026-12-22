@@ -2,6 +2,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ShaderMaterial } from 'three';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 // @ts-ignore
 import fogFrag from '../shaders/fogMarch.frag.glsl?raw';
 
@@ -58,6 +59,11 @@ export default function Fog({ noGrass = false }: { noGrass?: boolean }) {
       <ambientLight intensity={0.3} color="#C8CCBE" />
       <fog attach="fog" args={['#C8CCBE', 5, 40]} />
 
+      {/* Ground to the horizon, under the grass, which only reaches 100 out. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2 - 0.01, 0]}>
+        <circleGeometry args={[GROUND_R, 72]} />
+        <meshBasicMaterial color={[0.08, 0.13, 0.07]} />
+      </mesh>
       {!noGrass && (
         <GrassField
           count={80000}

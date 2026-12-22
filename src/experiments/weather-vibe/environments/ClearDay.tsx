@@ -1,6 +1,7 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ShaderMaterial, BufferGeometry, BufferAttribute, AdditiveBlending } from 'three';
+import { GROUND_R } from '../world';
 // @ts-ignore
 import atmFrag from '../shaders/atmosphere.frag.glsl?raw';
 // @ts-ignore
@@ -88,6 +89,11 @@ export default function ClearDay({ noGrass = false }: { noGrass?: boolean }) {
       <ambientLight intensity={1.4} color="#FFF4E0" />
 
       {/* Golden dry-grass field — warm California afternoon */}
+      {/* Ground to the horizon, under the grass, which only reaches 100 out. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0 - 0.01, 0]}>
+        <circleGeometry args={[GROUND_R, 72]} />
+        <meshBasicMaterial color={[0.28, 0.22, 0.06]} />
+      </mesh>
       {!noGrass && (
         <GrassField
           count={90000}

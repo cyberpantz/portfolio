@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { ShaderMaterial, BufferGeometry, BufferAttribute, AdditiveBlending } from 'three';
 import type { Group, Points } from 'three';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 // @ts-ignore — glsl imports handled by vite
 import starFrag from '../shaders/starField.frag.glsl?raw';
 // @ts-ignore
@@ -112,6 +113,11 @@ export default function ClearNight({ noGrass = false }: { noGrass?: boolean }) {
       <StarSphere />
       <Moon />
       <Fireflies />
+      {/* Ground to the horizon, under the grass, which only reaches 100 out. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -5 - 0.01, 0]}>
+        <circleGeometry args={[GROUND_R, 72]} />
+        <meshBasicMaterial color={[0.02, 0.05, 0.03]} />
+      </mesh>
       {!noGrass && (
         <GrassField
           count={70000}

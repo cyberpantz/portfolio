@@ -39,8 +39,8 @@ function makeRng(seed: number) {
 }
 
 /** The original: 32 towers on a wide arc, framing the viewer. */
-function arcLayout(): Building[] {
-  const rng = makeRng(42);
+function arcLayout(variant: number): Building[] {
+  const rng = makeRng(42 + variant * 97);
   return Array.from({ length: 32 }, (_, i) => {
     const t = i / 31;
     const angle = (t - 0.5) * 2.4; // ±69°
@@ -82,8 +82,8 @@ const STREET_HALF_WIDTH = 15;
  * because a perfectly straight building line reads as a corridor in a game
  * rather than a city.
  */
-function boulevardLayout(): Building[] {
-  const rng = makeRng(4242);
+function boulevardLayout(variant: number): Building[] {
+  const rng = makeRng(4242 + variant * 97);
   const out: Building[] = [];
 
   const ROWS = 17; // per side
@@ -132,8 +132,8 @@ function boulevardLayout(): Building[] {
   return out;
 }
 
-export function buildingsFor(layout: CityLayout): Building[] {
-  return layout === 'boulevard' ? boulevardLayout() : arcLayout();
+export function buildingsFor(layout: CityLayout, variant = 0): Building[] {
+  return layout === 'boulevard' ? boulevardLayout(variant) : arcLayout(variant);
 }
 
 /**

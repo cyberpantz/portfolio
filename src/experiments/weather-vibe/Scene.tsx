@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { FORWARD_DRIFT, forwardDrift, framingFor } from './cameraRig';
 import { landmarksFor, layoutFor } from './cityLayout';
@@ -6,7 +6,7 @@ import { EffectComposer, Vignette, Noise, ChromaticAberration, Bloom } from '@re
 import { BlendFunction } from 'postprocessing';
 import { Vector2 } from 'three';
 import { type WeatherData, type WeatherState, PALETTES } from './conditions';
-import { usePan } from './usePan';
+import { usePan, PITCH_DOWN, PITCH_UP } from './usePan';
 import ClearNight from './environments/ClearNight';
 import GoldenHour from './environments/GoldenHour';
 import ClearDay from './environments/ClearDay';
@@ -28,6 +28,7 @@ import NaturalBackground from './environments/NaturalBackground';
 import TropicalBackground from './environments/TropicalBackground';
 import CoastalBackground from './environments/CoastalBackground';
 import { useSettings } from './settings';
+import { TURNS } from './world';
 
 interface SceneProps {
   weather: WeatherData;
@@ -86,37 +87,56 @@ const GROUND_Y: Record<WeatherState, number> = {
 function CameraRig({ weather }: SceneProps) {
   const framing = framingFor(weather.urbanDensity, layoutFor(weather.city));
   const profile = FORWARD_DRIFT[weather.state];
+  const viewer = usePan();
 
-  const lastWroteY = useRef<number | null>(null);
-  const lastEnvY = useRef(0);
-  const appliedZ = useRef(0);
+  /*
+   * Environments assign some camera channels outright every frame (Fog sets
+   * position.x and rotation.z, PartlyCloudy sets rotation.x) and leave others
+   * alone. For each channel: if it still holds exactly what this wrote last
+   * frame, the environment did not touch it, so its previous value is reused
+   * rather than compounding our own output.
+   */
+  const channels = useRef(
+    Object.fromEntries(['px', 'py', 'pz', 'rx', 'rz'].map((k) => [k, { wrote: null as number | null, env: 0 }])),
+  );
 
   useFrame(({ camera, clock }) => {
-    const envY =
-      lastWroteY.current !== null && camera.position.y === lastWroteY.current
-        ? lastEnvY.current
-        : camera.position.y;
-    lastEnvY.current = envY;
+    const ch = channels.current;
+    const read = (k: string, now: number) => {
+      const c = ch[k];
+      if (c.wrote === null || now !== c.wrote) c.env = now;
+      return c.env;
+    };
+    const p = camera.position, r = camera.rotation;
+    const envX = read('px', p.x), envY = read('py', p.y), envZ = read('pz', p.z);
+    const envRX = read('rx', r.x), envRZ = read('rz', r.z);
+    const v = viewer.current;
 
-    const y = envY + framing.lift;
-    camera.position.y = y;
-    lastWroteY.current = y;
-
-    const target = profile
-      ? forwardDrift(clock.getElapsedTime(), {
-          reach: profile.reach * framing.driftScale,
-          period: profile.period,
-        })
+    const drift = profile
+      ? forwardDrift(clock.getElapsedTime(), { reach: profile.reach * framing.driftScale, period: profile.period })
       : 0;
-    camera.position.z += target - appliedZ.current;
-    appliedZ.current = target;
+
+    p.set(envX + v.dollyX, envY + framing.lift, envZ + drift + v.dollyZ);
+    // Yaw first, so a full turn never rolls the horizon.
+    r.order = 'YXZ';
+    r.set(
+      Math.max(PITCH_DOWN, Math.min(PITCH_UP, envRX + v.pitch + v.hoverPitch)),
+      v.yaw + v.hoverYaw,
+      envRZ,
+    );
+    ch.px.wrote = p.x; ch.py.wrote = p.y; ch.pz.wrote = p.z;
+    ch.rx.wrote = r.x; ch.rz.wrote = r.z;
   });
 
   return null;
 }
 
+/** One copy of a set per heading, each turned to face the viewer from there. */
+function Around({ turns, children }: { turns: readonly number[]; children: (variant: number) => ReactNode }) {
+  return <>{turns.map((a, i) => <group key={i} rotation={[0, a, 0]}>{children(i)}</group>)}</>;
+}
+
 function Environment({ weather }: SceneProps) {
-  usePan();
 
   // Cities are paved. A meadow through downtown was the same category error
   // as a beach through downtown, just less obvious because it is short.
@@ -161,14 +181,29 @@ function Environment({ weather }: SceneProps) {
   const relief   = weather.relief ?? 0;
   const layout   = layoutFor(weather.city);
 
+  // Each set was built facing -z. Repeated round the viewer so a full turn
+  // never finds the edge of the world: an island is sea all round, a coast is
+  // sea in front and land behind.
   const backdrop =
     weather.terrain === 'island' ? (
-      <TropicalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} />
+      <Around turns={TURNS.four}>
+        {(v) => <TropicalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} variant={v} />}
+      </Around>
     ) : weather.terrain === 'coastal' ? (
-      <CoastalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} />
+      <>
+        <CoastalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} />
+        <Around turns={TURNS.four.slice(1)}>
+          {(v) => <NaturalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} variant={v + 1} />}
+        </Around>
+      </>
     ) : (
-      <NaturalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} />
+      <Around turns={TURNS.four}>
+        {(v) => <NaturalBackground palette={palette} groundY={groundY} weatherState={weather.state} density={density} variant={v} />}
+      </Around>
     );
+  // The arc spans about 140 degrees, so three copies close the circle; the
+  // boulevard's walls already fill the sides, so it only needs its far end.
+  const cityTurns = layout === 'boulevard' ? TURNS.two : TURNS.three;
 
   return (
     <>
@@ -180,7 +215,9 @@ function Environment({ weather }: SceneProps) {
 
       {/* Hills before the city: the land is behind and beneath the buildings,
           and both read the same height function so they agree. */}
-      {density === 'urban' && <CityHills palette={palette} groundY={groundY} relief={relief} />}
+      {density === 'urban' && (
+        <Around turns={cityTurns}>{() => <CityHills palette={palette} groundY={groundY} relief={relief} />}</Around>
+      )}
       {/* Buildings are lit by their own per-weather sun on a private layer,
           so exposure does not swing with each environment's ambient. */}
       {/* A boulevard is a deliberate long view — it runs to z -300 and is meant
@@ -191,21 +228,28 @@ function Environment({ weather }: SceneProps) {
           state={weather.state}
           fogScale={layout === 'boulevard' ? { near: 5, far: 8 } : { near: 5, far: 5.5 }}
         >
-          <CityScape
-            palette={palette}
-            groundY={groundY}
-            relief={relief}
-            layout={layout}
-            landmarks={landmarksFor(weather.city)}
-          />
-          {/* Inside CityLit so the planting takes the same sun as the
-              buildings — lit separately it would read as pasted on. */}
-          <StreetTrees palette={palette} groundY={groundY} layout={layout} />
+          <Around turns={cityTurns}>
+            {(v) => (
+              <>
+                <CityScape
+                  palette={palette}
+                  groundY={groundY}
+                  relief={relief}
+                  layout={layout}
+                  landmarks={v === 0 ? landmarksFor(weather.city) : []}
+                  variant={v}
+                />
+                {/* Inside CityLit so the planting takes the same sun as the
+                    buildings — lit separately it would read as pasted on. */}
+                <StreetTrees palette={palette} groundY={groundY} layout={layout} variant={v} />
+              </>
+            )}
+          </Around>
         </CityLit>
       )}
       {density === 'town' && (
         <CityLit state={weather.state} fogScale={{ near: 2, far: 2.2 }}>
-          <SmallTown palette={palette} groundY={groundY} />
+          <Around turns={TURNS.four}>{(v) => <SmallTown palette={palette} groundY={groundY} variant={v} />}</Around>
         </CityLit>
       )}
 

@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { Cloud, Clouds, Sky } from '@react-three/drei';
 import { GrassField } from './GrassField';
+import { GROUND_R } from '../world';
 
 export default function PartlyCloudy({ noGrass = false }: { noGrass?: boolean }) {
   useFrame(({ clock, camera }) => {
@@ -25,7 +26,7 @@ export default function PartlyCloudy({ noGrass = false }: { noGrass?: boolean })
 
       {/* Soil base — grass blades sit on top */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -5, 0]}>
-        <planeGeometry args={[200, 200]} />
+        <circleGeometry args={[GROUND_R, 72]} />
         <meshStandardMaterial color="#5C4A2A" />
       </mesh>
 

@@ -470,9 +470,12 @@ interface Props {
    * silhouette; pine rows and cattle at z -18 through downtown is not.
    */
   density?: 'urban' | 'town' | 'rural';
+  /** Which copy of the set, when it is repeated round the viewer. Shifts the seeds. */
+  variant?: number;
 }
 
-export default function NaturalBackground({ palette, groundY, weatherState, density = 'rural' }: Props) {
+export default function NaturalBackground({ palette, groundY, weatherState, density = 'rural', variant = 0 }: Props) {
+  const v = variant * 1000;
   const urban = density === 'urban';
   const isSnow    = weatherState === 'snow';
   const isFog     = weatherState === 'fog' || weatherState === 'fog-night';
@@ -497,9 +500,9 @@ export default function NaturalBackground({ palette, groundY, weatherState, dens
   return (
     <>
       {/* Mountain ridges — 3 layers, farthest rendered first */}
-      <MountainRidge z={-260} color={mountainColors[2]} peakHeight={24} width={560} seed={11}  groundY={groundY} />
-      <MountainRidge z={-150} color={mountainColors[1]} peakHeight={19} width={400} seed={37}  groundY={groundY} />
-      <MountainRidge z={-85}  color={mountainColors[0]} peakHeight={14} width={280} seed={73}  groundY={groundY} />
+      <MountainRidge z={-260} color={mountainColors[2]} peakHeight={24} width={560} seed={11 + v}  groundY={groundY} />
+      <MountainRidge z={-150} color={mountainColors[1]} peakHeight={19} width={400} seed={37 + v}  groundY={groundY} />
+      <MountainRidge z={-85}  color={mountainColors[0]} peakHeight={14} width={280} seed={73 + v}  groundY={groundY} />
 
       {/* Pine forest — hidden in fog, and in cities */}
       {!isFog && !urban && (
@@ -508,17 +511,17 @@ export default function NaturalBackground({ palette, groundY, weatherState, dens
               depth came only from scale and overlap — which reads as one flat
               cutout mass. Blending the far row toward the sky separates them
               the way distance actually does. */}
-          <ForestRow z={-58} count={20} spread={220} groundY={groundY} avgHeight={7}  seed={101} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.34} hazeColor={palette.background} />
-          <ForestRow z={-32} count={15} spread={150} groundY={groundY} avgHeight={9}  seed={213} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.17} hazeColor={palette.background} />
-          <ForestRow z={-18} count={10} spread={90}  groundY={groundY} avgHeight={11} seed={317} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.05} hazeColor={palette.background} />
+          <ForestRow z={-58} count={20} spread={220} groundY={groundY} avgHeight={7}  seed={101 + v} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.34} hazeColor={palette.background} />
+          <ForestRow z={-32} count={15} spread={150} groundY={groundY} avgHeight={9}  seed={213 + v} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.17} hazeColor={palette.background} />
+          <ForestRow z={-18} count={10} spread={90}  groundY={groundY} avgHeight={11} seed={317 + v} foliageColor={foliageColor} trunkColor={trunkColor} haze={0.05} hazeColor={palette.background} />
         </>
       )}
 
       {/* Fallen leaves for warm clear/partly-cloudy days */}
-      {isAutumn && !urban && <FallenLeaves groundY={groundY} />}
+      {isAutumn && !urban && variant === 0 && <FallenLeaves groundY={groundY} />}
 
       {/* Grazing animals for overcast rural scenes */}
-      {isOvercast && !urban && <GrazingAnimals groundY={groundY} />}
+      {isOvercast && !urban && variant === 0 && <GrazingAnimals groundY={groundY} />}
     </>
   );
 }
