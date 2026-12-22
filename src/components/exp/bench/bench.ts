@@ -8,6 +8,9 @@ import { footprint, printH, rng, scatter, type BenchSpot, type Box, type Room } 
 const KEY = 'fy-bench';
 const FLY_IN = 1000;
 const FLY_OUT = 900;
+/** Coming back, the close shot holds while the page cross-fade (the browser's
+ *  0.25s default) plays; flying during it doubles the work of the first frames. */
+const HOLD_BACK = 300;
 const RETURN_WITHIN = 30 * 60 * 1000;
 const DIR: Record<string, [number, number]> = {
   ArrowLeft: [1, 0],
@@ -120,6 +123,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   let fast = false;
   let seed = 0;
   let dropping = 0;
+  let hold = 0;
   /** Waiting on the title's font before measuring the room. */
   let pending = true;
 
@@ -374,12 +378,13 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     cam = shot(p.spot, view());
     draw();
     root.classList.remove('is-landed');
-    requestAnimationFrame(() =>
+    hold = window.setTimeout(() => {
+      hold = 0;
       fly(home, FLY_OUT, () => {
         aim(null);
         draw();
-      }),
-    );
+      });
+    }, reduced() ? 0 : HOLD_BACK);
   }
 
   function readSaved(): Saved | null {
@@ -596,6 +601,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     dropping: () => pending || !!dropping,
     dispose() {
       disposed = true;
+      clearTimeout(hold);
       stop();
       cancelAnimationFrame(flight);
       cancelAnimationFrame(dropping);

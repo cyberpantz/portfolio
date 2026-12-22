@@ -224,9 +224,28 @@ await test('coming back from a piece flies out of it to where the camera was', a
   assert.ok(start.cz > before.cz + 200, 'starts in close');
   assert.ok(!(await p.evaluate(() => window.bench.dropping())), 'nothing drops on the way back');
   assert.deepEqual(await spots(p), laid, 'the prints lie where they were left');
+  // The close shot holds still before the flight, so wait out the flight, not a pause.
+  await p.waitForFunction(() => !document.querySelector('[data-bench]').classList.contains('is-flying'), null, { timeout: 5000 });
   const end = await still(p);
   for (const k of ['px', 'py', 'cz']) assert.ok(Math.abs(end[k] - before[k]) < 1, `${k}: ${end[k]} vs ${before[k]}`);
   assert.ok(!(await p.evaluate(() => document.querySelector('[data-bench]').classList.contains('is-flying'))));
+});
+
+await test('coming back holds the close shot while the page cross-fades, then flies', async (p) => {
+  const [id] = await onStage(p);
+  const [x, y] = centre(await rectOf(p, id));
+  await p.mouse.move(x, y);
+  await settle(p, 700);
+  await p.mouse.click(x, y);
+  await p.waitForURL(`**/explorations/${id}`);
+  await p.click('#back');
+  await p.waitForFunction(() => window.bench);
+  const start = await cam(p);
+  await p.waitForTimeout(150);
+  const held = await cam(p);
+  for (const k of ['px', 'py', 'cz']) assert.equal(held[k], start[k], `${k} moved during the cross-fade`);
+  await p.waitForTimeout(500);
+  assert.ok((await cam(p)).cz < start.cz - 1, 'and then it flies out');
 });
 
 await test('a fresh visit starts at home even after an earlier flight', async (p) => {
