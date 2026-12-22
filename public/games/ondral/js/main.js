@@ -57,11 +57,11 @@ $('calm').checked = $('calm0').checked = calm;
 // Songs the player can switch between. Add one by running tools/prepare-music.mjs with --out music/<folder>.
 const SONGS = [{ id: 'descalla', name: 'Descalla', dir: 'music/' }, { id: 'balafon', name: 'Balafon Call and Response', dir: 'music/balafon/' }];
 let song = 0, songBusy = false; try { song = Math.max(0, SONGS.findIndex(s => s.id === localStorage.getItem('volune-song'))); } catch { /* storage blocked */ }
-const showSongs = () => document.querySelectorAll('[data-song]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.song === song && !music?.track)));
+const showSongs = () => { document.querySelectorAll('[data-song]').forEach(b => { const on = +b.dataset.song === song && !music?.track; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); const own = !!music?.track; $('own').classList.toggle('on', own); $('ownS').textContent = own ? 'Playing' : ''; if (!own) $('ownT').textContent = 'Play my own track'; };
 async function setSong(i) {
   if (songBusy || mode === 'finale') return; const own = !!music?.tracks?.custom; if (i === song && !own) return; const was = song; song = i; showSongs();
   if (music) {
-    if (own) { delete music.tracks.custom; $('synth').hidden = true; music.trackFor(); }
+    if (own) { delete music.tracks.custom; music.trackFor(); }
     if (i !== was) { songBusy = true; toast(SONGS[i].name, 'Loading', [.1, .85, 1], 6); try { await music.loadStems(SONGS[i].dir, mode === 'watch' || S.done ? 'finale' : S.stems.at(-1)); applyLayers(); cueNext(); } catch (e) { console.warn(e); song = was; showSongs(); toast('That song would not load', 'Check your connection and try again.', [1, .1, .2], 3); return; } finally { songBusy = false; } }
     toast(SONGS[i].name, 'Now playing', [.1, .85, 1], 2.6);
   }
@@ -124,11 +124,12 @@ function hud() {
   for (const id of STEM_IDS) $('st-' + id).classList.toggle('on', has(id));
   $('count').textContent = `Notes ${S.notes.length} of ${NOTES.length}` + (lost().length ? ` (look in ${lostRooms()})` : '') + (S.herd.length ? `, animals ${S.herd.length} of ${KINDS.length}` : ''); $('goal').textContent = goal(); $('fw').hidden = !perfect() || !S.done; $('tacos').innerHTML = '<svg viewBox="0 0 34 26"><path d="M4 23a13 13 0 0 1 26 0z"/><path d="M3 17q0-4 4-5 0-5 5-5 2-4 5-3 4-1 5 3 5 0 5 5 4 1 4 5" style="stroke:#3dff5a"/></svg>'.repeat(S.tacos); $('tacos').setAttribute('aria-label', S.tacos + ' tacos');
 }
-const mc = $('map').getContext('2d');
-function drawMap() {
-  const s = 1.62, ox = 168, oy = 330, X = x => ox + x * s * 1.03, Z = z => oy + z * s; mc.clearRect(0, 0, 336, 392); mc.lineWidth = 3; mc.globalAlpha = .9;
+const mapCtx = $('map').getContext('2d');
+const onMap = r => S.seen.includes(r.id) || LINKS.some(l => (l.a === r.id && S.seen.includes(l.b)) || (l.b === r.id && S.seen.includes(l.a)));
+function drawMap(mc = mapCtx, s = 1.62, ox = 168, oy = 330) {
+  const X = x => ox + x * s * 1.03, Z = z => oy + z * s; mc.clearRect(0, 0, mc.canvas.width, mc.canvas.height); mc.lineWidth = 3; mc.globalAlpha = .9;
   for (const l of LINKS) { if (!S.seen.includes(l.a) && !S.seen.includes(l.b)) continue; mc.strokeStyle = S.doors.includes(l.id) ? css(ROOM[l.b].c) : '#5a6380'; mc.beginPath(); l.axis === 'x' ? (mc.moveTo(X(l.from), Z(l.at)), mc.lineTo(X(l.to), Z(l.at))) : (mc.moveTo(X(l.at), Z(l.from)), mc.lineTo(X(l.at), Z(l.to))); mc.stroke(); }
-  for (const r of ROOMS) { const v = S.seen.includes(r.id); if (!v && !LINKS.some(l => (l.a === r.id && S.seen.includes(l.b)) || (l.b === r.id && S.seen.includes(l.a)))) continue; mc.strokeStyle = v ? css(r.c) : '#39415a'; mc.fillStyle = r === room ? css(r.c) + '' : '#03040c'; mc.globalAlpha = r === room ? .3 : .8; mc.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); mc.globalAlpha = 1; mc.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); }
+  for (const r of ROOMS) { const v = S.seen.includes(r.id); if (!onMap(r)) continue; mc.strokeStyle = v ? css(r.c) : '#39415a'; mc.fillStyle = r === room ? css(r.c) + '' : '#03040c'; mc.globalAlpha = r === room ? .3 : .8; mc.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); mc.globalAlpha = 1; mc.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); }
   for (const id of STEM_IDS) if (!has(id) && S.seen.includes(STEMS[id].room)) { const [x, z] = STEMS[id].pos; mc.fillStyle = css(STEMS[id].c); mc.beginPath(); mc.arc(X(x), Z(z), 5 + 2 * U.uKick.value, 0, 7); mc.fill(); }
   mc.fillStyle = '#ffd21a'; for (const i of lost()) { mc.beginPath(); mc.arc(X(NOTES[i][0]), Z(NOTES[i][1]), 6 + 3 * U.uKick.value, 0, 7); mc.fill(); }
   mc.save(); mc.translate(X(P.x), Z(P.z)); mc.rotate(-P.yaw); mc.fillStyle = '#fff'; mc.beginPath(); mc.moveTo(0, -11); mc.lineTo(7, 8); mc.lineTo(-7, 8); mc.fill(); mc.restore();
@@ -163,9 +164,8 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 $('prompt').onclick = () => { interact(); cv.focus(); };
 const setVol = () => music && music.volume.gain.setTargetAtTime(+$('vol').value, ctx.currentTime, .03); $('vol').oninput = setVol; $('sens').oninput = e => sens = +e.target.value;
 const setCalm = e => { calm = $('calm').checked = $('calm0').checked = e.target.checked; }; $('calm').onchange = $('calm0').onchange = setCalm;
-$('file').onchange = async e => { const f = e.target.files[0]; if (!f || !music) return; try { await music.loadTrack(await f.arrayBuffer(), 'custom'); $('synth').hidden = false; showSongs(); pause(false); toast('Now playing', f.name); } catch { toast('That file would not play', 'Try an MP3 or WAV.'); pause(false); } e.target.value = ''; };
-$('synth').onclick = () => { delete music.tracks.custom; music.trackFor(music.room); $('synth').hidden = true; showSongs(); pause(false); };
-for (const box of ['songs', 'songs0']) $(box).append(...SONGS.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; if (box === 'songs') b.append(document.createElement('span'), document.createElement('canvas')); b.dataset.song = i; b.onclick = () => setSong(i); return b; })); showSongs();
+$('file').onchange = async e => { const f = e.target.files[0]; if (!f || !music) return; try { await music.loadTrack(await f.arrayBuffer(), 'custom'); $('ownT').textContent = f.name.replace(/\.\w+$/, ''); showSongs(); pause(false); toast('Now playing', f.name); } catch { toast('That file would not play', 'Try an MP3 or WAV.'); pause(false); } e.target.value = ''; };
+for (const box of ['songs', 'songs0']) $(box).append(...SONGS.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; if (box === 'songs') b.className = 'pick', b.append(document.createElement('span'), document.createElement('canvas')); b.dataset.song = i; b.onclick = () => setSong(i); return b; })); showSongs();
 $('fw').onclick = () => { launch(); cv.focus(); }; $('join').onclick = () => endFinale(); $('again').onclick = () => startFinale();
 $('reset').onclick = () => { if (!$('reset').classList.contains('sure')) { $('reset').classList.add('sure'); $('reset').textContent = 'Erase my progress'; return; } begin(null); }; $('menuB').onclick = () => mode === 'watch' ? toTitle() : pause(true); $('resume').onclick = () => pause(false);
 function pause(on) {
@@ -179,18 +179,24 @@ $('vol').addEventListener('input', slide); $('sens').addEventListener('input', s
 const menuInk = c => { let q = [...c]; while (.2126 * q[0] ** 2.2 + .7152 * q[1] ** 2.2 + .0722 * q[2] ** 2.2 < .3) q = q.map(v => Math.min(1, v + (1 - v) * .08)); return css(q); }; // room colour, light enough for text
 const closeMenu = () => { $('menu').hidden = true; document.body.classList.remove('paused'); };
 function openMenu() {
-  drawMap(); const m = $('menu'), g = $('bigmap').getContext('2d'), min = Math.floor(S.time / 60); g.clearRect(0, 0, 336, 392); g.drawImage($('map'), 0, 0); m.style.setProperty('--k', menuInk(room?.c ?? [0, .85, 1])); m.hidden = false; m.scrollTop = 0; document.body.classList.add('paused'); slide();
-  $('where').textContent = room ? `You are in ${room.name}.` : 'You are between rooms.'; $('reset').classList.remove('sure'); $('reset').textContent = 'Start over';
+  const m = $('menu'), min = Math.floor(S.time / 60), of = (a, b) => `${a} <small>of ${b}</small>`;
+  m.style.setProperty('--k', menuInk(room?.c ?? [0, .85, 1])); m.hidden = false; m.scrollTop = 0; document.body.classList.add('paused'); slide(); showSongs();
+  { // crop the map to the rooms on it, so it starts at the column edge and never leaves a hole
+    const v = ROOMS.filter(onMap), x0 = Math.min(...v.map(r => r.x0)), x1 = Math.max(...v.map(r => r.x1)), z0 = Math.min(...v.map(r => r.z0)), z1 = Math.max(...v.map(r => r.z1)), c = $('bigmap'), k = Math.min((innerWidth < 480 ? 150 : 200) / ((x1 - x0) * 1.03), 190 / (z1 - z0)), w = (x1 - x0) * 1.03 * k + 4, h = (z1 - z0) * k + 4;
+    c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px'; drawMap(c.getContext('2d'), k * 2, 4 - x0 * 1.03 * k * 2, 4 - z0 * k * 2);
+  }
+  $('where').textContent = room ? `You are in ${room.name}` : 'Between rooms'; $('next').textContent = goal(); $('reset').classList.remove('sure'); $('reset').textContent = 'Start over';
   for (const id of STEM_IDS) { $('tn-' + id).classList.toggle('on', has(id)); $('tn-' + id).lastChild.textContent = has(id) ? STEMS[id].name : 'Not found yet'; }
-  $('mNotes').textContent = `${S.notes.length} of ${NOTES.length}`; $('mHerd').textContent = `${S.herd.length} of ${KINDS.length}`; $('mTacos').textContent = S.tacos; $('mTime').textContent = min ? `${min} min` : `${Math.floor(S.time)} s`;
-  $('keyFt').textContent = perfect() && S.done ? 'Fireworks' : 'Fireworks, once you have every note';
+  $('mNotes').innerHTML = of(S.notes.length, NOTES.length); $('mHerd').innerHTML = of(S.herd.length, KINDS.length); $('mTacos').textContent = S.tacos; $('mTime').innerHTML = min ? `${min} <small>min</small>` : `${Math.floor(S.time)} <small>s</small>`;
+  $('keyF').hidden = !(perfect() && S.done);
   SONGS.forEach(async s => { try { s.man ??= await (await fetch(s.dir + 'manifest.json')).json(); } catch { /* the row just has no waveform */ } });
 }
 // Each song row shows how loud every bar is, and the playing one fills up as it goes.
+let resized = false; addEventListener('resize', () => { resized = true; }); // resizing wipes the canvas, and nothing else redraws it while paused
 function drawMenu() {
   $('menu').style.setProperty('--b', calm ? 0 : U.uKick.value.toFixed(2)); const k = getComputedStyle($('menu')).getPropertyValue('--k'), st = music?.stems, now = ctx?.currentTime ?? 0;
   $('songs').querySelectorAll('button').forEach((b, i) => {
-    const on = b.getAttribute('aria-pressed') === 'true', m = SONGS[i].man, c = b.lastChild, say = songBusy && i === song ? 'Loading' : on ? 'Playing' : ''; if (b.children[0].textContent !== say) b.children[0].textContent = say; if (!m) return;
+    const on = b.getAttribute('aria-pressed') === 'true', m = SONGS[i].man, c = b.lastChild, say = songBusy && i === song ? 'Loading' : on ? 'Playing' : ''; if (b.children[0].textContent !== say) b.children[0].textContent = say; if (!m || !on) return;
     const w = c.width = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)), h = c.height = Math.round(34 * Math.min(devicePixelRatio, 2)), g = c.getContext('2d'), n = m.energy.length, s = on && !songBusy && st?.segs?.filter(q => q.t <= now).at(-1); let at = -1;
     if (s) { const t = m.bars[s.bar] + now - s.t; at = m.bars.findIndex(q => q > t) - 1; }
     for (let j = 0; j < n; j++) { const e = Math.max(.08, m.energy[j]) * h * (j === at && !calm ? .8 + .2 * U.uKick.value : .9); g.fillStyle = j === at ? '#fff' : on && j < at ? k : on ? '#66718c' : '#4a546c'; g.fillRect(j / n * w, (h - e) / 2, w / n * .62, e); }
@@ -211,7 +217,7 @@ function begin(state) {
 }
 function toTitle() { mode = 'title'; $('hud').hidden = true; $('title').hidden = false; $('hud').classList.remove('watch'); shotT = 0; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* none */ } $('cont').hidden = !saved?.stems?.length; if (music) { music.finale = false; applyLayers(); } }
 $('play').onclick = () => begin(null); $('cont').onclick = () => begin(saved);
-$('watch').onclick = () => { startAudio(); $('title').hidden = true; mode = 'watch'; shotT = 0; music.finale = true; applyLayers(); music.buildUp(); $('hud').hidden = false; $('menuB').textContent = 'Exit'; $('goal').textContent = $('count').textContent = ''; for (const id of STEM_IDS) $('st-' + id).classList.add('on'); mc.clearRect(0, 0, 336, 392); toast('Sit back', 'Press Escape to leave', [1, 0, .6]); $('fw').hidden = true; };
+$('watch').onclick = () => { startAudio(); $('title').hidden = true; mode = 'watch'; shotT = 0; music.finale = true; applyLayers(); music.buildUp(); $('hud').hidden = false; $('menuB').textContent = 'Exit'; $('goal').textContent = $('count').textContent = ''; for (const id of STEM_IDS) $('st-' + id).classList.add('on'); mapCtx.clearRect(0, 0, 336, 392); toast('Sit back', 'Press Escape to leave', [1, 0, .6]); $('fw').hidden = true; };
 
 function openDoor(d) { if (d.seq) return; const T = music.doorTime(); d.seq = { t: 0, T, n: 0 }; music.doorCharge(T); if (!S.doors.includes(d.id)) S.doors.push(d.id); save(); }
 const doorPt = (d, x, y, z) => d.axis === 'x' ? [d.x + z, y, d.z - x] : [d.x + x, y, d.z + z]; // door-local to world
@@ -431,7 +437,7 @@ function step(dt) {
   if (mode === 'play' && (mapT += dt) > .1) { mapT = 0; drawMap(); $('stems').style.setProperty('--b', U.uBass.value.toFixed(2)); }
 }
 function frame(ms) {
-  requestAnimationFrame(frame); const raw = (ms - last) / 1000; last = ms; if (window.__hold || document.hidden) return; const dt = clamp(raw, .001, .05); if (mode === 'pause') { react(dt); drawMenu(); return; }
+  requestAnimationFrame(frame); const raw = (ms - last) / 1000; last = ms; if (window.__hold || document.hidden) return; const dt = clamp(raw, .001, .05); if (mode === 'pause') { react(dt); drawMenu(); if (resized) { resized = false; composer.render(); } return; }
   step(dt); composer.render();
   if (raw < .5) { frames++; if (raw > .024) slow++; if (frames > 90) { if (slow > 45 && quality > .45) { quality = Math.max(.45, quality - .18); if (quality < .6) bloom.enabled = false; resize(); } frames = slow = 0; } }
 }
