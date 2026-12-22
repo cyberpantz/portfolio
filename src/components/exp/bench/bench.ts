@@ -2,8 +2,8 @@
  * The bench's camera: drag, keys and wheel move it, a print flies it in
  * and then opens that exploration's page, and coming back flies it out.
  */
-import type { BenchSpot } from '../../../data/explorations';
 import { FRAME, HOME, ORIGIN, P, clamp, ease, lerp, look, project, shot, zoomAbout, type Cam } from './camera';
+import { footprint, printH, rng, scatter, type BenchSpot, type Box, type Room } from './layout';
 
 const KEY = 'fy-bench';
 const FLY_IN = 1000;
@@ -22,28 +22,86 @@ interface Print {
   img: HTMLImageElement | null;
   spot: BenchSpot;
   id: string;
+  /** Where the drop has it, relative to its spot. */
+  off: { x: number; y: number; z: number; r: number; rx: number; ry: number } | null;
 }
 
 interface Saved {
   id: string;
   home: Cam;
   at: number;
+  seed: number;
 }
+
+/** A print in the air: drag holds it near a steady speed, and a draft swings it on the way down. */
+interface Fall {
+  p: Print;
+  delay: number;
+  dur: number;
+  /** How far above its spot it starts, world px. */
+  h: number;
+  /** Share of the fall already covered at each of its STEPS + 1 even moments. */
+  path: Float32Array;
+  draft: number;
+  sway: number;
+  /** Two swing rhythms that never line up, so no two swings repeat. */
+  w1: number;
+  w2: number;
+  p1: number;
+  p2: number;
+  spin: number;
+  tilt: number;
+}
+
+const STEPS = 64;
+
+/**
+ * Eases in to a steady speed, holds it the way drag holds a falling sheet,
+ * and eases out onto the bench: speed rises over `rise` of the fall and
+ * falls over `settle`, both on a half cosine, and is integrated here.
+ */
+function fallPath(rise: number, settle: number) {
+  const ramp = (x: number) => (x >= 1 ? 1 : (1 - Math.cos(Math.PI * Math.max(0, x))) / 2);
+  const out = new Float32Array(STEPS + 1);
+  for (let i = 1; i <= STEPS; i++) {
+    const u = (i - 0.5) / STEPS;
+    out[i] = out[i - 1] + ramp(u / rise) * ramp((1 - u) / settle);
+  }
+  for (let i = 1; i <= STEPS; i++) out[i] /= out[STEPS];
+  return out;
+}
+
+const along = (path: Float32Array, u: number) => {
+  const x = u * STEPS, i = Math.min(STEPS - 1, Math.floor(x));
+  return path[i] + (path[i + 1] - path[i]) * (x - i);
+};
+
+/** The shared draft: a print starts up to this far upwind of its spot, world px. */
+const DRAFT_X = -140;
 
 export interface Bench {
   cam(): Cam;
+  seed(): number;
+  dropping(): boolean;
   dispose(): void;
 }
 
-export function initBench(root: HTMLElement, { go = (href: string) => location.assign(href) } = {}): Bench {
+export interface BenchOptions {
+  go?: (href: string) => void;
+  /** The scatter to lay out; a fresh visit picks one at random. */
+  seed?: number;
+}
+
+export function initBench(root: HTMLElement, { go = (href: string) => location.assign(href), seed: given }: BenchOptions = {}): Bench {
   const frame = root.querySelector<HTMLElement>('.bench-frame')!;
   const world = root.querySelector<HTMLElement>('.bench-world')!;
   const prints: Print[] = [...root.querySelectorAll<HTMLAnchorElement>('[data-print]')].map((el) => ({
     el,
     face: el.querySelector<HTMLElement>('.print-face')!,
     img: el.querySelector('img'),
-    spot: JSON.parse(el.dataset.print!),
+    spot: { x: 0, y: 0, w: 0, r: 0, z: 0 },
     id: el.dataset.id!,
+    off: null,
   }));
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -59,6 +117,10 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   let v: { x: number; y: number } | null = null;
   const keys = new Map<string, [number, number]>();
   let fast = false;
+  let seed = 0;
+  let dropping = 0;
+  /** Waiting on the title's font before measuring the room. */
+  let pending = true;
 
   /* ---------- drawing ---------- */
 
@@ -77,7 +139,18 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   function draw() {
     world.style.transform = `translate3d(${cam.px}px,${cam.py}px,${cam.cz}px)`;
     for (const p of prints) {
-      const l = look(p === target ? 0 : p.spot.z + cam.cz);
+      const o = p.off;
+      if (o) {
+        p.el.style.transform = `translate3d(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px,${(p.spot.z + o.z).toFixed(1)}px)`;
+        p.face.style.rotate = `${(p.spot.r + o.r).toFixed(2)}deg`;
+        p.el.style.setProperty('--rx', `${o.rx.toFixed(2)}deg`);
+        p.el.style.setProperty('--ry', `${o.ry.toFixed(2)}deg`);
+      }
+      const d = p.spot.z + (o?.z ?? 0) + cam.cz;
+      // The description is 13px in the print; it opens only where that reads at 11px or more.
+      const readable = (13 * k * P) / (P - d) >= 11;
+      if (readable !== p.el.hasAttribute('data-readable')) p.el.toggleAttribute('data-readable', readable);
+      const l = look(p === target ? 0 : d);
       p.face.style.filter = `blur(${l.blur.toFixed(2)}px) brightness(${l.dim.toFixed(2)})`;
       p.face.style.opacity = l.fade.toFixed(2);
       p.el.style.pointerEvents = l.fade < 0.3 ? 'none' : '';
@@ -134,6 +207,123 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     keys.clear();
   }
 
+  /* ---------- laying out and dropping in ---------- */
+
+  /** The opening view's room, measured: the stage, and the title and hint that lie over it. */
+  function room(): Room {
+    const vw = view(), x0 = (FRAME.w - vw.w) / 2, y0 = (FRAME.h - vw.h) / 2;
+    const clear = [...root.querySelectorAll<HTMLElement>('.bench-hud')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width && r.height)
+      .map((r): Box => {
+        const a = toFrame(r.left, r.top), b = toFrame(r.right, r.bottom);
+        return { x0: a.x - 12, y0: a.y - 12, x1: b.x + 12, y1: b.y + 12 };
+      });
+    return { screen: { x0, y0, x1: x0 + vw.w, y1: y0 + vw.h }, clear };
+  }
+
+  function layOut(s: number) {
+    seed = s;
+    const spots = scatter(prints.length, s, room());
+    prints.forEach((p, i) => {
+      const b = (p.spot = spots[i]);
+      Object.assign(p.el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, transform: `translateZ(${b.z}px)` });
+      p.face.style.rotate = `${b.r}deg`;
+      if (p.img) p.img.sizes = `${b.w}px`;
+    });
+  }
+
+  function landed() {
+    root.removeAttribute('data-arming');
+    root.setAttribute('data-live', '');
+  }
+
+  function drop() {
+    const rand = rng(seed ^ 0x5bd1e995);
+    const top = (FRAME.h - view().h) / 2;
+    const order = [...prints].sort(() => rand() - 0.5);
+    const falls: Fall[] = order.map((p, i) => {
+      // Each print's own weight, 0 light to 1 heavy: a light one drifts and flutters, a heavy one drops.
+      const heavy = rand(), light = 1 - heavy;
+      const dur = 1800 + rand() * 900;
+      // Starts wholly above the top of the screen; k turns screen px into world px at its depth.
+      const k = P / (P - (p.spot.z + cam.cz));
+      const h = (footprint(p.spot, cam).y1 - top + 30 + rand() * 200) / k;
+      const turn = (lo: number, hi: number) => (Math.PI * 2) / (lo + rand() * (hi - lo));
+      return {
+        p,
+        delay: i * 80 + rand() * 160,
+        dur,
+        h,
+        path: fallPath(0.16 + light * 0.14, 0.24 + rand() * 0.12),
+        draft: DRAFT_X * (0.3 + light * 0.9 + rand() * 0.2),
+        sway: 6 + light * light * 46 + rand() * 8,
+        w1: turn(900, 2200),
+        w2: turn(500, 1100),
+        p1: rand() * Math.PI * 2,
+        p2: rand() * Math.PI * 2,
+        spin: (rand() < 0.5 ? -1 : 1) * (4 + rand() * 18),
+        tilt: 3 + light * 18 + rand() * 4,
+      };
+    });
+    root.classList.add('is-dropping');
+    const t0 = performance.now();
+    const step = (now: number) => {
+      let busy = false;
+      for (const f of falls) {
+        const t = Math.max(0, Math.min(f.dur, now - t0 - f.delay));
+        const u = t / f.dur;
+        if (u >= 1) {
+          rest(f.p);
+          continue;
+        }
+        busy = true;
+        const fallen = f.h * along(f.path, u);
+        const calm = (1 - u) ** 0.8;
+        const a = Math.sin(f.w1 * t + f.p1), b = Math.sin(f.w2 * t + f.p2);
+        const swing = a * 0.75 + b * 0.25;
+        f.p.off = {
+          x: f.draft * (1 - u) ** 1.6 + f.sway * calm * swing,
+          y: fallen - f.h,
+          z: 0,
+          r: f.spin * (1 - u) ** 1.4 + (f.sway / 10) * calm * b,
+          // The face rocks with the swing: the leading edge dips into the turn.
+          rx: f.tilt * 0.5 * calm * Math.cos(f.w2 * t + f.p2),
+          ry: -f.tilt * calm * a,
+        };
+      }
+      draw();
+      if (busy) dropping = requestAnimationFrame(step);
+      else {
+        dropping = 0;
+        root.classList.remove('is-dropping');
+        draw();
+      }
+    };
+    for (const f of falls) f.p.off = { x: f.draft, y: -f.h, z: 0, r: f.spin, rx: 0, ry: 0 };
+    draw();
+    landed();
+    dropping = requestAnimationFrame(step);
+  }
+
+  function rest(p: Print) {
+    p.off = null;
+    p.el.style.transform = `translateZ(${p.spot.z}px)`;
+    p.face.style.rotate = `${p.spot.r}deg`;
+    p.el.style.removeProperty('--rx');
+    p.el.style.removeProperty('--ry');
+  }
+
+  /** Lands everything at once, for a click or key that cannot wait. */
+  function finishDrop() {
+    if (!dropping) return;
+    cancelAnimationFrame(dropping);
+    dropping = 0;
+    for (const p of prints) rest(p);
+    root.classList.remove('is-dropping');
+    draw();
+  }
+
   /* ---------- flights ---------- */
 
   function fly(to: Cam, dur: number, done: () => void) {
@@ -166,7 +356,8 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   }
 
   function open(p: Print) {
-    const saved: Saved = { id: p.id, home: cam, at: Date.now() };
+    finishDrop();
+    const saved: Saved = { id: p.id, home: cam, at: Date.now(), seed };
     try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
     // The picture is about to fill the screen; ask for its largest size now.
     if (p.img) p.img.sizes = '100vw';
@@ -313,11 +504,11 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     if (!p || target) return;
     const vw = view(), x0 = (FRAME.w - vw.w) / 2, y0 = (FRAME.h - vw.h) / 2, m = 40;
     const [l, t] = project(p.spot.x, p.spot.y, p.spot.z, cam);
-    const [r, b] = project(p.spot.x + p.spot.w, p.spot.y + p.spot.w * 0.75 + 50, p.spot.z, cam);
+    const [r, b] = project(p.spot.x + p.spot.w, p.spot.y + printH(p.spot.w), p.spot.z, cam);
     if (l >= x0 + m && r <= x0 + vw.w - m && t >= y0 + m && b <= y0 + vw.h - m) return;
     // Centre it at its current depth; the zoom stays where it is.
     const kz = P / (P - (p.spot.z + cam.cz));
-    const cx = p.spot.x + p.spot.w / 2, cy = p.spot.y + (p.spot.w * 0.75 + 50) / 2;
+    const cx = p.spot.x + p.spot.w / 2, cy = p.spot.y + printH(p.spot.w) / 2;
     pan = clamp({ ...cam, px: ORIGIN.x + (FRAME.w / 2 - ORIGIN.x) / kz - cx, py: ORIGIN.y + (FRAME.h / 2 - ORIGIN.y) / kz - cy });
     tick();
   };
@@ -334,7 +525,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   };
 
   const onTilt = (e: PointerEvent) => {
-    if (!fine.matches || drag || target || reduced()) return;
+    if (!fine.matches || drag || target || dropping || reduced()) return;
     const el = (e.target as Element).closest<HTMLElement>('[data-print]');
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -378,14 +569,35 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   const back = saved && prints.find((p) => p.id === saved.id);
   const fromIt = back && (nav?.type === 'back_forward' || (document.referrer && new URL(document.referrer).pathname === new URL(back.el.href).pathname));
-  if (back && fromIt) comeBack(back, saved!.home);
-  else draw();
+  let disposed = false;
+  if (back && fromIt && saved!.seed != null) {
+    pending = false;
+    layOut(saved!.seed);
+    landed();
+    comeBack(back, saved!.home);
+  } else {
+    // The room is measured around the title, so it waits (briefly) for the title's own font.
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    void Promise.race([fonts, new Promise((r) => setTimeout(r, 600))]).then(() => {
+      if (disposed) return;
+      pending = false;
+      layOut(given ?? Math.floor(Math.random() * 2 ** 31));
+      if (reduced()) {
+        draw();
+        landed();
+      } else drop();
+    });
+  }
 
   return {
     cam: () => ({ ...cam }),
+    seed: () => seed,
+    dropping: () => pending || !!dropping,
     dispose() {
+      disposed = true;
       stop();
       cancelAnimationFrame(flight);
+      cancelAnimationFrame(dropping);
       root.removeEventListener('pointerdown', onDown);
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerup', onUp);

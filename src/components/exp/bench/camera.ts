@@ -5,7 +5,7 @@
  * P and ORIGIN must match the CSS: .bench-surf's perspective and its
  * perspective-origin (50% 45% of 800).
  */
-import type { BenchSpot } from '../../../data/explorations';
+import type { BenchSpot } from './layout';
 
 export const FRAME = { w: 1280, h: 800 };
 export const P = 1100;

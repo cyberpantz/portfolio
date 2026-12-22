@@ -1,9 +1,10 @@
 ---
-const NAV = [
+// A `page` entry leaves the homepage, so the section observer must not mark it current.
+const NAV: { id: string; label: string; page?: string }[] = [
   { id: 'about', label: 'About' },
   { id: 'projects', label: 'Projects' },
   { id: 'work', label: 'Experience' },
-  { id: 'explorations', label: 'Explorations' },
+  { id: 'explorations', label: 'Explorations', page: '/explorations' },
   { id: 'contact', label: 'Contact' },
 ];
 
@@ -105,7 +106,7 @@ const LINK =
              lg:order-2 lg:ml-auto"
     >
       {NAV.map((item) => (
-        <a class={LINK} href={`#${item.id}`} data-nav={item.id}>{item.label}</a>
+        <a class={LINK} href={item.page ?? `#${item.id}`} data-nav={item.page ? undefined : item.id}>{item.label}</a>
       ))}
 
       {/* Only ONE accent link in the row, and it is this one: while he is

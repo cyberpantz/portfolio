@@ -29,7 +29,7 @@ try {
   const container = await experimental_AstroContainer.create();
   container.addServerRenderer({ name: react.name, renderer: (await vite.ssrLoadModule(react.serverEntrypoint)).default });
   container.addClientRenderer({ name: react.name, entrypoint: react.clientEntrypoint });
-  for (const name of ['Masthead', 'Opening', 'About', 'Projects', 'Work', 'Explorations', 'Colophon']) {
+  for (const name of ['Masthead', 'Opening', 'About', 'Projects', 'Work', 'Colophon']) {
     body += await container.renderToString((await vite.ssrLoadModule(`/src/components/v2/${name}.astro`)).default);
   }
   css = (await vite.ssrLoadModule('/src/styles/v2.css?inline')).default;
@@ -233,7 +233,7 @@ await test('each section enters in its own way', async (p) => {
     const move = (el) => el?.dataset.enter ?? null;
     const q = (s) => document.querySelector(s);
     return {
-      heads: ['h-about', 'h-proj', 'h-work', 'h-exp'].map((id) => move(document.getElementById(id).closest('[data-enter]'))),
+      heads: ['h-about', 'h-proj', 'h-work'].map((id) => move(document.getElementById(id).closest('[data-enter]'))),
       contactLabel: move(q('#h-con').parentElement.querySelector('p[data-enter]')),
       contactHeading: move(q('#h-con')),
       quote: [move(q('#about aside p')), q('#about aside p')?.style.getPropertyValue('--dur')],
@@ -242,11 +242,9 @@ await test('each section enters in its own way', async (p) => {
       cardsBare: [...document.querySelectorAll('a[data-case]')].every((a) => !a.hasAttribute('data-enter')),
       rows: q('#work [data-stagger]') ? [...document.querySelectorAll('#work [data-stagger] > details')].map(move) : null,
       openBody: move(q('#work details[open] > div')),
-      grid: q('#explorations [data-stagger]')?.dataset.stagger ?? null,
-      cells: q('#explorations [data-stagger]') ? [...q('#explorations [data-stagger]').children].map(move) : null,
     };
   });
-  assert.deepEqual(m.heads, ['wipe', 'wipe', 'wipe', 'wipe'], 'section heads wipe');
+  assert.deepEqual(m.heads, ['wipe', 'wipe', 'wipe'], 'section heads wipe');
   assert.equal(m.contactLabel, 'wipe');
   assert.equal(m.contactHeading, 'unmask');
   assert.deepEqual(m.quote, ['unmask', '1100ms']);
@@ -255,12 +253,10 @@ await test('each section enters in its own way', async (p) => {
   assert.ok(m.cardsBare, 'no entrance on a card itself: it owns the recede transition');
   assert.ok(m.rows?.length >= 3 && m.rows.every((x) => x === 'wipe'), `rows ${m.rows}`);
   assert.equal(m.openBody, 'rise');
-  assert.equal(m.grid, 'diagonal');
-  assert.ok(m.cells?.length >= 4 && m.cells.every((x) => x === 'rise'), `cells ${m.cells}`);
 });
 
 await test('a jump from the nav leaves nothing hidden', async (p) => {
-  await p.click('a[href="#explorations"]');
+  await p.click('a[href="#contact"]');
   await p.waitForTimeout(1800);
   const above = (await states(p)).filter((s) => s.top + 40 < (s.scrollY ?? 0));
   const passed = await p.evaluate(() => [...document.querySelectorAll('[data-enter]')]
@@ -296,7 +292,7 @@ await test('every entrance still in flight transitions its own properties', asyn
 await test('reloading a #fragment URL after scrolling elsewhere plays nothing already on screen', async (p) => {
   await p.goto(base + '/#about');
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('explorations').scrollIntoView({ behavior: 'instant' }));
+  await p.evaluate(() => document.getElementById('work').scrollIntoView({ behavior: 'instant' }));
   await p.waitForTimeout(1800);
   await p.reload();
   await p.waitForTimeout(150);
@@ -304,7 +300,7 @@ await test('reloading a #fragment URL after scrolling elsewhere plays nothing al
     .filter((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight * 0.92 && r.bottom > 0; })
     .map((el) => [el.hasAttribute('data-still'), getComputedStyle(el).opacity, el.textContent.trim().slice(0, 30)]));
   assert.ok(onScreen.length > 0);
-  assert.ok(await p.evaluate(() => document.getElementById('explorations').getBoundingClientRect().top < innerHeight), 'the reload stayed on Explorations');
+  assert.ok(await p.evaluate(() => document.getElementById('work').getBoundingClientRect().top < innerHeight), 'the reload stayed on Experience');
   assert.deepEqual(onScreen.filter(([still, o]) => !still || o !== '1'), []);
 });
 

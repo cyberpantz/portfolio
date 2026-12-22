@@ -108,6 +108,52 @@
   pointer-events: none;
 }
 
+/* The paper grows down from under the caption on hover or focus, and the
+   words rise into it. Only once bench.ts marks the print [data-readable]:
+   near enough that these 13px read at 11px or more.
+   It hangs outside the print's box and takes no pointer: open over a
+   neighbour, it must not hold the hover the neighbour should get. */
+.print-more {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0 8px;
+  margin-top: -1px;
+  background: #f4f2ec;
+  box-shadow: 0 30px 50px -24px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.print-desc {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.print-desc > span {
+  display: block;
+  padding: 0 4px 14px;
+  font: 400 13px/1.45 var(--font-sans, system-ui, sans-serif);
+  text-wrap: pretty;
+  color: #3a3631;
+  translate: 0 10px;
+  opacity: 0;
+  transition:
+    translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s;
+}
+
+.bench:not(.is-dropping, .is-flying) .print[data-readable]:focus-visible .print-more {
+  grid-template-rows: 1fr;
+}
+.bench:not(.is-dropping, .is-flying) .print[data-readable]:focus-visible .print-desc > span {
+  translate: 0 0;
+  opacity: 1;
+}
+
 .print-caption {
   display: flex;
   align-items: baseline;
@@ -145,21 +191,28 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .print:hover .print-face {
+  .bench:not(.is-dropping) .print:hover .print-face {
     transition:
       rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
       scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 0.5s,
       transform 0.12s linear;
   }
-  .print:hover .print-face,
-  .print:focus-visible .print-face {
+  .bench:not(.is-dropping) .print:hover .print-face,
+  .bench:not(.is-dropping) .print:focus-visible .print-face {
     rotate: 0deg !important;
     scale: 1.05;
     --tz: 30px;
     box-shadow: 0 34px 60px -18px rgba(0, 0, 0, 0.75);
   }
   .print:hover .print-glare {
+    opacity: 1;
+  }
+  .bench:not(.is-dropping, .is-flying) .print[data-readable]:hover .print-more {
+    grid-template-rows: 1fr;
+  }
+  .bench:not(.is-dropping, .is-flying) .print[data-readable]:hover .print-desc > span {
+    translate: 0 0;
     opacity: 1;
   }
 }
@@ -173,6 +226,18 @@
   box-shadow:
     0 0 0 3px #6fd0c2,
     0 34px 60px -18px rgba(0, 0, 0, 0.75);
+}
+
+/* The script re-lays the prints out before they drop in; until then the
+   page's own layout must not show. The inline script in Bench.astro lifts
+   this if the module never runs. */
+.bench[data-arming] .print {
+  visibility: hidden;
+}
+
+/* bench.ts moves every frame of the fall; a transition would drag behind it. */
+.bench.is-dropping .print-face {
+  transition: none;
 }
 
 /* In flight: the target straightens, nothing else takes the pointer. */
@@ -276,6 +341,13 @@
   .print-face,
   .bench-hud {
     transition: none;
+  }
+  .print-more {
+    transition: none;
+  }
+  .print-desc > span {
+    translate: 0 0;
+    transition: opacity 0.2s;
   }
   .print-face {
     transform: none !important;

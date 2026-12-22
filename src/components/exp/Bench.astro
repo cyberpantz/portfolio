@@ -7,10 +7,12 @@
 import { Image } from 'astro:assets';
 import { VISIBLE_EXPLORATIONS } from '../../data/explorations';
 import { HOME } from './bench/camera';
+import { STILL_ROOM, STILL_SEED, scatter } from './bench/layout';
 import '../../styles/bench.css';
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
-const prints = VISIBLE_EXPLORATIONS.filter((e) => e.bench && e.cover && e.url);
+const prints = VISIBLE_EXPLORATIONS.filter((e) => e.cover && e.url);
+const spots = scatter(prints.length, STILL_SEED, STILL_ROOM);
 ---
 
 <section class="bench" data-bench tabindex="-1" aria-labelledby="bench-title">
@@ -20,13 +22,13 @@ const prints = VISIBLE_EXPLORATIONS.filter((e) => e.bench && e.cover && e.url);
         <div class="bench-floor" aria-hidden="true"></div>
         <ul class="bench-prints" role="list">
           {prints.map((e, i) => {
-            const b = e.bench!;
+            const b = spots[i];
             return (
               <li>
                 <a
                   class="print"
                   href={e.url}
-                  data-print={JSON.stringify(b)}
+                  data-print
                   data-id={e.id}
                   draggable="false"
                   style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:translateZ(${b.z}px)`}
@@ -45,6 +47,9 @@ const prints = VISIBLE_EXPLORATIONS.filter((e) => e.bench && e.cover && e.url);
                       <span class="print-n" aria-hidden="true">{pad(i)}</span>
                       <span class="print-name">{e.name}</span>
                       <span class="print-type">{e.type}</span>
+                    </span>
+                    <span class="print-more">
+                      <span class="print-desc"><span>{e.desc}</span></span>
                     </span>
                     <span class="print-glare" aria-hidden="true"></span>
                   </span>
@@ -69,6 +74,18 @@ const prints = VISIBLE_EXPLORATIONS.filter((e) => e.bench && e.cover && e.url);
     <a href="#list">As a list</a>
   </div>
 </section>
+
+{/* Inline, so it runs before first paint: the prints wait hidden for the
+    script's own layout, and show as they are if it has not started in time. */}
+<script is:inline>
+  (function (b) {
+    if (!b) return;
+    b.setAttribute('data-arming', '');
+    setTimeout(function () {
+      if (!b.hasAttribute('data-live')) b.removeAttribute('data-arming');
+    }, 2500);
+  })(document.querySelector('[data-bench]'));
+</script>
 
 <script>
   import { initBench } from './bench/bench';

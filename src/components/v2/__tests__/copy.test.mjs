@@ -19,18 +19,17 @@ const config = await getViteConfig({ server: { middlewareMode: true, hmr: false 
 });
 const vite = await createServer(config);
 const pages = {};
-let experience, explorations;
+let experience;
 try {
   const { experimental_AstroContainer } = await vite.ssrLoadModule('astro/container');
   const react = getContainerRenderer();
   const container = await experimental_AstroContainer.create();
   container.addServerRenderer({ name: react.name, renderer: (await vite.ssrLoadModule(react.serverEntrypoint)).default });
   container.addClientRenderer({ name: react.name, entrypoint: react.clientEntrypoint });
-  for (const name of ['Masthead', 'Opening', 'About', 'Projects', 'Work', 'Explorations', 'Colophon']) {
+  for (const name of ['Masthead', 'Opening', 'About', 'Projects', 'Work', 'Colophon']) {
     pages[name] = await container.renderToString((await vite.ssrLoadModule(`/src/components/v2/${name}.astro`)).default);
   }
   experience = await vite.ssrLoadModule('/src/data/experience.ts');
-  explorations = await vite.ssrLoadModule('/src/data/explorations.ts');
 } finally {
   await vite.close();
 }
@@ -67,11 +66,13 @@ assert.deepEqual(found, [], `copy slips:\n${found.join('\n')}`);
 // Projects come before the work history, and the nav and section numbers follow.
 const index = readFileSync(join(root, 'src/pages/index.astro'), 'utf8');
 const order = [...index.matchAll(/<(Opening|About|Projects|Work|Explorations|Colophon) \/>/g)].map((m) => m[1]);
-assert.deepEqual(order, ['Opening', 'About', 'Projects', 'Work', 'Explorations', 'Colophon']);
+assert.deepEqual(order, ['Opening', 'About', 'Projects', 'Work', 'Colophon'], 'the explorations live on their own page, not the homepage');
 const nav = [...pages.Masthead.matchAll(/href="#(about|projects|work|explorations|contact)"/g)].map((m) => m[1]);
-assert.deepEqual([...new Set(nav)], ['about', 'projects', 'work', 'explorations', 'contact'], 'nav follows the page');
+assert.deepEqual([...new Set(nav)], ['about', 'projects', 'work', 'contact'], 'nav follows the page');
+assert.match(pages.Masthead, /href="\/explorations"[^>]*>\s*Explorations\s*</, 'the nav still reaches the explorations');
+assert.doesNotMatch(pages.Masthead, /data-nav="explorations"/, 'a page link is never marked as the current section');
 const num = (html) => html.match(/text-accent[^>]*aria-hidden="true"[^>]*>\s*(0\d)\s*</)?.[1];
-assert.deepEqual(['About', 'Projects', 'Work', 'Explorations', 'Colophon'].map((n) => num(pages[n])), ['01', '02', '03', '04', '05']);
+assert.deepEqual(['About', 'Projects', 'Work', 'Colophon'].map((n) => num(pages[n])), ['01', '02', '03', '04']);
 
 // Selected experience: the chosen roles in full, every other one named in one line.
 const work = pages.Work;
@@ -84,16 +85,6 @@ for (const co of experience.EARLIER_EMPLOYERS) assert.ok(others.includes(co), `$
 assert.match(others, new RegExp(`since ${experience.CAREER_START}:`));
 assert.match(work, /href="\/Frank_Young_Resume\.pdf"/);
 
-// Explorations: the featured ones on the homepage, a link to all of them, all of them on the index.
-const cards = (html) => [...html.matchAll(/<h3[^>]*>\s*([^<]+?)\s*<\/h3>/g)].map((m) => m[1]);
-const featured = explorations.FEATURED_EXPLORATIONS.map((e) => e.name);
-assert.ok(featured.length >= 3 && featured.length < explorations.VISIBLE_EXPLORATIONS.length);
-assert.deepEqual(cards(pages.Explorations).slice(0, featured.length), featured);
-assert.equal(cards(pages.Explorations).length, featured.length + 1, 'one card after the featured ones');
-assert.match(pages.Explorations, /href="\/explorations"[^>]*data-all/);
-for (const e of explorations.VISIBLE_EXPLORATIONS.filter((x) => !x.featured)) {
-  assert.ok(text(pages.Explorations).some((l) => l.includes(e.name)), `${e.name} is named on the homepage`);
-}
 // The index page needs Astro.site, which the container lacks; its source must list every visible one.
 assert.match(readFileSync(join(root, 'src/pages/explorations/index.astro'), 'utf8'), /\{VISIBLE_EXPLORATIONS\.map\(/);
 
