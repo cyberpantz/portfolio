@@ -70,5 +70,18 @@ test('a wider, shorter stage with a bigger title and a hint: the scatter keeps t
   }
 });
 
+test('prominent prints lie nearest, widest and wholly on the opening screen', () => {
+  const pick = [3, 7];
+  for (const seed of SEEDS) {
+    const s = L.scatter(N, seed, undefined, pick);
+    const others = s.filter((_, i) => !pick.includes(i));
+    for (const i of pick) {
+      assert.ok(others.every((o) => o.z < s[i].z && o.w < s[i].w), `seed ${seed}: print ${i} is not nearest and widest`);
+      const f = L.footprint(s[i]);
+      assert.ok(f.x1 <= L.STILL_ROOM.screen.x1 && f.y1 <= L.STILL_ROOM.screen.y1, `seed ${seed}: print ${i} hangs off screen`);
+    }
+  }
+});
+
 if (failures.length) process.exit(1);
 console.log('bench layout ok');

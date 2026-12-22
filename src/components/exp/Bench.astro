@@ -12,7 +12,8 @@ import '../../styles/bench.css';
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 const prints = VISIBLE_EXPLORATIONS.filter((e) => e.cover && e.url);
-const spots = scatter(prints.length, STILL_SEED, STILL_ROOM);
+const prominent = prints.flatMap((e, i) => (e.prominent ? [i] : []));
+const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
 ---
 
 <section class="bench" data-bench tabindex="-1" aria-labelledby="bench-title">
@@ -30,6 +31,7 @@ const spots = scatter(prints.length, STILL_SEED, STILL_ROOM);
                   href={e.url}
                   data-print
                   data-id={e.id}
+                  data-prominent={e.prominent ? '' : undefined}
                   draggable="false"
                   style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:translateZ(${b.z}px)`}
                 >

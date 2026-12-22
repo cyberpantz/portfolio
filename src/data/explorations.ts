@@ -27,6 +27,8 @@ export interface Exploration {
    * block and hoping it still compiles.
    */
   hidden?: boolean;
+  /** Lies nearest and largest on the bench, and always on the opening screen. */
+  prominent?: boolean;
   /** Warn on small screens where the experiment needs room. */
   needsRoom?: boolean;
   /**
@@ -66,6 +68,7 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'luna',
+    prominent: true,
     name: 'La luna no se vende',
     type: 'Game',
     tags: ['WebGL2', 'Shaders', 'Web Audio', 'TypeScript'],
@@ -77,14 +80,15 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'ondral',
+    prominent: true,
     name: 'Ondral',
     type: 'Game',
     tags: ['Three.js', 'Shaders', 'Web Audio', 'JavaScript'],
     url: '/explorations/ondral',
     cover: ondralCover,
     coverAlt:
-      'The title screen: ONDRAL in glowing white neon over a half-set yellow sun, between two arches holding neon figures, with laser beams crossing a purple sky.',
-    desc: 'The signal broke apart and the world went quiet. Walk its neon rooms in first person, open doors, solve light puzzles and find five tones, each one bringing a part of the song back. There is a herd of neon farm animals, two songs to switch between, and a mode that just plays the show.',
+      'ONDRAL in glowing white neon over a striped setting sun, a pink-leaved tree and neon palms, with a yellow outlined goat and a black-and-pink cow on a ring of light',
+    desc: 'Wander the neon dark, find the pieces, and bring back the bass. Tacos may be required.',
   },
   {
     id: 'half',
@@ -208,6 +212,7 @@ export const EXPLORATIONS: Exploration[] = [
     // Route stays /kitchen-dodgeball so existing links keep working;
     // the game has always called itself Fowl Play.
     id: 'kitchen-dodgeball',
+    hidden: true,
     name: 'Fowl Play',
     type: 'Game',
     tags: ['Game', 'Canvas', 'React'],

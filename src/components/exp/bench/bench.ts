@@ -103,6 +103,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     id: el.dataset.id!,
     off: null,
   }));
+  const prominent = prints.flatMap((p, i) => ('prominent' in p.el.dataset ? [i] : []));
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
 
@@ -224,7 +225,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
 
   function layOut(s: number) {
     seed = s;
-    const spots = scatter(prints.length, s, room());
+    const spots = scatter(prints.length, s, room(), prominent);
     prints.forEach((p, i) => {
       const b = (p.spot = spots[i]);
       Object.assign(p.el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, transform: `translateZ(${b.z}px)` });

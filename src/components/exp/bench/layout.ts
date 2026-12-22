@@ -76,20 +76,21 @@ const overlap = (a: Box, b: Box, m = 0) =>
  * `n` spots that do not overlap one another or the title when seen from
  * HOME. Depths and widths are shuffled ladders, so every scatter spans the
  * whole range; positions are drawn until one fits, and a scatter that
- * jams, or leaves too few on the opening screen, is drawn again.
+ * jams, or leaves too few on the opening screen, is drawn again. The
+ * `prominent` indices take the nearest depths and widest widths.
  */
-export function scatter(n: number, seed: number, room: Room = STILL_ROOM): BenchSpot[] {
+export function scatter(n: number, seed: number, room: Room = STILL_ROOM, prominent: readonly number[] = []): BenchSpot[] {
   const rand = rng(seed);
   let best: { spots: BenchSpot[]; cost: number } | null = null;
   for (let attempt = 0; attempt < 40; attempt++) {
-    const next = attemptScatter(n, rand, room);
+    const next = attemptScatter(n, rand, room, prominent);
     if (!best || next.cost < best.cost) best = next;
     if (next.cost === 0) break;
   }
   return best!.spots;
 }
 
-function attemptScatter(n: number, rand: () => number, { screen, clear }: Room): { spots: BenchSpot[]; cost: number } {
+function attemptScatter(n: number, rand: () => number, { screen, clear }: Room, prominent: readonly number[]): { spots: BenchSpot[]; cost: number } {
   // The screen and a little past its right and bottom edges.
   const area = { x0: screen.x0 + 20, y0: screen.y0 + 40, x1: screen.x1 + 160, y1: screen.y1 + 150 };
   const ladder = ([lo, hi]: readonly [number, number]) => {
@@ -100,7 +101,13 @@ function attemptScatter(n: number, rand: () => number, { screen, clear }: Room):
     }
     return v;
   };
-  const zs = ladder(DEPTH), ws = ladder(WIDTH);
+  // The top rungs go to the prominent prints; the rest keep their shuffled order.
+  const promote = (v: number[]) => {
+    const top = [...v].sort((x, y) => y - x).slice(0, prominent.length);
+    const rest = v.filter((x) => !top.includes(x));
+    return v.map((_, i) => (prominent.includes(i) ? top[prominent.indexOf(i)] : rest.shift()!));
+  };
+  const zs = promote(ladder(DEPTH)), ws = promote(ladder(WIDTH));
   // Place the nearest (largest on screen) first: they are the hardest to fit.
   const order = [...zs.keys()].sort((a, b) => zs[b] - zs[a]);
   const placed: Box[] = [];
