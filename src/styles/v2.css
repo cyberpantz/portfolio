@@ -637,22 +637,38 @@
   }
 
   /* ------------------------------------------------------------
-     Theme disc.
+     Theme and sky buttons.
 
-     The toggle gets its own gesture rather than the roll, because
-     it is a state control, not an action: nothing departs, so a
-     drifting arrow would be the wrong verb. The half-filled disc
-     rotates instead, sweeping its terminator across like a moon
-     phase — which is what the control actually does.
-
-     Half a turn, so hovering twice returns it to where it began.
+     State controls, not actions, so they turn in place rather than
+     take the roll: nothing departs.
      ------------------------------------------------------------ */
-  .theme-disc {
+  .theme-icon {
     transition: transform 0.7s var(--ease-editorial);
   }
-  .theme-btn:hover .theme-disc,
-  .theme-btn:focus-visible .theme-disc {
-    transform: rotate(180deg);
+  :root[data-theme='dark'] .theme-moon,
+  :root:not([data-theme='dark']) .theme-sun {
+    display: none;
+  }
+  .theme-btn:hover .theme-sun,
+  .theme-btn:focus-visible .theme-sun {
+    transform: rotate(90deg);
+  }
+  .theme-btn:hover .theme-moon,
+  .theme-btn:focus-visible .theme-moon {
+    transform: rotate(-20deg);
+  }
+
+  /* Filled while the sky is showing, an outline once it is off. */
+  .sky-icon {
+    fill: none;
+    transition: transform 0.7s var(--ease-editorial), fill 0.3s;
+  }
+  .sky-btn[aria-pressed='true'] .sky-icon path {
+    fill: currentColor;
+  }
+  .sky-btn:hover .sky-icon,
+  .sky-btn:focus-visible .sky-icon {
+    transform: rotate(45deg) scale(0.9);
   }
 
   /* The global reduced-motion rule only shortens durations, which would
@@ -662,8 +678,10 @@
     .btn-roll:hover .btn-roll-deck,
     .btn-roll:focus-visible .btn-roll-deck,
     .btn-roll:hover .btn-roll-glyph,
-    .theme-btn:hover .theme-disc,
-    .theme-btn:focus-visible .theme-disc {
+    .theme-btn:hover .theme-icon,
+    .theme-btn:focus-visible .theme-icon,
+    .sky-btn:hover .sky-icon,
+    .sky-btn:focus-visible .sky-icon {
       transform: none;
     }
   }
