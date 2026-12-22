@@ -179,6 +179,21 @@ const RECIPES = {
     },
   },
 
+  luna: {
+    note: 'The title screen. Its colours are shuffled each visit, so retake until one suits.',
+    // The game draws itself inside a frame; the frame is what gets cropped.
+    frame: 'iframe[data-luna]',
+    // The game lays itself out to its window, so the frame is made 4:3
+    // (1000x750 under the 56px bar and its border) rather than cropped.
+    viewport: { width: 1000, height: 807 },
+    scale: 1.6,
+    async drive(page) {
+      await page.waitForTimeout(3000);                   // fonts and the first frames
+      // The dev server's toolbar floats over the frame; the built site has none.
+      await page.evaluate(() => document.querySelector('astro-dev-toolbar')?.remove());
+    },
+  },
+
   'weather-vibe': {
     note: 'The street canyon and the vanishing point.',
     frame: 'canvas',

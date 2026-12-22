@@ -10,6 +10,7 @@ import wageGapCover from '../assets/explorations/wage-gap.png';
 import quizzolatorCover from '../assets/explorations/quizzolator.png';
 import patternMatchCover from '../assets/explorations/pattern-match.png';
 import levCover from '../assets/explorations/lev.png';
+import lunaCover from '../assets/explorations/luna.png';
 
 export interface Exploration {
   id: string;
@@ -25,8 +26,6 @@ export interface Exploration {
    * block and hoping it still compiles.
    */
   hidden?: boolean;
-  /** On the homepage. Everything visible is on the explorations index. */
-  featured?: boolean;
   /** Warn on small screens where the experiment needs room. */
   needsRoom?: boolean;
   /**
@@ -39,27 +38,11 @@ export interface Exploration {
    */
   cover?: ImageMetadata;
   coverAlt?: string;
-  /**
-   * Where its print lies on the bench at /explorations, in the bench's
-   * 1280x800 frame: left and top in px, width, tilt in degrees, and depth
-   * (positive is nearer). Every visible exploration needs one.
-   */
-  bench?: BenchSpot;
-}
-
-export interface BenchSpot {
-  x: number;
-  y: number;
-  w: number;
-  r: number;
-  z: number;
 }
 
 export const EXPLORATIONS: Exploration[] = [
   {
     id: 'lazers',
-    bench: { x: 560, y: 360, w: 380, r: -2.5, z: 0 },
-    featured: true,
     name: 'Lazers',
     type: 'Toy',
     tags: ['WebGL', 'Shaders', 'GPU skinning', 'Rigging'],
@@ -71,7 +54,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'lev',
-    bench: { x: 900, y: 1160, w: 300, r: -2, z: 80 },
     name: 'Lev',
     type: 'Toy',
     tags: ['WebGL', 'three.js', 'Character animation'],
@@ -80,6 +62,17 @@ export const EXPLORATIONS: Exploration[] = [
     coverAlt:
       'Lev, a round cartoon loaf of dough with a surprised face, caught in mid-air above a cream-coloured floor on near-black, his shadow on the floor below him.',
     desc: 'Lev, the ball of dough from The Crumb, on a floor of his own. Hop him around with the arrow keys, hold Space to jump, and leave him alone long enough to see where he goes.',
+  },
+  {
+    id: 'luna',
+    name: 'La luna no se vende',
+    type: 'Game',
+    tags: ['WebGL2', 'Shaders', 'Web Audio', 'TypeScript'],
+    url: '/explorations/luna',
+    cover: lunaCover,
+    coverAlt:
+      'The title screen: LA LUNA NO SE VENDE in striped retro letters, a moon with a price tag hanging from it, a firefly ship crossing it, and four little logo characters standing in a row.',
+    desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down, with a band of cats playing live in the browser. Every shape comes from one shader, and there are no image files.',
   },
   {
     id: 'half',
@@ -120,8 +113,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'chatbots',
-    bench: { x: 1010, y: 250, w: 300, r: 3, z: -380 },
-    featured: true,
     name: 'Chatbots',
     type: 'Interface',
     tags: ['React', 'Conversational UI', 'A11y', 'Motion'],
@@ -139,8 +130,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'clickwheel',
-    bench: { x: 1380, y: 400, w: 250, r: -4, z: -160 },
-    featured: true,
     name: 'Click Wheel',
     type: 'Object',
     tags: ['CSS', 'Canvas', 'Interaction', 'Audio'],
@@ -152,7 +141,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'quizzolator',
-    bench: { x: 1640, y: 760, w: 300, r: 4, z: -260 },
     name: 'The Quizzolator',
     type: 'Game',
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
@@ -164,7 +152,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'pattern-match',
-    bench: { x: 320, y: 760, w: 270, r: -3, z: 220 },
     name: 'Pattern Match',
     type: 'Game',
     tags: ['Game', 'AudioContext', 'React'],
@@ -176,8 +163,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'wage-gap',
-    bench: { x: 720, y: 780, w: 330, r: 1.5, z: 140 },
-    featured: true,
     name: 'Wage Gap',
     type: 'Interactive',
     tags: ['Audio', 'React', 'Data'],
@@ -189,8 +174,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'weather-vibe',
-    bench: { x: 1130, y: 690, w: 420, r: -1, z: -560 },
-    featured: true,
     name: 'Weather Vibe',
     type: 'Experience',
     tags: ['WebGL', 'Three.js', 'Shaders', 'Web Audio'],
@@ -213,7 +196,6 @@ export const EXPLORATIONS: Exploration[] = [
     // Route stays /kitchen-dodgeball so existing links keep working;
     // the game has always called itself Fowl Play.
     id: 'kitchen-dodgeball',
-    bench: { x: 1560, y: 1120, w: 320, r: 2, z: -440 },
     name: 'Fowl Play',
     type: 'Game',
     tags: ['Game', 'Canvas', 'React'],
@@ -228,7 +210,6 @@ export const EXPLORATIONS: Exploration[] = [
 
 /** What the homepage and the index actually render. */
 export const VISIBLE_EXPLORATIONS = EXPLORATIONS.filter((e) => !e.hidden);
-export const FEATURED_EXPLORATIONS = VISIBLE_EXPLORATIONS.filter((e) => e.featured);
 
 /**
  * Ken Burns drift vectors, one per card position.

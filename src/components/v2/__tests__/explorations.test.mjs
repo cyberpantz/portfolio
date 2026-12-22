@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,19 +27,16 @@ test('every visible exploration has a page, a cover and alt text for it', () => 
   }
 });
 
-test('every visible exploration has a spot on the bench, and no two prints sit on top of each other', () => {
-  const spots = X.VISIBLE_EXPLORATIONS.map((e) => {
-    assert.ok(e.bench, `${e.id} has no bench spot`);
-    return { id: e.id, ...e.bench };
-  });
-  for (const a of spots) for (const b of spots) {
-    if (a.id >= b.id) continue;
-    const ah = a.w * 0.75 + 50, bh = b.w * 0.75 + 50;
-    const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-    const oy = Math.min(a.y + ah, b.y + bh) - Math.max(a.y, b.y);
-    const overlap = Math.max(0, ox) * Math.max(0, oy);
-    assert.ok(overlap < 0.25 * Math.min(a.w * ah, b.w * bh), `${a.id} and ${b.id} overlap`);
-  }
+test('La luna no se vende is listed, and its page frames the game file that ships with the site', () => {
+  const luna = X.VISIBLE_EXPLORATIONS.find((e) => e.id === 'luna');
+  assert.ok(luna, 'luna is not a visible exploration');
+  assert.equal(luna.url, '/explorations/luna');
+  const root = join(here, '../../../..');
+  const page = readFileSync(join(root, 'src/pages/explorations/luna.astro'), 'utf8');
+  const src = page.match(/<iframe[^>]*\ssrc="([^"]+)"/)?.[1];
+  assert.ok(src, 'the page has no iframe');
+  assert.ok(existsSync(join(root, 'public', src.replace(/\/$/, '/index.html'))), `${src} is not in public/`);
+  assert.match(page, /allow="[^"]*autoplay[^"]*fullscreen/, 'the frame must allow autoplay and fullscreen for the band and the F key');
 });
 
 if (failures.length) process.exit(1);
