@@ -51,7 +51,16 @@ const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
                       <span class="print-type">{e.type}</span>
                     </span>
                     <span class="print-more">
-                      <span class="print-desc"><span>{e.desc}</span></span>
+                      <span class="print-desc">
+                        <span>
+                          {e.tech && (
+                            <span class="print-tech">
+                              {e.tech.map((t) => <span>{t}</span>)}
+                            </span>
+                          )}
+                          {e.desc}
+                        </span>
+                      </span>
                     </span>
                     <span class="print-glare" aria-hidden="true"></span>
                   </span>

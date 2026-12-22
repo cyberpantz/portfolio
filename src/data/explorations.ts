@@ -19,6 +19,8 @@ export interface Exploration {
   type: string;
   desc: string;
   tags: string[];
+  /** One or two primary technologies, shown as badges with the description. */
+  tech?: string[];
   url?: string;
   /**
    * Hide from the homepage and the index without deleting anything.
@@ -49,6 +51,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Lazers',
     type: 'Toy',
     tags: ['WebGL', 'Shaders', 'GPU skinning', 'Rigging'],
+    tech: ['Three.js', 'GLSL'],
     url: '/explorations/lazers',
     cover: lazersCover,
     coverAlt:
@@ -60,6 +63,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Lev',
     type: 'Toy',
     tags: ['WebGL', 'three.js', 'Character animation'],
+    tech: ['Three.js'],
     url: '/explorations/lev',
     cover: levCover,
     coverAlt:
@@ -72,11 +76,12 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'La luna no se vende',
     type: 'Game',
     tags: ['WebGL2', 'Shaders', 'Web Audio', 'TypeScript'],
+    tech: ['WebGL2', 'GLSL'],
     url: '/explorations/luna',
     cover: lunaCover,
     coverAlt:
       'The title screen: LA LUNA NO SE VENDE in striped retro letters, a moon with a price tag hanging from it, a firefly ship crossing it, and one little round logo character dancing in the corner.',
-    desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down. Every shape comes from one shader, and there are no image files.',
+    desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down.',
   },
   {
     id: 'ondral',
@@ -84,6 +89,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Ondral',
     type: 'Game',
     tags: ['Three.js', 'Shaders', 'Web Audio', 'JavaScript'],
+    tech: ['Three.js', 'Web Audio'],
     url: '/explorations/ondral',
     cover: ondralCover,
     coverAlt:
@@ -132,6 +138,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Chatbots',
     type: 'Interface',
     tags: ['React', 'Conversational UI', 'A11y', 'Motion'],
+    tech: ['React', 'Framer Motion'],
     url: '/explorations/chatbots',
     desc: 'Always awake, endlessly patient, often useful, often frustrating. This shareholder-friendly design can also become absolutely infuriating. Helpfulness turns out to be a setting, and not always the one shareholders prefer. Enjoy the future.',
     cover: chatbotsCover,
@@ -149,6 +156,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Click Wheel',
     type: 'Object',
     tags: ['CSS', 'Canvas', 'Interaction', 'Audio'],
+    tech: ['Canvas', 'Web Audio'],
     url: '/explorations/clickwheel',
     desc: 'A recreation of the retro click-wheel iPod, drawn entirely in CSS and canvas — superellipse body, layered glass, a 176×132 one-bit screen. No images.',
     cover: clickwheelCover,
@@ -160,6 +168,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'The Quizzolator',
     type: 'Game',
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
+    tech: ['React', 'Framer Motion'],
     url: '/explorations/quizzolator',
     desc: 'A quiz engine built around its transitions — staggered springs, one question at a time.',
     cover: quizzolatorCover,
@@ -171,6 +180,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Pattern Match',
     type: 'Game',
     tags: ['Game', 'AudioContext', 'React'],
+    tech: ['React', 'Web Audio'],
     url: '/explorations/pattern-match',
     desc: 'Colour and sound sequence memory, after the 1980s Simon. Each colour generates its tone through the AudioContext API rather than playing a file.',
     cover: patternMatchCover,
@@ -182,6 +192,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Wage Gap',
     type: 'Interactive',
     tags: ['Audio', 'React', 'Data'],
+    tech: ['React', 'Web Audio'],
     url: '/explorations/wage-gap',
     desc: 'Enter your hourly rate and watch the money stack up in real time, against the national average and against Elon Musk.',
     cover: wageGapCover,
@@ -193,6 +204,7 @@ export const EXPLORATIONS: Exploration[] = [
     name: 'Weather Vibe',
     type: 'Experience',
     tags: ['WebGL', 'Three.js', 'Shaders', 'Web Audio'],
+    tech: ['React Three Fiber', 'Web Audio'],
     url: '/explorations/weather-vibe',
     desc: 'A vibe-coded meditative 3D scene that changes with the weather for the current location. Open-source ambient soundscapes and shaders for rain, fog and golden hour.',
     cover: weatherVibeCover,

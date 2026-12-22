@@ -27,6 +27,14 @@ test('every visible exploration has a page, a cover and alt text for it', () => 
   }
 });
 
+test('every visible exploration names one or two primary technologies for its badges', () => {
+  for (const e of X.VISIBLE_EXPLORATIONS) {
+    assert.ok(Array.isArray(e.tech), `${e.id} has no tech`);
+    assert.ok(e.tech.length >= 1 && e.tech.length <= 2, `${e.id} has ${e.tech.length} tech badges`);
+    for (const t of e.tech) assert.ok(typeof t === 'string' && t.trim() === t && t.length > 0, `${e.id}: bad badge "${t}"`);
+  }
+});
+
 test('La luna no se vende is listed, and its page frames the game file that ships with the site', () => {
   const luna = X.VISIBLE_EXPLORATIONS.find((e) => e.id === 'luna');
   assert.ok(luna, 'luna is not a visible exploration');

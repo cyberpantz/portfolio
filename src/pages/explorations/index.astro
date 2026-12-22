@@ -64,8 +64,15 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
                 <span class="font-serif text-sm italic text-accent" aria-hidden="true">{pad(i)}</span>
                 <ExplorationIcon id={exp.id} size={18} />
               </span>
-              <span class="text-exp-micro font-medium tracking-[0.16em] uppercase text-fg-muted">
-                {exp.type}
+              <span class="flex flex-wrap items-center justify-end gap-1.5">
+                {exp.tech?.map((t) => (
+                  <span class="border border-rule-strong px-1.5 py-px font-mono text-exp-micro tracking-[0.06em] uppercase text-fg-sub">
+                    {t}
+                  </span>
+                ))}
+                <span class="ml-1.5 text-exp-micro font-medium tracking-[0.16em] uppercase text-fg-muted">
+                  {exp.type}
+                </span>
               </span>
             </span>
 
@@ -91,14 +98,8 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
 
             <p class="text-exp-body text-exp-muted [text-wrap:pretty]">{exp.desc}</p>
 
-            <span class="mt-auto flex flex-wrap gap-x-3 gap-y-1.5 pt-4">
-              {exp.tags.map((t) => (
-                <span class="text-exp-micro tracking-[0.12em] uppercase text-exp-dim">{t}</span>
-              ))}
-            </span>
-
             <span
-              class="inline-flex min-h-11 items-center gap-2.5 text-exp-micro font-medium
+              class="mt-auto inline-flex min-h-11 items-center gap-2.5 pt-2 text-exp-micro font-medium
                      tracking-[0.16em] uppercase text-accent"
             >
               Open
