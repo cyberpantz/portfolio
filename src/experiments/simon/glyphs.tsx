@@ -138,3 +138,17 @@ export function GlyphRow({ size = 26 }: { size?: number }) {
     </div>
   );
 }
+
+/**
+ * The same silhouettes as single path strings on the 32-unit grid, for
+ * canvas-confetti's shapeFromPath. The ring's inner circle runs the other
+ * way so the nonzero fill leaves the hole.
+ */
+export const PAD_PATHS: Record<PadShape, string> = {
+  circle: 'M6 16a10 10 0 1 0 20 0a10 10 0 1 0-20 0z',
+  square: 'M6.5 6.5h19v19h-19z',
+  triangle: 'M16 5.5 27 25.5H5z',
+  diamond: 'M16 4.5 27.5 16 16 27.5 4.5 16z',
+  cross: 'M12.6 4h6.8v8.6H28v6.8h-8.6V28h-6.8v-8.6H4v-6.8h8.6z',
+  ring: 'M3 16a13 13 0 1 0 26 0a13 13 0 1 0-26 0zM8 16a8 8 0 1 1 16 0a8 8 0 1 1-16 0z',
+};

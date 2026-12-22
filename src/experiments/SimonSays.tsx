@@ -1,680 +1,521 @@
-import { RotateCcw, Frown, PartyPopper, Sparkles, Crown, LogOut } from 'lucide-react';
+/**
+ * Pattern Match: watch a sequence of pads, repeat it. Owns every screen,
+ * including the win takeover and the loss, so nothing above it needs to
+ * swap it out mid-celebration.
+ */
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import confetti from 'canvas-confetti';
-import { playNote, MUSICAL_NOTES, resumeAudioContext } from '@/lib/audio/toneGenerator';
-import { getVolumeEnabled } from '@/lib/audio/volumeControl';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { PadGlyph, DifficultyBars, PAD_SHAPES, PAD_COLORS, PAD_NAMES } from './simon/glyphs';
+import { unlockVoice, playPad, playWrong } from './simon/voice';
+import { SequenceSlots } from './simon/SequenceSlots';
+import { useGlyphShow } from './simon/useGlyphShow';
+import { WinTakeover, DIFFICULTY_LABEL, type Difficulty } from './simon/WinTakeover';
 
 interface SimonSaysProps {
-  /** Called when the player wins */
-  onWin: (difficulty: 'easy' | 'hard' | 'super-hard') => void;
-  /** Called when the player loses */
+  onWin?: (difficulty: Difficulty) => void;
   onLose?: () => void;
-  /** Called when the player cancels the game */
   onCancel?: () => void;
-  /** Initial difficulty (optional) */
-  defaultDifficulty?: 'easy' | 'hard' | 'super-hard';
-  /** Hide the Play Again button in victory screen (for custom post-victory flows) */
-  hideVictoryButton?: boolean;
+  defaultDifficulty?: Difficulty;
 }
 
 type GameState = 'difficulty-select' | 'playing' | 'victory' | 'game-over';
-type Difficulty = 'easy' | 'hard' | 'super-hard';
 type GamePhase = 'simon-turn' | 'player-turn' | 'between-rounds';
+interface Miss { expected: number; played: number; at: number }
 
-import { PadGlyph, DifficultyBars, GlyphRow, PAD_SHAPES, PAD_COLORS, PAD_NAMES } from './simon/glyphs';
+const BTN =
+  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 border border-rule-strong px-5 font-mono ' +
+  'text-exp-micro tracking-[0.06em] text-fg-sub transition-colors duration-200 hover:border-fg-muted hover:text-fg';
+const BTN_ACCENT =
+  'inline-flex min-h-10 cursor-pointer items-center gap-1.5 border border-accent/40 px-5 font-mono ' +
+  'text-exp-micro tracking-[0.06em] text-accent transition-colors duration-200 hover:bg-accent/10';
 
-const WILDCARD_NOTES: (keyof typeof MUSICAL_NOTES)[] = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4'];
-// Pads are identified by SHAPE first and colour second, so the game
-// is playable without colour vision. PAD_COLORS is the muted palette
-// from ./simon/glyphs — every hue clears AAA on this ground.
-const CARD_COLORS = PAD_SHAPES;
+const MAX_ROUNDS: Record<Difficulty, number> = { easy: 3, hard: 5, 'super-hard': 8 };
 
-/**
- * Simon Says Memory Game
- * Players must repeat increasingly complex sequences to win
- */
-export default function SimonSays({
-  onWin,
-  onLose,
-  onCancel,
-  defaultDifficulty,
-  hideVictoryButton = false,
-}: SimonSaysProps) {
-  // Game state
-  // framer-motion animates in JS, so the stylesheet's blanket
-  // reduced-motion rule cannot stop an infinite pulse. Gate it here.
+function sequenceSpeed(round: number, diff: Difficulty) {
+  const [base, step] = diff === 'easy' ? [700, 100] : diff === 'hard' ? [600, 80] : [500, 60];
+  return Math.max(250, base - (round - 1) * step);
+}
+
+const randomSequence = (round: number) => Array.from({ length: round + 1 }, () => Math.floor(Math.random() * 6));
+
+export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }: SimonSaysProps) {
+  // framer-motion animates in JS, so the stylesheet's reduced-motion rule
+  // cannot stop it. Gate it here.
   const reduceMotion = useReducedMotion();
 
   const [gameState, setGameState] = useState<GameState>('difficulty-select');
-  const [difficulty, setDifficulty] = useState<Difficulty | null>(defaultDifficulty || null);
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(defaultDifficulty ?? null);
   const [gamePhase, setGamePhase] = useState<GamePhase>('simon-turn');
   const [round, setRound] = useState(1);
-  const [simonSequence, setSimonSequence] = useState<number[]>([]);
-  const [playerSequence, setPlayerSequence] = useState<number[]>([]);
-  const [highlightedCardIndex, setHighlightedCardIndex] = useState<number | null>(null);
-  const [isPlayingSequence, setIsPlayingSequence] = useState(false);
+  const [sequence, setSequence] = useState<number[]>([]);
+  const [entered, setEntered] = useState<number[]>([]);
+  const [lit, setLit] = useState<{ pad: number; n: number; ms: number } | null>(null);
+  const [miss, setMiss] = useState<Miss | null>(null);
+  const [roundFlash, setRoundFlash] = useState<number | null>(null);
 
-  // Get max rounds based on difficulty
-  const getMaxRounds = useCallback((diff: Difficulty) => {
-    if (diff === 'easy') return 3; // 4 cards total (starts at 2, ends at 4)
-    if (diff === 'hard') return 5; // 6 cards total (starts at 2, ends at 6)
-    return 8; // super-hard: 9 cards total (starts at 2, ends at 9)
+  // Every scheduled step lives here so quitting or restarting mid-sequence
+  // leaves nothing behind to light a pad or change state later.
+  const timers = useRef<number[]>([]);
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
   }, []);
-
-  // Calculate speed based on round and difficulty
-  const getSequenceSpeed = useCallback((roundNum: number, diff: Difficulty) => {
-    let baseSpeed = 700;
-    let speedDecrease = 100;
-
-    if (diff === 'hard') {
-      baseSpeed = 600;
-      speedDecrease = 80;
-    } else if (diff === 'super-hard') {
-      baseSpeed = 500;
-      speedDecrease = 60;
-    }
-
-    return Math.max(250, baseSpeed - (roundNum - 1) * speedDecrease);
+  const clearTimers = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
   }, []);
+  useEffect(() => clearTimers, [clearTimers]);
 
-  // Generate new sequence for the round
-  const generateSequence = useCallback((roundNum: number) => {
-    const length = roundNum + 1; // Round 1 = 2 cards, Round 2 = 3 cards, etc.
-    return Array.from({ length }, () => Math.floor(Math.random() * 6));
-  }, []);
+  // Taps read this, not state, so two taps inside one render both count.
+  const enteredRef = useRef<number[]>([]);
+  const litCount = useRef(0);
 
-  // Play Simon's sequence with visual and audio feedback
-  const playSimonSequence = useCallback((sequence: number[], speed: number) => {
-    if (!getVolumeEnabled()) return;
+  const light = useCallback(
+    (pad: number, holdMs: number, noteMs: number) => {
+      const n = ++litCount.current;
+      setLit({ pad, n, ms: noteMs });
+      later(() => setLit((cur) => (cur && cur.n === n ? null : cur)), holdMs);
+    },
+    [later],
+  );
 
-    setIsPlayingSequence(true);
-    const BLINK_DELAY = Math.min(100, speed * 0.15); // Scale blink with speed
-
-    sequence.forEach((cardIndex, step) => {
-      setTimeout(() => {
-        // Turn OFF highlight (for blink effect on repeated cards)
-        setHighlightedCardIndex(null);
-
-        // Wait for blink, then turn ON
-        setTimeout(() => {
-          setHighlightedCardIndex(cardIndex);
-          playNote(WILDCARD_NOTES[cardIndex], 0.4);
-        }, BLINK_DELAY);
-      }, step * speed);
-    });
-
-    // Clear highlight and enable player turn after sequence completes
-    setTimeout(() => {
-      setHighlightedCardIndex(null);
-      setIsPlayingSequence(false);
-      setGamePhase('player-turn');
-    }, sequence.length * speed + 500);
-  }, []);
-
-  // Start game with selected difficulty
-  const startGame = useCallback((selectedDifficulty: Difficulty) => {
-    resumeAudioContext(); // unlock Web Audio on iOS — must be inside a user gesture
-    setDifficulty(selectedDifficulty);
-    setGameState('playing');
-    setRound(1);
-    setPlayerSequence([]);
-
-    // Generate and play first sequence
-    const firstSequence = generateSequence(1);
-    setSimonSequence(firstSequence);
-    setGamePhase('simon-turn');
-
-    // Play sequence after brief delay (longer initial delay for better UX)
-    setTimeout(() => {
-      playSimonSequence(firstSequence, getSequenceSpeed(1, selectedDifficulty));
-    }, 1400);
-  }, [generateSequence, playSimonSequence, getSequenceSpeed]);
-
-  // Handle player card click
-  const handleCardClick = useCallback((cardIndex: number) => {
-    if (gamePhase !== 'player-turn' || isPlayingSequence) return;
-
-    // Add to player sequence
-    const newPlayerSequence = [...playerSequence, cardIndex];
-    setPlayerSequence(newPlayerSequence);
-
-    // Play sound
-    playNote(WILDCARD_NOTES[cardIndex], 0.3);
-
-    // Highlight card briefly
-    setHighlightedCardIndex(cardIndex);
-    // 280ms rather than 200 — long enough for the glow and the
-    // first pulse ring to actually read as a response.
-    setTimeout(() => setHighlightedCardIndex(null), 280);
-
-    // Check if player is correct so far
-    const isCorrect = simonSequence[newPlayerSequence.length - 1] === cardIndex;
-
-    if (!isCorrect) {
-      // WRONG! Game over
-      setTimeout(() => {
-        // Play sad descending tune
-        if (getVolumeEnabled()) {
-          playNote('E4', 0.3);
-          setTimeout(() => playNote('D4', 0.3), 200);
-          setTimeout(() => playNote('C4', 0.5), 400);
-        }
-        setGameState('game-over');
-        onLose?.();
-      }, 300);
-      return;
-    }
-
-    // Check if player completed the sequence
-    if (newPlayerSequence.length === simonSequence.length) {
-      // Correct sequence completed!
-      if (difficulty && round >= getMaxRounds(difficulty)) {
-        // VICTORY! Player beat the game
-        setTimeout(() => {
-          // Play victory sound
-          if (getVolumeEnabled()) {
-            playNote('C5', 0.3);
-            setTimeout(() => playNote('E4', 0.3), 150);
-            setTimeout(() => playNote('A4', 0.5), 300);
-          }
-
-          setGameState('victory');
-          onWin(difficulty);
-        }, 500);
-      } else {
-        // Move to next round
-        setTimeout(() => {
-          const nextRound = round + 1;
-          setRound(nextRound);
-          setPlayerSequence([]);
-          setGamePhase('between-rounds');
-
-          // Generate and play next sequence
-          setTimeout(() => {
-            const nextSequence = generateSequence(nextRound);
-            setSimonSequence(nextSequence);
-            setGamePhase('simon-turn');
-
-            setTimeout(() => {
-              if (difficulty) {
-                playSimonSequence(nextSequence, getSequenceSpeed(nextRound, difficulty));
-              }
-            }, 600);
-          }, 1000);
-        }, 500);
-      }
-    }
-  }, [
-    gamePhase,
-    isPlayingSequence,
-    playerSequence,
-    simonSequence,
-    round,
-    difficulty,
-    getMaxRounds,
-    generateSequence,
-    playSimonSequence,
-    getSequenceSpeed,
-    onWin,
-    onLose,
-  ]);
-
-  // Fire confetti on victory
-  useEffect(() => {
-    if (gameState === 'victory') {
-      const timeouts: ReturnType<typeof setTimeout>[] = [];
-
-      // Create or get confetti canvas with pointer-events: none to avoid blocking clicks
-      let canvas = document.getElementById('confetti-canvas') as HTMLCanvasElement | null;
-      if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.id = 'confetti-canvas';
-        canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1000';
-        document.body.appendChild(canvas);
-      } else {
-        // Ensure pointer-events is always none even if canvas exists
-        canvas.style.pointerEvents = 'none';
-      }
-
-      const myConfetti = confetti.create(canvas, { resize: true });
-
-      // Create confetti instance that won't block clicks
-      const fireConfetti = (options: confetti.Options) => {
-        myConfetti({
-          ...options,
-          disableForReducedMotion: true,
-        });
-      };
-
-      // Initial burst
-      fireConfetti({
-        particleCount: 150,
-        spread: 100,
-        origin: { y: 0.6 },
-        colors: ['#6fd0c2', '#d9a441', '#e0857f', '#a99ae0', '#7fb4de'],
+  const playSequence = useCallback(
+    (seq: number[], speed: number) => {
+      setGamePhase('simon-turn');
+      // A gap before each note so a repeated pad visibly blinks.
+      const gap = Math.max(60, Math.min(100, speed * 0.15));
+      seq.forEach((pad, step) => {
+        later(() => {
+          const ms = playPad(pad, { duration: Math.max(0.35, speed / 700) });
+          light(pad, speed - gap, ms);
+        }, step * speed + gap);
       });
+      later(() => setGamePhase('player-turn'), seq.length * speed + 500);
+    },
+    [later, light],
+  );
 
-      // Side cannons
-      const sideConfetti = () => {
-        fireConfetti({
-          particleCount: 50,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0, y: 0.7 },
-          colors: ['#6fd0c2', '#a99ae0'],
-        });
-        fireConfetti({
-          particleCount: 50,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1, y: 0.7 },
-          colors: ['#3b82f6', '#10b981'],
-        });
-      };
+  const startRound = useCallback(
+    (r: number, diff: Difficulty, delay: number) => {
+      const seq = randomSequence(r);
+      setRound(r);
+      setSequence(seq);
+      setEntered([]);
+      enteredRef.current = [];
+      setGamePhase(r === 1 ? 'simon-turn' : 'between-rounds');
+      setRoundFlash(r);
+      later(() => setRoundFlash(null), Math.min(1000, delay - 300));
+      later(() => playSequence(seq, sequenceSpeed(r, diff)), delay);
+    },
+    [later, playSequence],
+  );
 
-      // Delayed bursts
-      timeouts.push(setTimeout(sideConfetti, 250));
-      timeouts.push(setTimeout(sideConfetti, 500));
-      timeouts.push(setTimeout(() => {
-        fireConfetti({
-          particleCount: 100,
-          spread: 120,
-          origin: { y: 0.6 },
-          colors: ['#d9a441', '#e0857f', '#6fd0c2'],
-        });
-      }, 750));
+  const startGame = useCallback(
+    (diff: Difficulty) => {
+      unlockVoice();
+      clearTimers();
+      setDifficulty(diff);
+      setMiss(null);
+      setLit(null);
+      setGameState('playing');
+      startRound(1, diff, 1400);
+    },
+    [clearTimers, startRound],
+  );
 
-      // Cleanup function
-      return () => {
-        timeouts.forEach(clearTimeout);
-        // Clean up confetti and remove canvas
-        const canvas = document.getElementById('confetti-canvas');
-        if (canvas) {
-          myConfetti.reset();
-          canvas.remove();
-        }
-      };
-    }
-  }, [gameState]);
+  const toSelect = useCallback(() => {
+    clearTimers();
+    setLit(null);
+    setGameState('difficulty-select');
+  }, [clearTimers]);
 
-  // Auto-start if default difficulty provided (only once)
+  const handleTap = useCallback(
+    (pad: number) => {
+      if (gamePhase !== 'player-turn' || !difficulty) return;
+      const at = enteredRef.current.length;
+      if (at >= sequence.length) return;
+
+      const next = [...enteredRef.current, pad];
+      enteredRef.current = next;
+      setEntered(next);
+
+      if (sequence[at] !== pad) {
+        playWrong();
+        light(pad, 280, 300);
+        setMiss({ expected: sequence[at], played: pad, at });
+        setGamePhase('between-rounds');
+        later(() => {
+          setGameState('game-over');
+          onLose?.();
+        }, 900);
+        return;
+      }
+
+      const ms = playPad(pad, { duration: 0.7 });
+      light(pad, 280, ms);
+
+      if (next.length < sequence.length) return;
+      setGamePhase('between-rounds');
+      if (round >= MAX_ROUNDS[difficulty]) {
+        later(() => {
+          setGameState('victory');
+          onWin?.(difficulty);
+        }, 450);
+      } else {
+        later(() => startRound(round + 1, difficulty, 1600), 500);
+      }
+    },
+    [gamePhase, difficulty, sequence, round, light, later, startRound, onLose, onWin],
+  );
+
+  // Browsers hold audio until a gesture; take the first one anywhere.
+  useEffect(() => {
+    const unlock = () => unlockVoice();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  const show = useGlyphShow(gameState === 'difficulty-select' && !reduceMotion);
+
   const hasAutoStarted = useRef(false);
   useEffect(() => {
-    if (defaultDifficulty && gameState === 'difficulty-select' && !hasAutoStarted.current) {
+    if (defaultDifficulty && !hasAutoStarted.current) {
       hasAutoStarted.current = true;
-      // Trigger game start only if we're still in difficulty select
       startGame(defaultDifficulty);
     }
-  }, [defaultDifficulty, gameState, startGame]);
+  }, [defaultDifficulty, startGame]);
 
-  // DIFFICULTY SELECTION SCREEN
+  const quitButton = (
+    <button
+      type="button"
+      onClick={() => { clearTimers(); (onCancel ?? toSelect)(); }}
+      className="cursor-pointer px-2 py-2 font-mono text-exp-micro tracking-[0.06em] text-fg-muted underline-offset-4
+                 transition-colors duration-200 hover:text-fg hover:underline"
+    >
+      quit
+    </button>
+  );
+
   if (gameState === 'difficulty-select') {
+    // The screen builds in order: glyphs light one by one like pads, the
+    // title rises, the boxes draw their borders, then their contents.
+    const EASE = [0.16, 1, 0.3, 1] as const;
+    const rm = !!reduceMotion;
+    const fade = (delay: number, y = 10) =>
+      rm
+        ? { initial: false as const }
+        : {
+            initial: { opacity: 0, y },
+            animate: { opacity: 1, y: 0 },
+            transition: { delay, duration: 0.6, ease: EASE },
+          };
+
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
-        className="flex flex-col items-center"
-      >
-        {/* Bouncing controller */}
-        {/* The six pads, shown up front so the shapes are familiar
-            before the sequence starts. Replaces a bouncing emoji. */}
-        <motion.div
-          className="flex justify-center mb-7"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15, duration: 0.5 }}
-        >
-          <GlyphRow size={26} />
-        </motion.div>
+      <div className="flex flex-col items-center">
+        <div className="mb-7 flex justify-center gap-2.5" aria-hidden="true">
+          {PAD_SHAPES.map((shape, i) => (
+            <motion.span
+              key={shape}
+              initial={rm ? false : { opacity: 0, scale: 0.4, filter: `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)` }}
+              animate={{
+                opacity: 1,
+                scale: rm ? 1 : [0.4, 1.3, 1],
+                filter: rm
+                  ? `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`
+                  : [
+                      `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
+                      `drop-shadow(0 0 14px ${PAD_COLORS[shape]}ff)`,
+                      `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
+                    ],
+              }}
+              transition={{ delay: 0.1 + i * 0.09, duration: 0.55, times: [0, 0.35, 1], ease: 'easeOut' }}
+            >
+              <motion.span
+                className="block"
+                animate={{ opacity: show.active && show.lit !== i ? 0.4 : 1 }}
+                transition={{ duration: 0.25 }}
+              >
+                {/* Keyed on the flash count so each flash replays from the start. */}
+                <motion.span
+                  key={show.flashes[i]}
+                  className="block"
+                  initial={show.flashes[i] === 0 ? false : { scale: 1, opacity: 1 }}
+                  animate={
+                    show.flashes[i] === 0
+                      ? undefined
+                      : {
+                          scale: [1, 1.35, 1],
+                          opacity: [1, 1, 1],
+                          filter: [
+                            `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
+                            `drop-shadow(0 0 14px ${PAD_COLORS[shape]}ff)`,
+                            `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
+                          ],
+                        }
+                  }
+                  transition={{ duration: 0.45, times: [0, 0.3, 1], ease: 'easeOut' }}
+                  style={show.flashes[i] === 0 ? undefined : { position: 'relative', zIndex: 1 }}
+                >
+                  <PadGlyph shape={shape} size={26} active />
+                </motion.span>
+              </motion.span>
+            </motion.span>
+          ))}
+        </div>
 
-        <h3 className="font-serif text-[clamp(38px,6vw,64px)] leading-[0.95] tracking-[-0.03em] text-fg mb-3">
-          Pattern Match
+        <h3 className="mb-3 overflow-hidden pb-[0.08em] font-serif text-[clamp(38px,6vw,64px)] leading-[0.95] tracking-[-0.03em] text-fg">
+          <motion.span
+            className="block"
+            initial={rm ? false : { y: '105%' }}
+            animate={{ y: 0 }}
+            transition={{ delay: 0.5, duration: 0.9, ease: EASE }}
+          >
+            Pattern Match
+          </motion.span>
         </h3>
-
-        <p className="text-exp-micro tracking-[0.2em] uppercase text-fg-muted mb-10">
+        <motion.p className="mb-10 text-exp-micro uppercase tracking-[0.2em] text-fg-muted" {...fade(0.8, 6)}>
           Remember the sequence
-        </p>
+        </motion.p>
 
-        {/* Difficulty buttons */}
-        <motion.div
-          className="mb-10 w-full max-w-xl"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <div className="text-xs uppercase tracking-[0.2em] text-exp-base mb-5 text-center font-mono">
-            Select Difficulty
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="mb-10 w-full max-w-xl">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {([
-              { id: 'easy' as const,       level: 1 as const, label: 'Easy',   sub: '4-card sequence' },
-              { id: 'hard' as const,       level: 2 as const, label: 'Hard',   sub: '6-card sequence' },
-              { id: 'super-hard' as const, level: 3 as const, label: 'Insane', sub: '9-card sequence' },
-            ]).map(({ id, level, label, sub }) => (
+              { id: 'easy' as const, level: 1 as const },
+              { id: 'hard' as const, level: 2 as const },
+              { id: 'super-hard' as const, level: 3 as const },
+            ]).map(({ id, level }, i) => (
               <motion.button
                 key={id}
                 onClick={() => startGame(id)}
+                onMouseEnter={() => show.preview(MAX_ROUNDS[id] + 1)}
+                onFocus={() => show.preview(MAX_ROUNDS[id] + 1)}
+                onMouseLeave={show.stopPreview}
+                onBlur={show.stopPreview}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group/diff flex cursor-pointer flex-col items-center gap-2.5 border
-                           border-rule-strong px-4 py-5 text-fg-muted transition-colors
-                           duration-300 hover:border-accent hover:text-accent"
+                className="group/diff relative flex cursor-pointer flex-col items-center gap-2.5 px-4 py-5
+                           text-fg-muted transition-colors duration-300 hover:text-accent"
               >
-                {/* Ascending bars rather than brain / flame / skull.
-                    Says "more" without the platform roulette. */}
-                <DifficultyBars level={level} size={26} />
-                <span className="text-exp-label font-medium tracking-[0.14em] uppercase">
-                  {label}
-                </span>
-                <span className="text-exp-micro tracking-[0.06em] text-exp-dim">{sub}</span>
+                {/* The border is drawn, not set, so it can trace itself in. */}
+                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+                  <motion.rect
+                    x="0.5"
+                    y="0.5"
+                    width="calc(100% - 1px)"
+                    height="calc(100% - 1px)"
+                    fill="none"
+                    strokeWidth="1"
+                    className="stroke-rule transition-[stroke] duration-300 group-hover/diff:stroke-accent"
+                    initial={rm ? false : { pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 1.0 + i * 0.1, duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
+                  />
+                </svg>
+                <motion.span className="flex flex-col items-center gap-2.5" {...fade(1.35 + i * 0.1, 8)}>
+                  <DifficultyBars level={level} size={26} />
+                  <span className="text-exp-label font-medium uppercase tracking-[0.14em]">{DIFFICULTY_LABEL[id]}</span>
+                  <span className="text-exp-micro tracking-[0.06em] text-exp-dim">
+                    {MAX_ROUNDS[id] + 1}-card sequence
+                  </span>
+                </motion.span>
               </motion.button>
             ))}
           </div>
-        </motion.div>
-
-        {onCancel && (
-          <motion.button
-            onClick={onCancel}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="flex items-center gap-1.5 border border-white/15 rounded px-2.5 py-1.5 text-white/40 hover:text-white/80 hover:border-white/30 transition-colors font-mono text-[11px] tracking-[0.06em] cursor-pointer"
-          >
-            <LogOut size={12} strokeWidth={1.5} />
-            quit
-          </motion.button>
-        )}
-      </motion.div>
-    );
-  }
-
-  // VICTORY SCREEN
-  if (gameState === 'victory') {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, type: 'spring', bounce: 0.4 }}
-      >
-        <div className="text-center space-y-6">
-          {/* Animated Trophy and Party Icons */}
-          <div className="relative flex justify-center items-center h-24">
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ delay: 0.2, duration: 0.6, type: 'spring', bounce: 0.6 }}
-              className="absolute"
-            >
-              <Crown className="w-20 h-20 text-yellow-500 dark:text-yellow-400" />
-            </motion.div>
-            <motion.div
-              initial={{ scale: 0, x: -50 }}
-              animate={{ scale: 1, x: -40 }}
-              transition={{ delay: 0.4, duration: 0.5, type: 'spring', bounce: 0.5 }}
-              className="absolute"
-            >
-              <Sparkles className="w-10 h-10 text-purple-500 dark:text-purple-400" />
-            </motion.div>
-            <motion.div
-              initial={{ scale: 0, x: 50 }}
-              animate={{ scale: 1, x: 40 }}
-              transition={{ delay: 0.5, duration: 0.5, type: 'spring', bounce: 0.5 }}
-              className="absolute"
-            >
-              <PartyPopper className="w-10 h-10 text-pink-500 dark:text-pink-400" />
-            </motion.div>
-          </div>
-
-          {/* Victory Message */}
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
-            <h3 className="mb-2 font-serif text-[clamp(32px,5vw,52px)] leading-[1] tracking-[-0.03em] text-accent">
-              Sequence complete
-            </h3>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="text-exp-body text-exp-bright"
-            >
-              {difficulty === 'easy' ? 'Easy' : difficulty === 'hard' ? 'Hard' : 'Insane'} cleared.
-            </motion.p>
-          </motion.div>
-
-          {/* Play Again Button (hidden if hideVictoryButton is true) */}
-          {!hideVictoryButton && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="flex gap-3"
-            >
-              <motion.button
-                onClick={() => setGameState('difficulty-select')}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="min-h-11 border border-rule-strong px-6 text-exp-micro font-medium
-                           tracking-[0.16em] uppercase text-fg-muted transition-colors
-                           duration-300 hover:border-fg-muted hover:text-fg"
-              >
-                Change Difficulty
-              </motion.button>
-              <motion.button
-                onClick={() => difficulty && startGame(difficulty)}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="min-h-11 border border-accent px-8 text-exp-micro font-medium
-                           tracking-[0.16em] uppercase text-accent transition-colors
-                           duration-300 hover:bg-accent hover:text-ink"
-              >
-                Play Again
-              </motion.button>
-            </motion.div>
-          )}
         </div>
-      </motion.div>
-    );
-  }
 
-  // GAME OVER SCREEN
-  if (gameState === 'game-over') {
-    return (
-      <div className="pt-6">
-        <div className="text-center space-y-6">
-          <div className="flex justify-center">
-            <Frown className="w-16 h-16 text-red-400" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold text-red-400 mb-2">
-              Game Over
-            </h3>
-            <p className="font-mono text-sm text-white/60 tracking-wider">
-              You reached Round {round} of {difficulty && getMaxRounds(difficulty)}
-            </p>
-          </div>
-
-          <div className="flex flex-col items-center gap-3">
-            <button
-              onClick={() => setGameState('difficulty-select')}
-              className="flex items-center gap-2 px-8 py-3 rounded-lg border-2 border-purple-500/50 bg-purple-500/10 hover:border-purple-400 hover:bg-purple-500/20 transition-all text-purple-300 font-mono text-sm uppercase tracking-wider"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Try Again
-            </button>
-            {onCancel && (
-              <button
-                onClick={onCancel}
-                className="flex items-center gap-1.5 border border-white/15 rounded px-2.5 py-1.5 text-white/40 hover:text-white/80 hover:border-white/30 transition-colors font-mono text-[11px] tracking-[0.06em] cursor-pointer"
-              >
-                <LogOut size={12} strokeWidth={1.5} />
-                quit
-              </button>
-            )}
-          </div>
-        </div>
+        {onCancel && <motion.div {...fade(1.8, 0)}>{quitButton}</motion.div>}
       </div>
     );
   }
 
-  // PLAYING GAME SCREEN
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-      className="pt-6"
-    >
+  if (gameState === 'victory' && difficulty) {
+    return (
+      <WinTakeover
+        sequence={sequence}
+        difficulty={difficulty}
+        onPlayAgain={() => startGame(difficulty)}
+        onChangeDifficulty={toSelect}
+        buttonClass={BTN}
+        accentButtonClass={BTN_ACCENT}
+      />
+    );
+  }
+
+  if (gameState === 'game-over' && difficulty && miss) {
+    const played = PAD_SHAPES[miss.played];
+    const expected = PAD_SHAPES[miss.expected];
+    return (
       <motion.div
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-        className="mb-4"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col items-center text-center"
       >
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-mono text-sm font-bold text-white tracking-widest uppercase">
-            Round {round} of {difficulty && getMaxRounds(difficulty)}
+        <h3 className="mb-8 font-serif text-[clamp(44px,7vw,80px)] leading-[0.95] tracking-[-0.03em] text-fg">
+          Not quite.
+        </h3>
+        <SequenceSlots sequence={sequence} entered={entered} wrongAt={miss.at} size={22} />
+        <p
+          className="mt-6 flex items-center gap-2 text-exp-body text-fg-sub"
+          aria-label={`You played ${PAD_NAMES[played]}, it was ${PAD_NAMES[expected]}.`}
+        >
+          You played <PadGlyph shape={played} size={20} active />, it was{' '}
+          <PadGlyph shape={expected} size={20} active />
+        </p>
+        <p className="mt-3 font-mono text-exp-micro uppercase tracking-[0.2em] text-fg-muted">
+          {DIFFICULTY_LABEL[difficulty]} · round {round} of {MAX_ROUNDS[difficulty]}
+        </p>
+        <div className="mt-10 flex gap-3">
+          <button type="button" onClick={toSelect} className={BTN}>
+            change difficulty
+          </button>
+          <button type="button" onClick={() => startGame(difficulty)} className={BTN_ACCENT} autoFocus>
+            try again
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
+
+  const listening = gamePhase === 'player-turn';
+  const maxRounds = difficulty ? MAX_ROUNDS[difficulty] : 1;
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="pt-6">
+      <div className="mb-4">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h3 className="font-mono text-sm uppercase tracking-[0.18em] text-fg">
+            Round {round}
+            <span className="text-fg-muted"> / {maxRounds}</span>
           </h3>
-          <p className="font-mono text-xs tracking-widest uppercase"
-            style={{ color: gamePhase === 'player-turn' ? 'var(--color-accent)' : 'var(--color-fg-muted)' }}>
-            {gamePhase === 'simon-turn' && 'watch...'}
+          <p
+            className="font-mono text-xs uppercase tracking-[0.18em]"
+            style={{ color: listening ? 'var(--color-accent)' : 'var(--color-fg-muted)' }}
+            aria-live="polite"
+          >
+            {gamePhase === 'simon-turn' && 'watch'}
             {gamePhase === 'player-turn' && 'your turn'}
-            {gamePhase === 'between-rounds' && 'get ready...'}
+            {gamePhase === 'between-rounds' && (miss ? '' : 'get ready')}
           </p>
         </div>
 
-        {/* Pip dots — one per round */}
-        {(() => {
-          const maxRounds = difficulty ? getMaxRounds(difficulty) : 1;
-          return (
-            <div className="flex items-center gap-2">
-              {Array.from({ length: maxRounds }, (_, i) => {
-                const done    = i < round - 1;
-                const current = i === round - 1;
-                return (
-                  <motion.div
-                    key={i}
-                    className="flex-1"
-                    style={{ height: 6 }}
-                    animate={{
-                      backgroundColor: done || current
-                        ? 'var(--color-accent)'
-                        : 'var(--color-rule-strong)',
-                      opacity: done ? 0.55 : 1,
-                    }}
-                    transition={{ duration: 0.3 }}
-                  />
-                );
-              })}
-            </div>
-          );
-        })()}
-      </motion.div>
+        <div className="flex items-center gap-2">
+          {Array.from({ length: maxRounds }, (_, i) => (
+            <motion.div
+              key={i}
+              className="flex-1"
+              style={{ height: 4 }}
+              animate={{
+                backgroundColor: i < round ? 'var(--color-accent)' : 'var(--color-rule-strong)',
+                opacity: i < round - 1 ? 0.55 : 1,
+              }}
+              transition={{ duration: 0.3 }}
+            />
+          ))}
+        </div>
+      </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-4">
-        {CARD_COLORS.map((shape, index) => {
-          const isHighlighted = highlightedCardIndex === index;
+      <div className="relative mb-5">
+      <AnimatePresence>
+        {roundFlash !== null && (
+          <motion.div
+            key={roundFlash}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+            initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: reduceMotion ? 1 : 1.02 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="flex flex-col items-center">
+              <motion.span
+                className="font-mono text-[clamp(20px,2.4vw,28px)] uppercase leading-none text-fg"
+                initial={{ letterSpacing: reduceMotion ? '0.32em' : '0.6em' }}
+                animate={{ letterSpacing: '0.32em' }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                style={{ marginRight: '-0.32em' }}
+              >
+                Round {roundFlash}
+              </motion.span>
+              <motion.span
+                className="mt-3 block h-px w-24 bg-accent"
+                initial={{ scaleX: reduceMotion ? 1 : 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ delay: 0.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              />
+              <span className="mt-3 font-mono text-exp-micro uppercase tracking-[0.2em] text-fg-muted">
+                {sequence.length} notes
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        {PAD_SHAPES.map((shape, index) => {
+          const isLit = lit?.pad === index;
           const hue = PAD_COLORS[shape];
-          const isDisabled = gamePhase !== 'player-turn' || isPlayingSequence;
+          const dimmed = !listening && !isLit;
+          const faded = roundFlash !== null;
 
           return (
             <motion.button
               key={index}
+              type="button"
               initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              animate={{ scale: 1, opacity: faded ? 0.12 : dimmed ? 0.35 : 1 }}
               transition={{
-                duration: 0.4,
-                delay: index * 0.06,
-                type: 'spring',
-                stiffness: 260,
-                damping: 22,
+                scale: { type: 'spring', stiffness: 260, damping: 22, delay: index * 0.06 },
+                opacity: { duration: 0.25 },
               }}
-              onClick={() => handleCardClick(index)}
-              disabled={isDisabled}
+              onClick={() => handleTap(index)}
+              disabled={!listening}
               aria-label={PAD_NAMES[shape]}
               style={{
-                borderColor: isHighlighted ? hue : 'var(--color-rule-strong)',
-                backgroundColor: isHighlighted ? `${hue}1f` : 'transparent',
-                // The glow, back but on-system: the pad's own hue
-                // instead of neon purple, a crisp inner edge plus a
-                // soft bloom. Appears instantly, which is what makes
-                // a 280ms click feel like a response.
-                boxShadow: isHighlighted
-                  ? `inset 0 0 20px -9px ${hue}, 0 0 18px -10px ${hue}`
-                  : 'none',
-                transition: 'box-shadow 140ms ease-out',
+                borderColor: isLit ? hue : 'var(--color-rule-strong)',
+                boxShadow: isLit ? `0 0 40px -12px ${hue}` : 'none',
               }}
-              className={`group relative flex min-h-[100px] flex-col items-center justify-center
-                          border p-3 transition-colors duration-200 ${
-                            isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                          }`}
+              className={`relative flex min-h-[110px] flex-col items-center justify-center overflow-hidden border p-3
+                          transition-[border-color] duration-150 ${listening ? 'group cursor-pointer hover:border-fg-muted' : 'cursor-default'}`}
             >
-              {/* Concentric pulses, restored. Three of them, staggered,
-                  in the pad's hue and a hairline thick rather than 3px
-                  of purple. The first starts with no delay so a quick
-                  click still gets one. */}
-              {isHighlighted && !reduceMotion && (
-                <>
-                  {[0, 1, 2].map((ring) => (
-                    <motion.span
-                      key={ring}
-                      className="pointer-events-none absolute inset-0"
-                      style={{ border: `1px solid ${hue}` }}
-                      initial={{ opacity: 0.5, scale: 1 }}
-                      animate={{ opacity: 0, scale: 1.09 }}
-                      transition={{
-                        duration: 0.55,
-                        repeat: Infinity,
-                        delay: ring * 0.13,
-                        ease: 'easeOut',
-                      }}
-                    />
-                  ))}
-                </>
-              )}
-
-              {/* A soft bloom behind the glyph itself */}
-              {isHighlighted && (
+              {/* The fill decays with the note: same start, same length. */}
+              {lit && isLit && (
                 <motion.span
-                  className="pointer-events-none absolute"
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '50%',
-                    background: `radial-gradient(circle, ${hue}2b 0%, transparent 70%)`,
-                  }}
-                  initial={{ opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  key={lit.n}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: `radial-gradient(120% 140% at 50% 50%, ${hue}66 0%, ${hue}22 60%, ${hue}10 100%)` }}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: reduceMotion ? 1 : 0.25 }}
+                  transition={{ duration: lit.ms / 1000, ease: [0.2, 0.6, 0.3, 1] }}
                 />
               )}
-
               <motion.span
                 className="relative"
-                animate={{ scale: isHighlighted ? 1.07 : 1 }}
-                transition={{ type: 'spring', stiffness: 460, damping: 20 }}
+                animate={{ scale: isLit && !reduceMotion ? 1.18 : 1 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 18 }}
               >
-                <PadGlyph shape={shape} size={40} active={isHighlighted} />
+                <span
+                  className={`block transition-opacity duration-200 ${
+                    isLit ? 'opacity-100' : listening ? 'opacity-75 group-hover:opacity-100' : 'opacity-50'
+                  }`}
+                >
+                  <PadGlyph shape={shape} size={44} active />
+                </span>
               </motion.span>
             </motion.button>
           );
         })}
       </div>
-
-      {/* Cancel game button */}
-      <div className="flex justify-center mt-3">
-        <button
-          onClick={onCancel || (() => setGameState('difficulty-select'))}
-          className="flex items-center gap-1.5 border border-white/15 rounded px-2.5 py-1.5 text-white/40 hover:text-white/80 hover:border-white/30 transition-colors font-mono text-[11px] tracking-[0.06em] cursor-pointer"
-        >
-          <LogOut size={12} strokeWidth={1.5} />
-          quit
-        </button>
       </div>
+
+      <div className="mb-6 flex min-h-9 justify-center">
+        <SequenceSlots sequence={sequence} entered={entered} wrongAt={miss?.at} />
+      </div>
+
+      <div className="flex justify-center">{quitButton}</div>
     </motion.div>
   );
 }
