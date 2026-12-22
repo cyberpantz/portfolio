@@ -142,5 +142,14 @@ test('his page is listed, takes the keyboard, and says which keys', () => {
   assert.match(data, /id: 'lev',[\s\S]*?type: 'Toy',[\s\S]*?url: '\/explorations\/lev'/);
 });
 
+test('focusing him on arrival does not draw the keyboard ring round the page', () => {
+  const page = readFileSync(join(here, '../../../pages/explorations/lev.astro'), 'utf8');
+  const toy = readFileSync(join(here, '../../v2/lev/toy.ts'), 'utf8');
+  assert.match(toy, /dataset\.autoFocus = ''[\s\S]*host\.focus\(/, 'the arrival focus is marked before it happens');
+  assert.match(toy, /'blur'[\s\S]*delete host\.dataset\.autoFocus/, 'the mark goes once focus leaves');
+  assert.match(page, /\.lev-stage:focus-visible:not\(\[data-auto-focus\]\)/, 'the ring skips the marked focus');
+  assert.doesNotMatch(page, /\.lev-stage:focus-visible \{/, 'no unconditional ring');
+});
+
 if (failures.length) process.exit(1);
 console.log('lev toy ok');

@@ -20,5 +20,10 @@ export async function startToy(host: HTMLElement): Promise<void> {
     return;
   }
   host.dataset.live = '';
+  // Focused on arrival so the keys work at once. Browsers count that as
+  // keyboard focus and would ring the whole stage; the mark lets the page
+  // skip the ring until focus leaves and comes back by hand.
+  host.dataset.autoFocus = '';
+  host.addEventListener('blur', () => delete host.dataset.autoFocus, { once: true });
   host.focus({ preventScroll: true });
 }
