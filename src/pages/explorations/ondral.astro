@@ -1,0 +1,43 @@
+---
+import ExpBase from '../../layouts/ExpBase.astro';
+import ExpChrome from '../../components/exp/ExpChrome.astro';
+---
+
+<ExpBase
+  title="Ondral — Frank Young"
+  description="A first-person neon world gone quiet. Walk its glowing rooms, solve light puzzles and find five tones that build the song back up."
+>
+  <ExpChrome name="Ondral" kind="Game" />
+  <main id="main" class="ondral-page">
+    {/* The game folder from its own repo, copied in whole; its paths are relative.
+        Framed rather than imported so its keys, audio clock and full-screen
+        handling stay its own. */}
+    <iframe
+      data-ondral
+      src="/games/ondral/index.html"
+      title="Ondral"
+      allow="autoplay; fullscreen"
+      allowfullscreen
+    ></iframe>
+  </main>
+</ExpBase>
+
+<script>
+  // Keys reach the game without a click into the frame first.
+  const frame = document.querySelector<HTMLIFrameElement>('[data-ondral]');
+  frame?.addEventListener('load', () => frame.focus());
+</script>
+
+<style>
+  .ondral-page {
+    /* The chrome bar's height, plus its 1px bottom border. */
+    height: calc(100dvh - var(--exp-chrome-h) - 1px);
+    background: #000;
+  }
+  .ondral-page iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

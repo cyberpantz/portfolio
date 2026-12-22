@@ -194,6 +194,17 @@ const RECIPES = {
     },
   },
 
+  ondral: {
+    note: 'The title screen.',
+    frame: 'iframe[data-ondral]',
+    viewport: { width: 1000, height: 807 },
+    scale: 1.6,
+    async drive(page) {
+      await page.waitForTimeout(4000);                   // fonts, the first frames and the song
+      await page.evaluate(() => document.querySelector('astro-dev-toolbar')?.remove());
+    },
+  },
+
   'weather-vibe': {
     note: 'The street canyon and the vanishing point.',
     frame: 'canvas',

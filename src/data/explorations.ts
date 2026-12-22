@@ -11,6 +11,7 @@ import quizzolatorCover from '../assets/explorations/quizzolator.png';
 import patternMatchCover from '../assets/explorations/pattern-match.png';
 import levCover from '../assets/explorations/lev.png';
 import lunaCover from '../assets/explorations/luna.png';
+import ondralCover from '../assets/explorations/ondral.png';
 
 export interface Exploration {
   id: string;
@@ -73,6 +74,17 @@ export const EXPLORATIONS: Exploration[] = [
     coverAlt:
       'The title screen: LA LUNA NO SE VENDE in striped retro letters, a moon with a price tag hanging from it, a firefly ship crossing it, and one little round logo character dancing in the corner.',
     desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down. Every shape comes from one shader, and there are no image files.',
+  },
+  {
+    id: 'ondral',
+    name: 'Ondral',
+    type: 'Game',
+    tags: ['Three.js', 'Shaders', 'Web Audio', 'JavaScript'],
+    url: '/explorations/ondral',
+    cover: ondralCover,
+    coverAlt:
+      'The title screen: ONDRAL in glowing white neon over a half-set yellow sun, between two arches holding neon figures, with laser beams crossing a purple sky.',
+    desc: 'The signal broke apart and the world went quiet. Walk its neon rooms in first person, open doors, solve light puzzles and find five tones, each one bringing a part of the song back. There is a herd of neon farm animals, two songs to switch between, and a mode that just plays the show.',
   },
   {
     id: 'half',

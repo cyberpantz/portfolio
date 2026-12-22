@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ondral</title>
+<meta name="claude:search" content="A first-person neon exploration game in the browser. The player walks a dark retro sci-fi world of glowing rooms, opens doors, solves light music puzzles and collects five tones that build a live dubstep track with desert blues guitar. Tron-like visuals, wall patterns from around the world, neon farm animals, a watch mode and WebGL 3D.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Saira+Semi+Condensed:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--cy:#00d9ff;--mg:#ff2aa8;--or:#ff7a1a;--ye:#ffd21a;--ink:#eaf6ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:17px/1.45 "Saira Semi Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+[hidden]{display:none!important}
+.neon{font-family:"Tilt Neon","Saira Semi Condensed",sans-serif;font-weight:400;letter-spacing:.01em}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+#stems{position:absolute;left:18px;top:16px;display:flex;gap:8px}
+#stems svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;color:#44506a;transition:color .5s}
+#stems svg.on{color:var(--k);filter:drop-shadow(0 0 calc(3px + var(--b,0)*9px) var(--k))}
+#count{position:absolute;left:20px;top:62px;font-size:16px;opacity:.85}
+#tacos{position:absolute;left:20px;top:92px;display:flex;gap:8px}#tacos svg{width:38px;fill:none;stroke:#ffd21a;stroke-width:2;filter:drop-shadow(0 0 5px #ffb000)}
+#goal{position:absolute;left:20px;bottom:18px;max-width:min(400px,55vw);font-size:18px;text-shadow:0 0 8px #000,0 0 4px #000}
+#map{position:absolute;right:14px;bottom:14px;width:168px;height:196px}
+#toast{position:absolute;left:0;right:0;top:17%;text-align:center;font-size:clamp(32px,5vw,62px);line-height:1.05;opacity:0;transition:opacity .6s;color:#fff;text-shadow:0 0 10px var(--k),0 0 34px var(--k)}
+#toast small{padding:0 16px;display:block;font:600 19px "Saira Semi Condensed",sans-serif;margin-top:8px;text-shadow:0 0 8px #000}
+#toast.on{opacity:1}
+#prompt{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);padding:10px 20px;border-radius:24px;background:#04060fd9;border:2px solid var(--k,var(--cy));color:#fff;font:600 18px "Saira Semi Condensed",sans-serif;pointer-events:auto;cursor:pointer;white-space:nowrap}
+#fw{position:absolute;right:112px;top:14px;pointer-events:auto;border-color:#ffd21a}
+#card{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));box-sizing:border-box;padding:22px 26px 24px;text-align:center;background:#04060fe0;border:2px solid var(--k,var(--mg));border-radius:22px;pointer-events:auto;animation:rise .7s cubic-bezier(.2,1.3,.4,1)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,60px)}}@media(prefers-reduced-motion:reduce){#card{animation:none}}
+#card h2{margin:0;font-size:clamp(32px,6vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 8px var(--k),0 0 30px var(--k)}#card p{margin:8px 0 0}#card dl{display:flex;justify-content:center;gap:34px;margin:16px 0}#card dt{font-size:16px;opacity:.85}#card dd{margin:0;font-size:27px;font-weight:600;color:#fff}#card .row{justify-content:center;margin-top:18px}
+#hud.fin :is(#goal,#map,#stems,#count,#tacos,#menuB){display:none}
+#menuB{position:absolute;right:14px;top:14px;pointer-events:auto}
+button{font:600 18px "Saira Semi Condensed",sans-serif;color:#fff;background:#04060fcc;border:2px solid var(--cy);border-radius:24px;min-height:46px;padding:8px 22px;cursor:pointer}
+button:hover{background:#06263a}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:3px}
+.go{border-color:var(--mg);background:var(--mg);color:#14000b;font-size:22px;min-height:54px;padding:8px 34px}.go:hover{background:#ff6cc4}
+#title,#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(#0000 25%,#02020ae0 92%)}
+h1{margin:0 0 6px;font-size:clamp(54px,12vw,150px);line-height:.9;color:#fff;text-shadow:0 0 8px var(--cy),0 0 40px var(--cy),0 0 90px #0077ff}
+h1 span{display:block;text-shadow:0 0 8px var(--mg),0 0 40px var(--mg),0 0 90px #a0f}
+#title p{margin:10px 0 18px;max-width:560px;font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.keys{margin-top:18px;font-size:16px;opacity:.85}
+#menu{display:block;padding:0;overflow:auto;touch-action:pan-y;background:linear-gradient(90deg,#03040cf7 0,#03040cf2 min(500px,46vw),#03040cb8 min(640px,60vw),#03040c99)}
+body.paused #hud{visibility:hidden}
+#menu .wrap{min-height:100%;display:grid;grid-template-columns:minmax(330px,470px) minmax(0,620px);justify-content:start;align-content:center;gap:clamp(36px,7vw,110px);padding:clamp(20px,4vh,48px) clamp(20px,5vw,80px)}
+#menu h2{margin:0;font-size:clamp(50px,6.4vw,84px);line-height:.95;color:#fff;text-shadow:0 0 calc(6px + var(--b,0)*6px) var(--k),0 0 calc(24px + var(--b,0)*26px) var(--k)}
+#where{margin:8px 0 20px;font-size:18px}
+#menu h3{margin:0 0 10px;font-size:18px;font-weight:600}
+#resume{width:100%;text-align:left;border-radius:12px;padding:8px 20px;background:var(--k);border-color:var(--k);color:#05060d}#resume:hover{background:#fff;border-color:#fff}
+#songs{display:grid;margin:14px 0 8px}
+#songs button{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;text-align:left;border:0;border-radius:12px;background:none;padding:10px 20px;font-size:18px;color:#c9d6e6}
+#songs button:hover{background:#ffffff12}#songs button[aria-pressed=true]{background:#ffffff17;color:#fff}
+#songs button span{font-weight:400;font-size:16px;color:var(--k)}#songs canvas{grid-column:1/-1;width:100%;height:34px;margin-top:6px}
+#menu label.set{display:grid;grid-template-columns:104px 1fr 48px;gap:14px;align-items:center;min-height:46px;padding:0 20px;border-radius:12px}
+#menu label.calmL{grid-template-columns:1fr auto}#menu label.set:hover{background:#ffffff0d}#menu output{text-align:right;font-variant-numeric:tabular-nums}
+#menu input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+#menu input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--k) var(--v,50%),#39435c var(--v,50%))}
+#menu input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#39435c}#menu input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--k)}
+#menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:26px;margin-top:-10px;border-radius:4px;background:#fff}
+#menu input[type=range]::-moz-range-thumb{width:12px;height:26px;border:0;border-radius:4px;background:#fff}
+#calm{-webkit-appearance:none;appearance:none;width:52px;height:28px;margin:0;border-radius:14px;background:#39435c;position:relative;cursor:pointer;transition:background .15s}
+#calm::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}#calm:checked{background:var(--k)}#calm:checked::after{transform:translateX(24px)}
+.less{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.less>*{flex:1 1 auto;border:2px solid #56617d;border-radius:12px;background:none;min-height:46px;padding:8px 16px;font-size:17px;font-weight:600;text-align:center;cursor:pointer}.less>:hover{border-color:#fff;background:#ffffff12}
+#reset.sure{border-color:#ff5a5a;background:#ff5a5a;color:#160000}
+#menu :is(button,.set,.fileB):is(:focus-visible,:focus-within){outline:2px solid #fff;outline-offset:3px}#menu input:focus-visible{outline:none}
+.prog{display:grid;grid-template-columns:auto 1fr;gap:0 34px;align-items:center}#bigmap{width:230px;height:268px}
+#tones{list-style:none;margin:0;padding:0;display:grid;gap:4px}#tones li{display:flex;align-items:center;gap:12px;color:#8d99b3}#tones svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+#tones .on{color:#fff}#tones .on svg{color:var(--t);filter:drop-shadow(0 0 5px var(--t))}
+#menu dl{display:flex;flex-wrap:wrap;gap:8px 38px;margin:22px 0 28px}#menu dt{font-size:16px}#menu dd{margin:0;font-size:30px;font-weight:600;line-height:1.15;color:#fff}
+.caps{display:grid;grid-template-columns:auto auto;justify-content:start;gap:10px 30px}.caps div{display:flex;align-items:center;gap:12px}
+kbd{font:600 16px "Saira Semi Condensed",sans-serif;display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 9px;border:2px solid #7a88a8;border-bottom-width:5px;border-radius:8px;background:#0a0d1a;color:#fff}.caps span{display:flex;gap:4px;flex:none;min-width:122px}.caps>:nth-child(even) span{min-width:80px}#keyF{grid-column:1/-1}
+@media(max-height:760px) and (min-width:901px){#menu .wrap{padding-top:16px;padding-bottom:16px}#menu h2{font-size:50px}#where{margin:4px 0 12px}#songs{margin:8px 0 2px}#songs button{padding:7px 20px}#songs canvas{height:26px;margin-top:3px}#menu label.set{min-height:42px}.less{margin-top:8px}#bigmap{width:170px;height:198px}#tones{gap:0}#menu dl{margin:12px 0 14px}#menu dd{font-size:25px}.caps{gap:6px 24px}}
+.touch .keysB{display:none}
+@media(max-width:900px){#menu{background:#03040cf2}#menu .wrap{grid-template-columns:minmax(0,470px);justify-content:center;gap:34px}}
+@media(max-width:480px){.prog{gap:0 16px}#bigmap{width:150px;height:175px}.caps{grid-template-columns:1fr}.caps>:nth-child(even) span{min-width:122px}#menu dl{gap:8px 26px}}
+.songs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#title .songs{margin-top:16px}.songs div{display:flex;flex-wrap:wrap;gap:8px}.songs button{min-height:44px;font-size:16px;padding:6px 16px;border-color:#5a6380}.songs button[aria-pressed=true]{border-color:var(--cy);background:#06364a}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#stick{position:absolute;left:26px;bottom:90px;width:120px;height:120px;border:2px solid #00d9ff66;border-radius:50%}#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#00d9ff55;border:2px solid var(--cy)}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;background:#02020a;text-align:center;font-size:20px}
+.touch #toast{top:34%}.touch #map{width:110px;height:128px;bottom:auto;top:70px}.touch #goal{bottom:auto;top:126px;font-size:16px}
+@media(max-width:560px){#title .keys{font-size:15px}#goal{font-size:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Ondral game view"></canvas>
+<div id="hud" hidden>
+  <div id="stems" aria-label="Tones collected"></div>
+  <div id="count"></div>
+  <div id="tacos" role="img"></div>
+  <div id="goal"></div>
+  <canvas id="map" width="336" height="392"></canvas>
+  <div id="toast" class="neon" role="status"></div>
+  <button id="prompt" hidden></button>
+  <button id="fw" hidden>Fireworks</button>
+  <button id="menuB">Menu</button>
+  <section id="card" aria-labelledby="cardT" hidden><h2 class="neon" id="cardT"></h2><p id="cardP"></p><dl><div><dt>Time</dt><dd id="cTime"></dd></div><div><dt>Notes</dt><dd id="cNotes"></dd></div><div><dt>Animals</dt><dd id="cHerd"></dd></div></dl><p id="cardN"></p><div class="row"><button class="go" id="join">Join the party</button><button id="again">Play it again</button></div></section>
+  <div id="stick" hidden><i></i></div>
+</div>
+<main id="title">
+  <h1 class="neon">Ondral</h1>
+  <p>The signal broke apart and the world went quiet. Find its five tones, open every door, and make it whole.</p>
+  <div class="row"><button class="go" id="play" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="watch">Watch the show</button></div>
+  <div class="songs" role="group" aria-labelledby="songL0"><span id="songL0">Song</span><div id="songs0"></div></div>
+  <div class="keys">Arrow keys to move and turn. Mouse to look. Shift to run. Space to open doors. Best with headphones.<br>This game has pulsing lights. <label><input type="checkbox" id="calm0" style="vertical-align:middle"> Use calmer visuals</label></div>
+</main>
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="menuT" hidden><div class="wrap">
+  <div>
+    <h2 class="neon" id="menuT">Paused</h2>
+    <p id="where"></p>
+    <button class="go" id="resume">Back to the game</button>
+    <div id="songs" role="group" aria-label="Song"></div>
+    <label class="set">Volume <input type="range" id="vol" min="0" max="1" step=".01" value=".8"><output id="volO"></output></label>
+    <label class="set">Turn speed <input type="range" id="sens" min=".4" max="2" step=".05" value="1"><output id="sensO"></output></label>
+    <label class="set calmL">Calmer visuals <input type="checkbox" id="calm"></label>
+    <div class="less"><label class="fileB">Play my own track <input type="file" id="file" accept="audio/*"></label><button id="synth" hidden>Go back to the built-in music</button><button id="reset">Start over</button></div>
+  </div>
+  <div>
+    <div class="prog"><canvas id="bigmap" width="336" height="392" role="img" aria-label="Map of the rooms you have found"></canvas><ul id="tones"></ul></div>
+    <dl><div><dt>Notes</dt><dd id="mNotes"></dd></div><div><dt>Animals</dt><dd id="mHerd"></dd></div><div><dt>Tacos</dt><dd id="mTacos"></dd></div><div><dt>Time</dt><dd id="mTime"></dd></div></dl>
+    <div class="keysB"><h3>Keys</h3><div class="caps">
+      <div><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd></span>Move and turn</div><div><span><kbd>Space</kbd></span>Open, order, eat</div>
+      <div><span><kbd>Shift</kbd></span>Run</div><div><span><kbd>A</kbd><kbd>D</kbd></span>Step sideways</div>
+      <div><span><kbd>T</kbd></span>Change the song</div><div><span><kbd>M</kbd></span>Mute</div>
+      <div><span><kbd>H</kbd></span>Hide the display</div><div><span><kbd>P</kbd></span>Pause</div>
+      <div id="keyF"><span><kbd>F</kbd></span><b style="font-weight:400" id="keyFt"></b></div>
+    </div></div>
+  </div>
+</div></div>
+<div id="err" hidden></div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
