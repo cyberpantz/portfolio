@@ -45,5 +45,14 @@ export default defineConfig({
     resolve: {
       dedupe: ['react', 'react-dom'],
     },
+    // Codex and other external editors can replace files without emitting
+    // the filesystem event Vite normally watches for. Polling keeps HMR
+    // reliable in the shared workspace; this only applies to `astro dev`.
+    server: {
+      watch: {
+        usePolling: true,
+        interval: 200,
+      },
+    },
   },
 });

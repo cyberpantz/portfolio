@@ -452,6 +452,66 @@
 :root[data-anim] [data-enter='wipe']:not([data-in]) { clip-path: inset(-1em calc(100% - 2px) -1em -1em); }
 :root[data-anim] [data-enter='unmask']:not([data-in]) { clip-path: inset(calc(100% - 2px) -1em -1em -1em); translate: 0 0.35em; }
 :root[data-anim] [data-enter='rise']:not([data-in]) { opacity: 0; translate: 0 14px; }
+
+/* About process — one quiet route animation, then hover takes over. The
+   drawing remains fully legible with JS off and under reduced motion. */
+.processTrack { overflow: visible; }
+.processSignal {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+  opacity: 0;
+}
+:root[data-anim] .processFlow[data-in] .processSignal {
+  animation: process-route-x 1800ms var(--ease-editorial) 650ms both;
+}
+@keyframes process-route-x {
+  0% { left: 0; opacity: 0; }
+  8%, 88% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.processGlyph {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 5%, transparent);
+  transition:
+    translate 420ms var(--ease-editorial),
+    color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 420ms ease;
+}
+.processGlyph svg * {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 0;
+}
+:root[data-anim] .processStep[data-in] .processGlyph svg * {
+  animation: process-draw 900ms var(--ease-editorial) var(--d, 0ms) both;
+}
+@keyframes process-draw {
+  from { stroke-dashoffset: 64; opacity: 0.15; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+.processStep:hover .processGlyph {
+  translate: 0 -4px;
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+@media (max-width: 767px) {
+  .processSignal { top: 0; left: -3px; }
+  :root[data-anim] .processFlow[data-in] .processSignal {
+    animation-name: process-route-y;
+  }
+  @keyframes process-route-y {
+    0% { top: 0; opacity: 0; }
+    8%, 88% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .processStep:hover .processGlyph { translate: 3px 0; }
+}
 @media print {
   :root[data-anim] [data-enter] { opacity: 1 !important; translate: none !important; clip-path: none !important; transition: none !important; }
 }

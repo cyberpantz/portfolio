@@ -71,8 +71,8 @@ export const EXPLORATIONS: Exploration[] = [
     url: '/explorations/luna',
     cover: lunaCover,
     coverAlt:
-      'The title screen: LA LUNA NO SE VENDE in striped retro letters, a moon with a price tag hanging from it, a firefly ship crossing it, and four little logo characters standing in a row.',
-    desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down, with a band of cats playing live in the browser. Every shape comes from one shader, and there are no image files.',
+      'The title screen: LA LUNA NO SE VENDE in striped retro letters, a moon with a price tag hanging from it, a firefly ship crossing it, and one little round logo character dancing in the corner.',
+    desc: 'An evil corp has bought the night sky and put its logos on everything. Fly the Cocuyo, a firefly ship, from dusk to dawn and shoot the logos down. Every shape comes from one shader, and there are no image files.',
   },
   {
     id: 'half',

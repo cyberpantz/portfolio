@@ -3,7 +3,14 @@ import SectionHead from './SectionHead.astro';
 
 const P = 'text-body text-ink-2 [text-wrap:pretty]';
 const EYEBROW = 'mb-3.5 text-meta font-medium tracking-[0.2em] uppercase text-muted';
-const SIDE = 'mt-[clamp(32px,4vw,52px)] border-t border-rule pt-[22px]';
+
+const PROCESS = [
+  { n: '01', title: 'Frame', body: 'The idea, audience and constraints' },
+  { n: '02', title: 'Define', body: 'Scope, priorities and product flows' },
+  { n: '03', title: 'Design', body: 'Structure, interface and prototypes' },
+  { n: '04', title: 'Build', body: 'Frontend, services and real data' },
+  { n: '05', title: 'Launch', body: 'Deploy, observe and improve' },
+];
 ---
 
 <section
@@ -14,67 +21,121 @@ const SIDE = 'mt-[clamp(32px,4vw,52px)] border-t border-rule pt-[22px]';
   <SectionHead num="01" id="h-about" label="About" />
 
   <div
-    class="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start
+    class="grid grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)] items-start
            gap-[clamp(44px,8vw,120px)] max-xl:grid-cols-1"
   >
     <div data-stagger>
       <p data-enter="rise" class={`dropcap ${P}`}>
-        I care less about which framework is on the page than whether the thing works for
-        the person using it. Most of my career has been spent on products where that
-        distinction matters — tools where a wrong number, a buried control, or an
-        unreadable table has a real cost on the other side of the screen.
+        I design and build digital products, usually where the underlying rules, data or
+        workflows are more complicated than the interface should feel. My background is
+        in frontend engineering, but the work rarely stops at implementation: I help
+        define the product, map the flows, design the interface and build what ships.
       </p>
       <p data-enter="rise" class={`mt-[22px] ${P}`}>
-        At ChargePoint I led front-end architecture for the Fleet Charging platform.
-        Charging is a scheduling problem wearing a hardware costume: limited power,
-        competing vehicles, tariffs with seasonal and critical-peak rules, equipment that
-        fails at inconvenient moments. Real-time updates and intuitive, thoughtful UX make the difference between running blind and running a tight ship.
+        Over twenty years I’ve worked across energy, automotive, healthcare and commerce.
+        Most recently I led frontend architecture for ChargePoint’s fleet charging platform;
+        before that, I worked on Tesla’s vehicle configurator across more than forty markets.
+        Different systems, same task: understand the constraints and make them usable.
       </p>
       <p data-enter="rise" class={`mt-[22px] ${P}`}>
-        Before that I was a lead on Tesla’s vehicle configurator team. We were responsible for the discovery and
-        configuration flows customers used across 40-plus markets. Different
-        domain, same shape — a great many constraints underneath, and an interface that had
-        to feel simple even though it was anything but.
-      </p>
-      <p data-enter="rise" class={`mt-[22px] ${P}`}>
-        I work across the stack when it helps, know my way around design tools like Figma, and treat
-        accessibility as part of the definition of done rather than a late audit. I build
-        with AI in the loop daily — spec-first, planning, brainstorming, prototyping, refactoring; I’ve also built LLM-enhanced features that are vendor-neutral, tunable, cost-tracked, and grounded in real data.
+        For freelance clients, I work in the space between disciplines: clarifying what
+        should be built, making sensible product and UX decisions, and building the
+        frontend, backend and infrastructure needed to put it in people’s hands.
       </p>
     </div>
 
-    <aside>
+    <aside data-enter="rise" style="--d:280ms">
       <p
         data-enter="unmask"
-        style="--dur:1100ms;--d:280ms"
+        style="--dur:1100ms"
         class="border-l-2 border-accent pl-6 font-display text-pull italic
                tracking-[-0.016em] text-ink [text-wrap:balance]"
       >
         The interface is where a system either earns someone’s trust or loses it.
       </p>
-
-      <div data-enter="rise" style="--d:420ms" class={SIDE}>
-        <p class={EYEBROW}>What I bring</p>
-        <p class="text-caption text-ink-3 [text-wrap:pretty]">
-          Twenty years of shipped front end. Comfort with genuinely complicated domains —
-          energy, automotive, healthcare, commerce. A design sensibility that came from
-          being a real part of the design process, not just executing.
-        </p>
-      </div>
-
-      {/*
-        Trimmed to a single orienting line. Spec §14 moves detailed
-        technology lists to the résumé — the mock carried three
-        separate inventories on the homepage, which is the toolkit
-        section the redesign set out to remove.
-      */}
-      <div data-enter="rise" style="--d:420ms" class={SIDE}>
-        <p class={EYEBROW}>Mostly working in</p>
-        <p class="text-caption text-ink-3 [text-wrap:pretty]">
-          React · TypeScript · Node · Tailwind · Figma. The full list, and the twenty-plus years
-          of it, lives on the <a class="ul-draw text-accent hover:text-accent-strong" href="#cv">CV</a>.
-        </p>
-      </div>
     </aside>
+  </div>
+
+  <div data-enter="rise" style="--d:360ms" class="processFlow mt-[clamp(64px,9vw,112px)] border-t border-ink pt-[clamp(26px,3.5vw,42px)]">
+    <div class="flex items-end justify-between gap-8 max-md:block">
+      <div>
+        <p class={EYEBROW}>A typical process</p>
+        <h3 class="max-w-[18ch] font-display text-[clamp(28px,3.4vw,48px)] leading-[1.02] tracking-[-0.025em] text-ink [text-wrap:balance]">
+          From an unclear idea to a working product.
+        </h3>
+      </div>
+      <p class="max-w-[28rem] pb-1 text-caption text-ink-3 [text-wrap:pretty] max-md:mt-5">
+        The stages overlap. Decisions move forward, feedback moves back, and implementation
+        often reveals the thing that needs another pass.
+      </p>
+    </div>
+
+    <div class="relative mt-[clamp(38px,5vw,64px)]">
+      <span
+        data-enter="wipe"
+        style="--d:180ms;--dur:1000ms"
+        class="processTrack absolute top-[31px] right-[10%] left-[10%] h-px bg-rule
+               max-md:top-8 max-md:right-auto max-md:bottom-8 max-md:left-[31px] max-md:h-auto max-md:w-px"
+        aria-hidden="true"
+      ><i class="processSignal"></i></span>
+      <ol data-stagger class="relative grid grid-cols-5 gap-[clamp(18px,3vw,48px)] max-md:grid-cols-1 max-md:gap-8">
+        {PROCESS.map((step, i) => (
+          <li data-enter="rise" class="processStep max-md:grid max-md:grid-cols-[64px_1fr] max-md:gap-5">
+            <div
+              class:list={[
+                'processGlyph relative z-10 flex size-16 items-center justify-center border bg-paper',
+                i === PROCESS.length - 1 ? 'border-accent text-accent' : 'border-rule text-muted',
+              ]}
+            >
+              <span class="absolute top-1.5 left-2 text-[8px] font-semibold tracking-[0.08em]">{step.n}</span>
+              <svg viewBox="0 0 32 32" class="mt-1 size-8" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true">
+                {i === 0 && (
+                  <>
+                    <path d="M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6" />
+                    <circle cx="16" cy="16" r="3.25" />
+                  </>
+                )}
+                {i === 1 && (
+                  <>
+                    <path d="M7 10h18M7 16h13M7 22h16" />
+                    <circle cx="25" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="20" cy="16" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="23" cy="22" r="1.5" fill="currentColor" stroke="none" />
+                  </>
+                )}
+                {i === 2 && (
+                  <>
+                    <rect x="5.5" y="7" width="21" height="18" rx="1" />
+                    <path d="M5.5 12h21M12.5 12v13M16 9.5h.01M19 9.5h.01" />
+                  </>
+                )}
+                {i === 3 && (
+                  <>
+                    <path d="M9 9l7 7 7-7M9 23l7-7 7 7" />
+                    <circle cx="9" cy="9" r="2.25" /><circle cx="23" cy="9" r="2.25" />
+                    <circle cx="16" cy="16" r="2.25" /><circle cx="9" cy="23" r="2.25" />
+                    <circle cx="23" cy="23" r="2.25" />
+                  </>
+                )}
+                {i === 4 && (
+                  <>
+                    <path d="M7 24h18M10 21L23 8M15 8h8v8" />
+                    <circle cx="10" cy="21" r="2.25" fill="currentColor" stroke="none" />
+                  </>
+                )}
+              </svg>
+            </div>
+            <div class="mt-5 max-md:mt-0">
+              <h4 class="font-display text-[clamp(22px,2vw,30px)] tracking-[-0.02em] text-ink">
+                {step.title}
+              </h4>
+              <p class="mt-2 max-w-[16rem] text-caption leading-relaxed text-ink-3 [text-wrap:pretty]">
+                {step.body}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </section>

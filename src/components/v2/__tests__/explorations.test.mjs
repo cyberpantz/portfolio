@@ -37,6 +37,9 @@ test('La luna no se vende is listed, and its page frames the game file that ship
   assert.ok(src, 'the page has no iframe');
   assert.ok(existsSync(join(root, 'public', src.replace(/\/$/, '/index.html'))), `${src} is not in public/`);
   assert.match(page, /allow="[^"]*autoplay[^"]*fullscreen/, 'the frame must allow autoplay and fullscreen for the band and the F key');
+  const og = page.match(/ogImage="([^"]+)"/)?.[1];
+  assert.ok(og, 'the page has no share image of its own');
+  assert.ok(existsSync(join(root, 'public', og)), `${og} is not in public/`);
 });
 
 if (failures.length) process.exit(1);
