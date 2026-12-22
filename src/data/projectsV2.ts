@@ -352,7 +352,7 @@ const vittlesAdmin: Backstage = {
   eyebrow: 'Running the alpha',
   title: 'The admin',
   paragraphs: [
-    'Vittles is a closed alpha, and the admin is where it is run: who gets in, which AI-written recipes go live, what the AI costs, and what every email says.',
+    'Vittles is in public alpha, and the admin is where it is run: who gets in, which AI-written recipes go live, what the AI costs, and what every email says.',
     'Each AI job, from trip ideas to the meal plan, runs on a model chosen for it from Anthropic, Google or OpenAI. A swap takes effect on the next call, and before one is made, every alternative is priced against that job’s real calls from the last 30 days.',
   ],
   hero: {
@@ -432,7 +432,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     n: '01',
     name: 'Vittles',
     year: '2026',
-    status: 'Launching soon',
+    status: 'Public alpha',
     tag: 'Group meal planning for backpacking and camping trips.',
     cover: vittlesPoster,
     coverAlt: 'A lit tent under a starry sky in a pine valley, with Vittles’ line “Eat well. Go far. Together.”',
