@@ -26,9 +26,11 @@ import { PLATE_FONTS } from '../components/v2/projects/IdentityPlate';
 
   <Masthead />
 
+  <canvas id="sky" aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 size-full"></canvas>
+
   {/* scroll-margin clears the sticky masthead; it grows a second row
       below lg, so the offset grows with it */}
-  <main id="main" class="[&_section]:scroll-mt-21 max-lg:[&_section]:scroll-mt-33">
+  <main id="main" class="relative z-10 [&_section]:scroll-mt-21 max-lg:[&_section]:scroll-mt-33">
     <Opening />
     <About />
     <Projects />
@@ -40,5 +42,9 @@ import { PLATE_FONTS } from '../components/v2/projects/IdentityPlate';
   <script>
     import { initEntrances } from '../components/v2/entrances';
     initEntrances();
+    import { startSky } from '../components/v2/sky/sky';
+    const sky = document.getElementById('sky');
+    const skyBtn = document.getElementById('sky-btn');
+    if (sky instanceof HTMLCanvasElement) startSky(sky, skyBtn instanceof HTMLButtonElement ? skyBtn : null);
   </script>
 </V2Base>
