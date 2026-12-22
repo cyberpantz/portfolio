@@ -89,7 +89,9 @@ export function createLevScene(host: HTMLElement, palette: LevPalette, opts: { s
   lev.add(body, outline);
   scene.add(lev);
 
-  const floorMat = new THREE.MeshBasicMaterial({ color: '#efe4cf' });
+  // Drawn first and writing no depth: when he tilts, his flat base dips below
+  // the floor's plane, and a floor that hid it would cut his outline away there.
+  const floorMat = new THREE.MeshBasicMaterial({ color: '#efe4cf', depthWrite: false });
   const floorGeo = new THREE.PlaneGeometry(TOY_FLOOR.x[1] - TOY_FLOOR.x[0] + 2.6, TOY_FLOOR.z[1] - TOY_FLOOR.z[0] + 2.2);
   if (opts.stage) {
     const floor = new THREE.Mesh(floorGeo, floorMat);
