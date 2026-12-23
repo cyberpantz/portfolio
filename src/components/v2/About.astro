@@ -26,15 +26,15 @@ const PROCESS = [
   >
     <div data-stagger>
       <p data-enter="rise" class={`dropcap ${P}`}>
-        I design and build digital products, usually where the underlying rules, data or
-        workflows are more complicated than the interface should feel. My background is
+        I design and build digital products. Often projects require a set of complex underlying rules, data or
+        workflows that need an intuitive interface that doesn't require the user to take on that cognitive load. My background is
         in frontend engineering, but the work rarely stops at implementation: I help
-        define the product, map the flows, design the interface and build what ships.
+        define the product, map the flows, design the interface, and build what ships.
       </p>
       <p data-enter="rise" class={`mt-[22px] ${P}`}>
         Over twenty years I’ve worked across energy, automotive, healthcare and commerce.
-        Most recently I led frontend architecture for ChargePoint’s fleet charging platform;
-        before that, I worked on Tesla’s vehicle configurator across more than forty markets.
+        I've worked with large teams and small ones too. Most recently I led frontend architecture for ChargePoint’s fleet charging platform;
+        before that, I worked on Tesla’s vehicle configurator which was deployed across more than forty markets.
         Different systems, same task: understand the constraints and make them usable.
       </p>
       <p data-enter="rise" class={`mt-[22px] ${P}`}>
@@ -70,17 +70,18 @@ const PROCESS = [
       </p>
     </div>
 
-    <div class="relative mt-[clamp(38px,5vw,64px)]">
+    <div class="processStage relative mt-[clamp(38px,5vw,64px)]">
       <span
-        data-enter="wipe"
-        style="--d:180ms;--dur:1000ms"
-        class="processTrack absolute top-[31px] right-[10%] left-[10%] h-px bg-rule
-               max-md:top-8 max-md:right-auto max-md:bottom-8 max-md:left-[31px] max-md:h-auto max-md:w-px"
+        class="processTrack absolute top-[31px] h-px bg-rule
+               max-md:top-8 max-md:right-auto max-md:bottom-8 max-md:h-auto max-md:w-px"
         aria-hidden="true"
       ><i class="processSignal"></i></span>
-      <ol data-stagger class="relative grid grid-cols-5 gap-[clamp(18px,3vw,48px)] max-md:grid-cols-1 max-md:gap-8">
+      <ol class="processList relative grid grid-cols-5 max-md:grid-cols-1 max-md:gap-8">
         {PROCESS.map((step, i) => (
-          <li data-enter="rise" class="processStep max-md:grid max-md:grid-cols-[64px_1fr] max-md:gap-5">
+          <li
+            class="processStep max-md:grid max-md:grid-cols-[64px_1fr] max-md:gap-5"
+            style={`--node-delay:${220 + i * 680}ms;--copy-delay:${650 + i * 680}ms`}
+          >
             <div
               class:list={[
                 'processGlyph relative z-10 flex size-16 items-center justify-center border bg-paper',
@@ -125,11 +126,11 @@ const PROCESS = [
                 )}
               </svg>
             </div>
-            <div class="mt-5 max-md:mt-0">
-              <h4 class="font-display text-[clamp(22px,2vw,30px)] tracking-[-0.02em] text-ink">
+            <div class="processCopy mt-5 max-md:mt-0">
+              <h4 class="processTitle font-sans text-[clamp(18px,1.6vw,24px)] font-semibold tracking-[-0.015em] text-ink">
                 {step.title}
               </h4>
-              <p class="mt-2 max-w-[16rem] text-caption leading-relaxed text-ink-3 [text-wrap:pretty]">
+              <p class="processBody mt-2 max-w-[16rem] text-caption leading-relaxed text-ink-3 [text-wrap:pretty]">
                 {step.body}
               </p>
             </div>

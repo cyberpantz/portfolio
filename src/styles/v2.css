@@ -453,9 +453,18 @@
 :root[data-anim] [data-enter='unmask']:not([data-in]) { clip-path: inset(calc(100% - 2px) -1em -1em -1em); translate: 0 0.35em; }
 :root[data-anim] [data-enter='rise']:not([data-in]) { opacity: 0; translate: 0 14px; }
 
-/* About process — one quiet route animation, then hover takes over. The
-   drawing remains fully legible with JS off and under reduced motion. */
-.processTrack { overflow: visible; }
+/* About process — one coordinated build. The route reaches each phase,
+   the node grows from it, the symbol draws, then the copy resolves. */
+.processStage { --process-gap: clamp(18px, 3vw, 48px); }
+.processList { gap: var(--process-gap); }
+.processTrack {
+  left: 32px;
+  /* One column minus half the 64px node, accounting for four responsive
+     gaps distributed across five columns: the route ends at Launch's centre. */
+  right: calc(20% - 32px - clamp(14.4px, 2.4vw, 38.4px));
+  overflow: visible;
+  transform-origin: left center;
+}
 .processSignal {
   position: absolute;
   top: -3px;
@@ -467,12 +476,22 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
   opacity: 0;
 }
+:root[data-anim] .processFlow:not([data-in]) .processTrack {
+  transform: scaleX(0);
+}
+:root[data-anim] .processFlow[data-in] .processTrack {
+  animation: process-track-x 3600ms cubic-bezier(0.32, 0.02, 0.18, 1) 120ms both;
+}
 :root[data-anim] .processFlow[data-in] .processSignal {
-  animation: process-route-x 1800ms var(--ease-editorial) 650ms both;
+  animation: process-route-x 3600ms cubic-bezier(0.32, 0.02, 0.18, 1) 120ms both;
+}
+@keyframes process-track-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 @keyframes process-route-x {
   0% { left: 0; opacity: 0; }
-  8%, 88% { opacity: 1; }
+  3%, 94% { opacity: 1; }
   100% { left: 100%; opacity: 0; }
 }
 .processGlyph {
@@ -487,12 +506,39 @@
   stroke-dasharray: 64;
   stroke-dashoffset: 0;
 }
-:root[data-anim] .processStep[data-in] .processGlyph svg * {
-  animation: process-draw 900ms var(--ease-editorial) var(--d, 0ms) both;
+:root[data-anim] .processFlow:not([data-in]) .processGlyph {
+  opacity: 0;
+  transform: scaleY(0.08);
+}
+:root[data-anim] .processFlow:not([data-in]) .processTitle,
+:root[data-anim] .processFlow:not([data-in]) .processBody {
+  opacity: 0;
+  translate: 0 10px;
+}
+:root[data-anim] .processFlow[data-in] .processGlyph {
+  animation: process-sprout 520ms var(--ease-editorial) var(--node-delay) both;
+}
+:root[data-anim] .processFlow[data-in] .processGlyph svg * {
+  animation: process-draw 720ms var(--ease-editorial) calc(var(--node-delay) + 150ms) both;
+}
+:root[data-anim] .processFlow[data-in] .processTitle {
+  animation: process-copy 560ms var(--ease-editorial) var(--copy-delay) both;
+}
+:root[data-anim] .processFlow[data-in] .processBody {
+  animation: process-copy 560ms var(--ease-editorial) calc(var(--copy-delay) + 110ms) both;
+}
+@keyframes process-sprout {
+  from { opacity: 0; transform: scaleY(0.08); }
+  55% { opacity: 1; }
+  to { opacity: 1; transform: scaleY(1); }
 }
 @keyframes process-draw {
   from { stroke-dashoffset: 64; opacity: 0.15; }
   to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes process-copy {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
 }
 .processStep:hover .processGlyph {
   translate: 0 -4px;
@@ -501,13 +547,28 @@
   box-shadow: 0 14px 30px color-mix(in srgb, var(--ink) 9%, transparent);
 }
 @media (max-width: 767px) {
+  .processTrack {
+    right: auto;
+    left: 31px;
+    transform-origin: center top;
+  }
   .processSignal { top: 0; left: -3px; }
+  :root[data-anim] .processFlow:not([data-in]) .processTrack {
+    transform: scaleY(0);
+  }
+  :root[data-anim] .processFlow[data-in] .processTrack {
+    animation-name: process-track-y;
+  }
   :root[data-anim] .processFlow[data-in] .processSignal {
     animation-name: process-route-y;
   }
+  @keyframes process-track-y {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
   @keyframes process-route-y {
     0% { top: 0; opacity: 0; }
-    8%, 88% { opacity: 1; }
+    3%, 94% { opacity: 1; }
     100% { top: 100%; opacity: 0; }
   }
   .processStep:hover .processGlyph { translate: 3px 0; }
@@ -527,6 +588,16 @@
   html { scroll-behavior: auto; }
   :root[data-anim] .reveal { opacity: 1; transform: none; }
   :root[data-anim] [data-enter] { opacity: 1; translate: none; clip-path: none; }
+  .processTrack,
+  .processGlyph,
+  .processTitle,
+  .processBody {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+    animation: none !important;
+  }
+  .processSignal { display: none; }
 }
 
 /* ── form field tokens ─────────────────────────────────────
