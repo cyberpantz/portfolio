@@ -89,10 +89,48 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;background:#02020a;text-align:center;font-size:20px}
 .touch #toast{top:34%}.touch #map{width:110px;height:128px;bottom:auto;top:70px}.touch #goal{bottom:auto;top:126px;font-size:16px}
 @media(max-width:560px){#fw{right:134px;top:70px}#menuB{right:64px;padding:8px 13px}#muteB{width:42px}#title .keys{font-size:15px}#goal{font-size:16px}}
+/* Loader. Only transform and opacity move: building the world blocks the main thread, and these keep running through it. */
+#boot{position:fixed;inset:0;z-index:20;overflow:hidden;--in:cubic-bezier(.2,1.5,.4,1);--door:cubic-bezier(.76,0,.18,1)}
+#boot>b{position:absolute;left:0;right:0;height:calc(50% + 1px);background:#000;transition:transform .75s var(--door) .3s}#boot>b:first-child{top:0}#boot>b:nth-child(2){bottom:0}
+#sig{position:absolute;left:50%;top:50%;width:min(420px,72vw);display:grid;grid-template-columns:repeat(5,1fr);transform:translate(-50%,-1px);transition:opacity .25s .1s}
+#sig i{--on:0;position:relative;height:2px;color:var(--t)}
+#sig i::before,#sig i::after{content:"";position:absolute;inset:0;border-radius:2px;transform:translateY(var(--y)) rotate(var(--r)) scaleX(.72);transition:transform .5s var(--in),opacity .3s}
+#sig i::before{background:#44506a}#sig i::after{background:color-mix(in srgb,var(--t) 65%,#fff);box-shadow:0 0 6px var(--t),0 0 22px var(--t);opacity:0}
+#sig i.on::before,#sig i.on::after{transform:none}#sig i.on::before{opacity:0}#sig i.on::after{opacity:1}
+#sig svg{position:absolute;left:50%;bottom:20px;width:34px;height:34px;margin-left:-17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--t));opacity:0;transform:translateY(26px) scale(.4);transition:transform .55s var(--in),opacity .25s}
+#sig i.on svg{opacity:1;transform:none}
+#sig i:not(.on){animation:adrift 2.4s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.7s)}@keyframes adrift{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+#beam{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#fff;box-shadow:0 0 10px #fff,0 0 34px var(--cy);opacity:0;transform:scaleX(.2);transition:transform .4s cubic-bezier(.7,0,.2,1),opacity .12s}
+#boot.open{pointer-events:none}#boot.open>b:first-child{transform:translateY(-100%)}#boot.open>b:nth-child(2){transform:translateY(100%)}#boot.open #sig{opacity:0}#boot.open #beam{opacity:1;transform:none}
+#boot.open.gone #beam{opacity:0;transition:opacity .45s}
+@media(prefers-reduced-motion:reduce){#boot,#boot *,#boot *::before,#boot *::after{animation:none!important}#boot :is(i,i::before,i::after,svg){transition:opacity .3s}#sig i::before,#sig i::after,#sig svg{transform:none}#boot.open{opacity:0;transition:opacity .4s}#boot.open>b{transform:none!important}#beam{display:none}}
 </style>
+<noscript><style>#boot{display:none}</style></noscript>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
+<div id="boot" role="progressbar" aria-label="Loading Ondral" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><b></b><b></b><div id="sig" aria-hidden="true"><i style="--t:#ff26ad;--y:-13px;--r:7deg;--n:0"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="9" rx="9" ry="3"/><ellipse cx="16" cy="16" rx="12" ry="4"/><ellipse cx="16" cy="23" rx="9" ry="3"/></svg></i><i style="--t:#ffd831;--y:11px;--r:-9deg;--n:1"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="9" rx="11" ry="4"/><path d="M5 9c0 9 5 16 11 16s11-7 11-16"/></svg></i><i style="--t:#ff7526;--y:-7px;--r:-6deg;--n:2"><svg viewBox="0 0 32 32"><path d="M14 3h4v11l5 3-2 4 4 5-3 4H10l-3-4 4-5-2-4 5-3z"/><circle cx="16" cy="22" r="2"/></svg></i><i style="--t:#40ff52;--y:14px;--r:8deg;--n:3"><svg viewBox="0 0 32 32"><path d="M16 28c-9-3-12-9-12-15 5 1 8 3 9 6 0-6 1-11 3-15 2 4 3 9 3 15 1-3 4-5 9-6 0 6-3 12-12 15z"/></svg></i><i style="--t:#8e49ff;--y:-10px;--r:-8deg;--n:4"><svg viewBox="0 0 32 32"><path d="M8 27V13c0-6 4-9 8-9s8 3 8 9v14z"/><path d="M12 22l8-3-8-3 7-4"/></svg></i></div><div id="beam"></div></div>
+<script>
+// The loader: one tone lights for each fifth of the scripts that arrive, the last once main.js has drawn a frame.
+(() => {
+  const FILES = 23, STEP = 95; // scripts a full load fetches; a wrong count only changes the pace
+  const boot = document.getElementById('boot'), segs = [...boot.querySelectorAll('i')]; let lit = 0, want = 0, ready = false, over = false, timer = 0;
+  const step = () => {
+    timer = 0; if (over) return;
+    if (lit < want) { segs[lit++].classList.add('on'); boot.setAttribute('aria-valuenow', lit); timer = setTimeout(step, lit < 5 ? STEP : 420); }
+    else if (ready && lit === 5) open();
+  };
+  const go = n => { want = Math.max(want, n); if (!timer) step(); };
+  const count = () => { if (!ready) go(Math.min(4, Math.floor(performance.getEntriesByType('resource').filter(r => /\.js(\?|$)/.test(r.name)).length / FILES * 5))); };
+  const close = () => { over = true; clearInterval(poll); document.getElementById('title').inert = false; };
+  const open = () => { close(); boot.classList.add('open'); setTimeout(() => boot.classList.add('gone'), 650); setTimeout(() => boot.remove(), 1200); };
+  const poll = setInterval(count, 60);
+  addEventListener('ondral-ready', () => { ready = true; go(5); }, { once: true });
+  // Never leave the loader over a game that cannot start. main.js may already have said why.
+  window.bootFailed = () => { if (ready || over) return; close(); boot.remove(); const e = document.getElementById('err'); if (e.hidden) { e.hidden = false; e.textContent = 'Ondral could not load. Check your connection, then reload the page.'; } };
+  addEventListener('error', e => { if (/^https?:/.test(e.filename || '')) bootFailed(); }); // not only js/: a WebGL failure is reported from three.js
+})();
+</script>
 <canvas id="c" tabindex="0" aria-label="Ondral game view"></canvas>
 <div id="hud" hidden>
   <div id="stems" aria-label="Tones collected"></div>
@@ -109,7 +147,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
 </div>
 <button id="muteB" type="button" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <section id="player" aria-label="Music player" inert><div class="btns"><button id="pPrev" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button><button id="pPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button><button id="pNext" type="button" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12"/></svg></button></div><div class="now"><div id="pT"></div><div id="pS"></div><div id="pBar"></div></div><input type="range" id="pV" min="0" max="1" step=".01" value=".8" aria-label="Volume"></section>
-<main id="title">
+<main id="title" inert>
   <h1 class="neon">Ondral</h1>
   <p>The signal broke apart and the world went quiet. Find its five tones, open every door, and make it whole.</p>
   <div class="row"><button class="go" id="play" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="watch">Watch the show</button></div>
@@ -143,6 +181,6 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
 </div></div>
 <div id="err" hidden></div>
 <noscript>This game needs JavaScript.</noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="bootFailed()"></script>
 </body>
 </html>

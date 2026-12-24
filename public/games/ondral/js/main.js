@@ -488,4 +488,5 @@ function frame(ms) {
 setInterval(save, 5000);
 $('play').disabled = false; $('play').textContent = 'Play'; $('cont').hidden = !canContinue(); if (new URLSearchParams(location.search).has('debug')) window.__game = {pub, dyn, herd, party, startFinale, get fin() { return fin; },   P, get S() { return S; }, get mode() { return mode; }, get music() { return music; }, get near() { return near; }, keys, step, cam, U, composer, spawnAnimal, puzzle, feed, tc, begin, bloom, laserOn, LASERS, tileOn, TILES, shots: SHOTS, setShot(i) { shot = i; shotT = 3; } };
 requestAnimationFrame(frame);
+requestAnimationFrame(() => requestAnimationFrame(() => dispatchEvent(new Event('ondral-ready')))); // the first frame is on screen, so the loader in index.html can open
 window.claude?.hot?.snapshot?.(() => (save(), {}));
