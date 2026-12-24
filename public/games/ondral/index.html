@@ -25,12 +25,19 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #toast small{padding:0 16px;display:block;font:600 19px "Saira Semi Condensed",sans-serif;margin-top:8px;text-shadow:0 0 8px #000}
 #toast.on{opacity:1}
 #prompt{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);padding:10px 20px;border-radius:24px;background:#04060fd9;border:2px solid var(--k,var(--cy));color:#fff;font:600 18px "Saira Semi Condensed",sans-serif;pointer-events:auto;cursor:pointer;white-space:nowrap}
-#fw{position:absolute;right:112px;top:14px;pointer-events:auto;border-color:#ffd21a}
+#fw{position:absolute;right:168px;top:14px;pointer-events:auto;border-color:#ffd21a}
 #card{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));box-sizing:border-box;padding:22px 26px 24px;text-align:center;background:#04060fe0;border:2px solid var(--k,var(--mg));border-radius:22px;pointer-events:auto;animation:rise .7s cubic-bezier(.2,1.3,.4,1)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,60px)}}@media(prefers-reduced-motion:reduce){#card{animation:none}}
 #card h2{margin:0;font-size:clamp(32px,6vw,50px);line-height:1.05;color:#fff;text-shadow:0 0 8px var(--k),0 0 30px var(--k)}#card p{margin:8px 0 0}#card dl{display:flex;justify-content:center;gap:34px;margin:16px 0}#card dt{font-size:16px;opacity:.85}#card dd{margin:0;font-size:27px;font-weight:600;color:#fff}#card .row{justify-content:center;margin-top:18px}
 #hud.fin :is(#goal,#map,#stems,#count,#tacos,#menuB){display:none}
-#menuB{position:absolute;right:14px;top:14px;pointer-events:auto}
+#menuB{position:absolute;right:70px;top:14px;pointer-events:auto}
+#muteB{position:fixed;z-index:5;right:14px;top:14px;width:46px;padding:0;display:grid;place-items:center;border:1px solid #ffffff2b;background:#ffffff14;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:inset 0 1px 0 #ffffff24;color:#ffffffb8;transition:opacity .4s,color .2s,border-color .2s,background .2s,box-shadow .2s}#muteB:focus-visible{color:#fff;border-color:var(--cy)}@media(hover:hover){#muteB:hover{color:#fff;border-color:var(--cy);background:#00d9ff2e;box-shadow:0 0 18px #00d9ff8c,inset 0 0 12px #00d9ff40}#muteB:hover svg{filter:drop-shadow(0 0 5px var(--cy))}}#muteB svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#muteB .off,#muteB[aria-pressed=true] .on{display:none}#muteB[aria-pressed=true] .off{display:inline}
+#player{position:fixed;z-index:4;left:50%;bottom:16px;width:min(440px,calc(100vw - 32px));display:grid;grid-template-columns:auto 1fr 96px;gap:14px;align-items:center;padding:8px 18px 10px 10px;border-radius:18px;background:#0a0d1c80;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 8px 30px #0006;transform:translate(-50%,calc(100% + 30px));opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s .35s}
+#player.up{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}body:has(#title:not([hidden])) #player{left:auto;right:16px;transform:translate(0,calc(100% + 30px))}body:has(#title:not([hidden])) #player.up{transform:none}
+#player::before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(#ffffff26,#ffffff0a 45%,#ffffff05);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}#player .btns{display:flex}#player button{width:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;background:none;border-radius:50%;color:#ffffffb8;transition:color .2s,background .2s}#player button[hidden]{display:none}#player button:hover{color:#fff;background:#00d9ff2e}#player button:hover svg{filter:drop-shadow(0 0 5px var(--cy))}#player svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#pT{font-size:16px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pS{font-size:14px;color:#b9c5d8}#pBar{height:3px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,var(--cy) var(--p,0%),#414b64 var(--p,0%))}#player .now{min-width:0}
+@media(prefers-reduced-motion:reduce){#player{transition:none}}
+body.bare:not(.paused):not(:has(#title:not([hidden]))) #muteB{opacity:0;pointer-events:none}
 button{font:600 18px "Saira Semi Condensed",sans-serif;color:#fff;background:#04060fcc;border:2px solid var(--cy);border-radius:24px;min-height:46px;padding:8px 22px;cursor:pointer}
 button:hover{background:#06263a}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:3px}
 .go{border-color:var(--mg);background:var(--mg);color:#14000b;font-size:22px;min-height:54px;padding:8px 34px}.go:hover{background:#ff6cc4}
@@ -49,8 +56,8 @@ body.paused #hud{visibility:hidden}
 #where{margin:14px 0 4px;font-size:20px;font-weight:600;color:#fff}#next{margin:0 0 24px;color:#b9c5d8}
 #menu h3{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:600;color:#fff}
 #resume{width:100%;border-radius:12px;padding:8px 16px;background:var(--k);border-color:var(--k);color:#05060d;font-size:20px;min-height:52px}#resume:hover{background:#fff;border-color:#fff}
-#reset{margin-top:auto;border-color:#0000;background:none;border-radius:10px;padding:8px 14px;margin-left:-16px;font-size:17px;font-weight:400;color:#b9c5d8}#reset:hover{background:#ffffff14;color:#fff}
-#reset.sure{background:#ff5a5a;color:#160000;font-weight:600;margin-left:0}
+#quit{margin-top:12px}#reset{margin-top:auto}#quit,#reset{border:1px solid #ffffff2e;background:none;border-radius:12px;padding:8px 14px;align-self:stretch;text-align:center;font-size:17px;font-weight:400;color:#b9c5d8}#quit:hover,#reset:hover{background:#ffffff14;color:#fff}
+#quit.sure{background:#2a3350;color:#fff;font-weight:600}#reset.sure{background:#ff5a5a;color:#160000;font-weight:600}
 .found{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:start}#bigmap{display:block;margin-top:4px}
 #tones{list-style:none;margin:0;padding:0;display:grid;gap:8px}#tones li{display:flex;align-items:center;gap:10px;color:#8794ae;white-space:nowrap}#tones svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
 #tones .on{color:#fff}#tones .on svg{color:var(--t)}
@@ -61,11 +68,11 @@ body.paused #hud{visibility:hidden}
 .pick span{font-weight:400;font-size:16px;color:var(--k)}.pick canvas{display:none;grid-column:1/-1;width:100%;height:28px;margin-top:6px}#songs .on canvas{display:block}
 #menu .set{display:grid;grid-template-columns:92px 1fr 44px;gap:12px;align-items:center}#menu .calmL{grid-template-columns:1fr auto}#volL{margin-top:8px!important}#menu .tune div+h3{margin-top:26px}.tune h3+div{margin-top:-4px}
 #menu output{text-align:right;font-variant-numeric:tabular-nums;color:#b9c5d8}
-#menu input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:42px;margin:0;background:none;cursor:pointer}
-#menu input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#d5dfec var(--v,50%),#414b64 var(--v,50%))}
-#menu input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#414b64}#menu input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:#d5dfec}
-#menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff}
-#menu input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+:is(#menu,#player) input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:42px;margin:0;background:none;cursor:pointer}
+:is(#menu,#player) input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#d5dfec var(--v,50%),#414b64 var(--v,50%))}
+:is(#menu,#player) input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#414b64}:is(#menu,#player) input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:#d5dfec}
+:is(#menu,#player) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff}
+:is(#menu,#player) input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
 #calm{-webkit-appearance:none;appearance:none;width:46px;height:26px;margin:0;border-radius:13px;background:#414b64;position:relative;cursor:pointer;transition:background .15s}
 #calm::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}#calm:checked{background:var(--k)}#calm:checked::after{transform:translateX(20px)}
 #menu button:focus-visible,#menu label:has(:focus-visible){outline:2px solid #fff;outline-offset:2px}#menu label:focus-within:not(:has(:focus-visible)),#menu input:focus-visible{outline:none}
@@ -74,15 +81,14 @@ kbd{font:600 15px "Saira Semi Condensed",sans-serif;display:inline-grid;place-it
 .touch .keysB{display:none}
 @media(max-height:640px) and (min-width:1101px){#menu .wrap{padding-top:22px;padding-bottom:22px;row-gap:28px}}
 @media(min-width:1560px) and (min-height:860px){#menu .wrap{zoom:1.22;min-height:calc(100vh/1.22)}}
-@media(max-width:1100px){#menu .wrap{grid-template:"rail rail" auto "prog tune" auto "keys keys" auto/minmax(0,390px) minmax(0,350px);gap:36px 56px}.rail{display:grid;grid-template-columns:1fr auto;gap:0 40px;align-items:center}.rail>*{grid-column:1}#menu .rail>button{grid-column:2;margin:0;width:200px}#resume{grid-row:1/3}#reset{grid-row:3}#next{margin:0}}
-@media(max-width:820px){#menu .wrap{grid-template:"rail" auto "tune" auto "prog" auto "keys" auto/minmax(0,440px);gap:36px;padding:28px 24px;align-content:start}.rail{display:flex;align-items:stretch}#next{margin-bottom:20px}#menu .rail>button{width:100%}#menu #reset{margin-top:8px}.found{gap:24px}#menu dl{gap:24px}}
-.songs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#title .songs{margin-top:16px}.songs div{display:flex;flex-wrap:wrap;gap:8px}.songs button{min-height:44px;font-size:16px;padding:6px 16px;border-color:#5a6380}.songs button[aria-pressed=true]{border-color:var(--cy);background:#06364a}
+@media(max-width:1100px){#menu .wrap{grid-template:"rail rail" auto "prog tune" auto "keys keys" auto/minmax(0,390px) minmax(0,350px);gap:36px 56px}.rail{display:grid;grid-template-columns:1fr auto;gap:0 40px;align-items:center}.rail>*{grid-column:1}#menu .rail>button{grid-column:2;margin:0;width:200px}#resume{grid-row:1}#quit{grid-row:2}#reset{grid-row:3}#menu #quit,#menu #reset{margin-top:8px}#next{margin:0}}
+@media(max-width:820px){#menu .wrap{grid-template:"rail" auto "tune" auto "prog" auto "keys" auto/minmax(0,440px);gap:36px;padding:28px 24px;align-content:start}.rail{display:flex;align-items:stretch}#next{margin-bottom:20px}#menu .rail>button{width:100%}#menu #quit,#menu #reset{margin-top:8px}.found{gap:24px}#menu dl{gap:24px}}
 input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
 #file{position:absolute;width:1px;height:1px;opacity:0}
 #stick{position:absolute;left:26px;bottom:90px;width:120px;height:120px;border:2px solid #00d9ff66;border-radius:50%}#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#00d9ff55;border:2px solid var(--cy)}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;background:#02020a;text-align:center;font-size:20px}
 .touch #toast{top:34%}.touch #map{width:110px;height:128px;bottom:auto;top:70px}.touch #goal{bottom:auto;top:126px;font-size:16px}
-@media(max-width:560px){#title .keys{font-size:15px}#goal{font-size:16px}}
+@media(max-width:560px){#fw{right:134px;top:70px}#menuB{right:64px;padding:8px 13px}#muteB{width:42px}#title .keys{font-size:15px}#goal{font-size:16px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -98,14 +104,15 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
   <button id="prompt" hidden></button>
   <button id="fw" hidden>Fireworks</button>
   <button id="menuB">Menu</button>
-  <section id="card" aria-labelledby="cardT" hidden><h2 class="neon" id="cardT"></h2><p id="cardP"></p><dl><div><dt>Time</dt><dd id="cTime"></dd></div><div><dt>Notes</dt><dd id="cNotes"></dd></div><div><dt>Animals</dt><dd id="cHerd"></dd></div></dl><p id="cardN"></p><div class="row"><button class="go" id="join">Join the party</button><button id="again">Play it again</button></div></section>
+  <section id="card" aria-labelledby="cardT" hidden><h2 class="neon" id="cardT"></h2><p id="cardP"></p><dl><div><dt>Time</dt><dd id="cTime"></dd></div><div><dt>Notes</dt><dd id="cNotes"></dd></div><div><dt>Animals</dt><dd id="cHerd"></dd></div></dl><p id="cardN"></p><div class="row"><button class="go" id="join">Join the party</button><button id="end">End game</button></div></section>
   <div id="stick" hidden><i></i></div>
 </div>
+<button id="muteB" type="button" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<section id="player" aria-label="Music player" inert><div class="btns"><button id="pPrev" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button><button id="pPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button><button id="pNext" type="button" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12"/></svg></button></div><div class="now"><div id="pT"></div><div id="pS"></div><div id="pBar"></div></div><input type="range" id="pV" min="0" max="1" step=".01" value=".8" aria-label="Volume"></section>
 <main id="title">
   <h1 class="neon">Ondral</h1>
   <p>The signal broke apart and the world went quiet. Find its five tones, open every door, and make it whole.</p>
   <div class="row"><button class="go" id="play" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="watch">Watch the show</button></div>
-  <div class="songs" role="group" aria-labelledby="songL0"><span id="songL0">Song</span><div id="songs0"></div></div>
   <div class="keys">Arrow keys to move and turn. Mouse to look. Shift to run. Space to open doors. Best with headphones.<br>This game has pulsing lights. <label><input type="checkbox" id="calm0" style="vertical-align:middle"> Use calmer visuals</label></div>
 </main>
 <div id="menu" role="dialog" aria-modal="true" aria-labelledby="menuT" hidden><div class="wrap">
@@ -114,6 +121,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--mg)}
     <p id="where"></p>
     <p id="next"></p>
     <button class="go" id="resume">Back to the game</button>
+    <button id="quit">End game</button>
     <button id="reset">Start over</button>
   </div>
   <section class="prog" aria-labelledby="hP"><h3 id="hP">Progress</h3>

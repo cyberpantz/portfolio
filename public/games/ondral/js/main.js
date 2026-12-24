@@ -9,6 +9,8 @@ import { makeAnimal, KINDS } from './animals.js';
 import { Fx } from './fx.js';
 import { Party, PALETTES } from './party.js';
 import { BAR, DRINKS, barFrame } from './bar.js';
+import { PRODUCTS, dispensaryFrame, productAt } from './dispensary.js';
+import { helloFrame } from './hello.js';
 import { Music } from './audio.js';
 
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -55,9 +57,10 @@ $('calm').checked = $('calm0').checked = calm;
 
 // ---------- audio ----------
 // Songs the player can switch between. Add one by running tools/prepare-music.mjs with --out music/<folder>.
-const SONGS = [{ id: 'descalla', name: 'Descalla', dir: 'music/' }, { id: 'balafon', name: 'Balafon Call and Response', dir: 'music/balafon/' }];
+const SONGS = [{ id: 'descalla', name: 'Descalla', dir: 'music/' }, { id: 'balafon', name: 'Balafon Call and Response', dir: 'music/balafon/' }, { id: 'unplugged', name: 'Eh-ya, Oh-ma-ya', dir: 'music/unplugged/' }];
+let preview = false; // the player was used on the title screen, so play the whole song there
 let song = 0, songBusy = false; try { song = Math.max(0, SONGS.findIndex(s => s.id === localStorage.getItem('volune-song'))); } catch { /* storage blocked */ }
-const showSongs = () => { document.querySelectorAll('[data-song]').forEach(b => { const on = +b.dataset.song === song && !music?.track; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); const own = !!music?.track; $('own').classList.toggle('on', own); $('ownS').textContent = own ? 'Playing' : ''; if (!own) $('ownT').textContent = 'Play my own track'; };
+const showSongs = () => { document.querySelectorAll('[data-song]').forEach(b => { const on = +b.dataset.song === song && !music?.track; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); }); const own = !!music?.track; $('own').classList.toggle('on', own); $('ownS').textContent = own ? 'Playing' : ''; if (!own) $('ownT').textContent = 'Play my own track'; showPlayer(); };
 async function setSong(i) {
   if (songBusy || mode === 'finale') return; const own = !!music?.tracks?.custom; if (i === song && !own) return; const was = song; song = i; showSongs();
   if (music) {
@@ -69,12 +72,12 @@ async function setSong(i) {
 }
 function startAudio() {
   if (ctx) { ctx.resume(); return; }
-  ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); music = new Music(ctx); music.volume.gain.value = +$('vol').value;
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); music = new Music(ctx); music.volume.gain.value = loud();
   setInterval(() => !document.hidden && music.update(), 30); setInterval(() => document.hidden && music.update(1.3), 500);
   songBusy = true; music.loadStems(SONGS[song].dir).catch(e => { console.warn('No stems, using the built-in synth.', e); music.hold = false; music.trackFor(); }).finally(() => songBusy = false).then(cueNext);
 }
 const cueNext = () => { const c = music?.stems?.man.cues, n = STEM_IDS.find(i => !S.stems.includes(i)); if (c) music.stems.prepare(c[n] ?? c.finale).catch(() => {}); };
-const applyLayers = () => { if (!music) return; music.layers = {}; for (const s of S.stems) music.layers[s] = true; if (mode === 'watch') for (const s of STEM_IDS) music.layers[s] = true; music.setMuffle(); };
+const applyLayers = () => { if (!music) return; music.layers = {}; for (const s of S.stems) music.layers[s] = true; if (mode === 'watch' || (mode === 'title' && preview)) for (const s of STEM_IDS) music.layers[s] = true; music.setMuffle(); };
 const freq = new Uint8Array(1024), wave = { kickAvg: 0, last: 0, long: .2 };
 let pulseI = 0;
 function pulse(x, z, s) { const p = U.uPulses.value[pulseI = (pulseI + 1) % 4]; p.set(x, z, 0, s); }
@@ -138,13 +141,13 @@ function drawMap(mc = mapCtx, s = 1.62, ox = 168, oy = 330) {
 // ---------- input ----------
 const keys = new Set(), look = { dx: 0, dy: 0 }, stick = { x: 0, y: 0, id: null }, cv = $('c');
 addEventListener('keydown', e => {
+  if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) return mute(!muted);
   if (mode === 'title' || e.target.matches?.('input')) return; const k = e.code; if (/^Arrow|Space/.test(k)) e.preventDefault(); if (e.repeat) return; keys.add(k);
   if (k === 'Escape' || k === 'KeyP') mode === 'watch' ? toTitle() : mode === 'finale' ? showCard() : pause(mode === 'play'); else if (mode !== 'play' && mode !== 'finale' && mode !== 'watch') return;
   else if (k === 'KeyT') setSong((song + 1) % SONGS.length);
   else if (k === 'KeyF' && mode === 'play') launch();
-  else if (mode === 'finale' && !$('card').hidden && /^(Space|Enter|KeyE)$/.test(k)) { e.preventDefault(); (e.target === $('again') ? $('again') : $('join')).click(); }
-  else if (k === 'Space' || k === 'KeyE' || k === 'Enter') { if (e.target.tagName === 'BUTTON') e.preventDefault(); interact(); } else if (k === 'KeyH') $('hud').style.opacity = $('hud').style.opacity === '0' ? 1 : 0;
-  else if (k === 'KeyM') { const v = $('vol'); v.value = +v.value ? 0 : .8; setVol(); }
+  else if (mode === 'finale' && !$('card').hidden && /^(Space|Enter|KeyE)$/.test(k)) { e.preventDefault(); (e.target === $('end') ? $('end') : $('join')).click(); }
+  else if (k === 'Space' || k === 'KeyE' || k === 'Enter') { if (e.target.tagName === 'BUTTON') e.preventDefault(); interact(); } else if (k === 'KeyH') $('hud').style.opacity = document.body.classList.toggle('bare') ? 0 : 1;
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 const drag = new Map();
@@ -162,20 +165,49 @@ cv.addEventListener('pointermove', e => {
 const up = e => { drag.delete(e.pointerId); if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').firstElementChild.style.transform = ''; } };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 $('prompt').onclick = () => { interact(); cv.focus(); };
-const setVol = () => music && music.volume.gain.setTargetAtTime(+$('vol').value, ctx.currentTime, .03); $('vol').oninput = setVol; $('sens').oninput = e => sens = +e.target.value;
+let muted = false; try { muted = localStorage.getItem('ondral-muted') === '1'; } catch { /* storage blocked */ }
+function loud() { return muted ? 0 : +$('vol').value; }
+const setVol = () => music && music.volume.gain.setTargetAtTime(loud(), ctx.currentTime, .03);
+function mute(on) { muted = on; try { localStorage.setItem('ondral-muted', on ? '1' : '0'); } catch { /* fine without it */ } $('muteB').setAttribute('aria-pressed', String(on)); setVol(); slide(); }
+$('muteB').onclick = () => { mute(!muted); if (mode === 'play') cv.focus(); }; $('vol').oninput = () => muted ? mute(false) : setVol(); // moving the slider brings the sound back $('sens').oninput = e => sens = +e.target.value;
 const setCalm = e => { calm = $('calm').checked = $('calm0').checked = e.target.checked; }; $('calm').onchange = $('calm0').onchange = setCalm;
 $('file').onchange = async e => { const f = e.target.files[0]; if (!f || !music) return; try { await music.loadTrack(await f.arrayBuffer(), 'custom'); $('ownT').textContent = f.name.replace(/\.\w+$/, ''); showSongs(); pause(false); toast('Now playing', f.name); } catch { toast('That file would not play', 'Try an MP3 or WAV.'); pause(false); } e.target.value = ''; };
-for (const box of ['songs', 'songs0']) $(box).append(...SONGS.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; if (box === 'songs') b.className = 'pick', b.append(document.createElement('span'), document.createElement('canvas')); b.dataset.song = i; b.onclick = () => setSong(i); return b; })); showSongs();
-$('fw').onclick = () => { launch(); cv.focus(); }; $('join').onclick = () => endFinale(); $('again').onclick = () => startFinale();
-$('reset').onclick = () => { if (!$('reset').classList.contains('sure')) { $('reset').classList.add('sure'); $('reset').textContent = 'Erase my progress'; return; } begin(null); }; $('menuB').onclick = () => mode === 'watch' ? toTitle() : pause(true); $('resume').onclick = () => pause(false);
+$('songs').append(...SONGS.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; b.className = 'pick'; b.append(document.createElement('span'), document.createElement('canvas')); b.dataset.song = i; b.onclick = () => setSong(i); return b; })); showSongs();
+$('fw').onclick = () => { launch(); cv.focus(); }; $('join').onclick = () => endFinale(); $('end').onclick = () => endGame();
+const ASK = { quit: ['End game', 'Save and end game'], reset: ['Start over', 'Erase my progress'] }; // menu buttons that need a second press
+const arm = id => { for (const k in ASK) { $(k).classList.toggle('sure', k === id); $(k).textContent = ASK[k][k === id ? 1 : 0]; } }, sure = (id, go) => { $(id).onclick = () => $(id).classList.contains('sure') ? go() : arm(id); };
+sure('quit', () => endGame()); sure('reset', () => begin(null)); $('menuB').onclick = () => mode === 'watch' ? toTitle() : pause(true); $('resume').onclick = () => pause(false);
+// ---------- mini player: slides up when the cursor comes near the bottom edge ----------
+let playerHide = 0, playerDrag = false; addEventListener('pointerdown', e => { playerDrag = $('player').contains(e.target); }, true);
+function playerUp(on) { clearTimeout(playerHide); playerHide = 0; const p = $('player'); if (p.classList.contains('up') === on) return; p.classList.toggle('up', on); p.inert = !on; if (on) { showPlayer(); slide(); } }
+function playerLater() { if (!playerHide && $('player').classList.contains('up')) playerHide = setTimeout(() => playerUp(false), 500); }
+const playerOk = () => (mode === 'title' || mode === 'play' || mode === 'watch') && !document.pointerLockElement && innerWidth >= 600;
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return; if (!playerOk()) return playerUp(false); const up = $('player').classList.contains('up'), low = innerHeight - e.clientY;
+  if (e.buttons && (playerDrag || !up)) return; // dragging the volume or the view
+  if (low < (up ? 130 : 80)) playerUp(true); else playerLater();
+});
+document.documentElement.addEventListener('pointerleave', playerLater); document.addEventListener('pointerlockchange', () => document.pointerLockElement && playerUp(false));
+function showPlayer() {
+  $('pT').textContent = music?.track ? $('ownT').textContent : SONGS[song].name; $('pPlay').hidden = !!music;
+  $('pS').textContent = !music ? 'Ready to play' : songBusy ? 'Loading' : muted ? 'Muted' : 'Playing';
+}
+function playerFrame() {
+  if (!$('player').classList.contains('up')) return; if (!playerOk()) return playerUp(false); showPlayer();
+  const s = music && !music.track && !songBusy ? music.stems : null, q = s?.locate(ctx.currentTime); $('pBar').style.setProperty('--p', (q ? (q.k + q.f) / s.nBars * 100 : 0) + '%');
+}
+const playerDo = fn => () => { if (mode === 'title') preview = true; fn(); applyLayers(); if (mode === 'play') cv.focus(); };
+$('pPlay').onclick = playerDo(() => { startAudio(); showPlayer(); }); $('pPrev').onclick = playerDo(() => setSong((song + SONGS.length - 1) % SONGS.length)); $('pNext').onclick = playerDo(() => setSong((song + 1) % SONGS.length));
+$('pV').oninput = () => { $('vol').value = $('pV').value; $('vol').dispatchEvent(new Event('input')); }; $('pV').onchange = () => mode === 'play' && cv.focus();
+
 function pause(on) {
-  if (on && mode === 'play') { mode = 'pause'; openMenu(); document.exitPointerLock?.(); $('resume').focus(); }
+  if (on && mode === 'play') { mode = 'pause'; playerUp(false); openMenu(); document.exitPointerLock?.(); $('resume').focus(); }
   else if (!on && mode === 'pause') { mode = 'play'; closeMenu(); cv.focus(); }
 }
 // ---------- pause screen ----------
 $('tones').innerHTML = STEM_IDS.map(id => `<li id="tn-${id}" style="--t:${css(STEMS[id].c)}"><svg viewBox="0 0 32 32" aria-hidden="true">${ICON[id]}</svg><span></span></li>`).join('');
-const slide = () => { const v = $('vol'), q = $('sens'); v.style.setProperty('--v', v.value * 100 + '%'); q.style.setProperty('--v', (q.value - q.min) / (q.max - q.min) * 100 + '%'); $('volO').textContent = Math.round(v.value * 100) + '%'; $('sensO').textContent = (+q.value).toFixed(1) + 'x'; };
-$('vol').addEventListener('input', slide); $('sens').addEventListener('input', slide);
+const slide = () => { const v = $('vol'), q = $('sens'); v.style.setProperty('--v', v.value * 100 + '%'); q.style.setProperty('--v', (q.value - q.min) / (q.max - q.min) * 100 + '%'); { const p = $('pV'); p.value = v.value; p.style.setProperty('--v', (muted ? 0 : v.value * 100) + '%'); } $('volO').textContent = muted ? 'Muted' : Math.round(v.value * 100) + '%'; $('sensO').textContent = (+q.value).toFixed(1) + 'x'; };
+mute(muted); $('vol').addEventListener('input', slide); $('sens').addEventListener('input', slide);
 const menuInk = c => { let q = [...c]; while (.2126 * q[0] ** 2.2 + .7152 * q[1] ** 2.2 + .0722 * q[2] ** 2.2 < .3) q = q.map(v => Math.min(1, v + (1 - v) * .08)); return css(q); }; // room colour, light enough for text
 const closeMenu = () => { $('menu').hidden = true; document.body.classList.remove('paused'); };
 function openMenu() {
@@ -185,7 +217,7 @@ function openMenu() {
     const v = ROOMS.filter(onMap), x0 = Math.min(...v.map(r => r.x0)), x1 = Math.max(...v.map(r => r.x1)), z0 = Math.min(...v.map(r => r.z0)), z1 = Math.max(...v.map(r => r.z1)), c = $('bigmap'), k = Math.min((innerWidth < 480 ? 150 : 200) / ((x1 - x0) * 1.03), 190 / (z1 - z0)), w = (x1 - x0) * 1.03 * k + 4, h = (z1 - z0) * k + 4;
     c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px'; drawMap(c.getContext('2d'), k * 2, 4 - x0 * 1.03 * k * 2, 4 - z0 * k * 2);
   }
-  $('where').textContent = room ? `You are in ${room.name}` : 'Between rooms'; $('next').textContent = goal(); $('reset').classList.remove('sure'); $('reset').textContent = 'Start over';
+  $('where').textContent = room ? `You are in ${room.name}` : 'Between rooms'; $('next').textContent = goal(); arm();
   for (const id of STEM_IDS) { $('tn-' + id).classList.toggle('on', has(id)); $('tn-' + id).lastChild.textContent = has(id) ? STEMS[id].name : 'Not found yet'; }
   $('mNotes').innerHTML = of(S.notes.length, NOTES.length); $('mHerd').innerHTML = of(S.herd.length, KINDS.length); $('mTacos').textContent = S.tacos; $('mTime').innerHTML = min ? `${min} <small>min</small>` : `${Math.floor(S.time)} <small>s</small>`;
   $('keyF').hidden = !(perfect() && S.done);
@@ -209,13 +241,14 @@ $('menu').addEventListener('keydown', e => { // arrows walk the menu, so nobody 
 
 // ---------- flow ----------
 function begin(state) {
-  startAudio(); $('title').hidden = true; closeMenu(); $('hud').hidden = false; $('menuB').textContent = 'Menu'; mode = 'play'; S = Object.assign(fresh(), state || {}); $('card').hidden = true; $('hud').classList.remove('fin'); party.stop(); partyAt = 0; tc.fly.length = 0; pub.t = -1; pub.level = 0; tc.move = S.fed ? 1 : 0; cueNext(); [P.x, P.z, P.yaw] = S.pos; P.pitch = P.vx = P.vz = P.y = P.fall = 0; room = null;
+  startAudio(); $('title').hidden = true; closeMenu(); $('hud').hidden = false; $('menuB').textContent = 'Menu'; mode = 'play'; S = Object.assign(fresh(), state || {}); $('card').hidden = true; $('hud').classList.remove('fin'); preview = false; party.stop(); partyAt = 0; tc.fly.length = 0; pub.t = -1; pub.level = 0; tc.move = S.fed ? 1 : 0; cueNext(); [P.x, P.z, P.yaw] = S.pos; P.pitch = P.vx = P.vz = P.y = P.fall = 0; room = null;
   puzzle.step = 0; puzzle.solved = has('guitar'); puzzle.lamps.clear(); if (has('voice')) LAMPS.forEach((_, i) => puzzle.lamps.add(i)); for (const a of herd.splice(0)) scene.remove(a.g);
   for (const id in dyn.doors) { const d = dyn.doors[id]; d.seq = null; d.crack = 0; d.target = d.open = S.doors.includes(id) ? 1 : 0; d.col.off = !!d.open; }
   music.finale = S.done; applyLayers(); hud(); cv.focus(); nextAnimal = U.uTime.value + 14; grade.uniforms.uFade.value = 1;
   if (S.done && perfect() && !S.party) { partyAt = U.uTime.value + 3; toast('Every note found', 'Your party is about to start.', [1, .8, .1], 3); }
 }
-function toTitle() { mode = 'title'; $('hud').hidden = true; $('title').hidden = false; $('hud').classList.remove('watch'); shotT = 0; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* none */ } $('cont').hidden = !saved?.stems?.length; if (music) { music.finale = false; applyLayers(); } }
+function canContinue() { return ['stems', 'notes', 'doors', 'herd'].some(k => saved?.[k]?.length); }
+function toTitle() { mode = 'title'; $('hud').hidden = true; $('title').hidden = false; $('hud').classList.remove('watch'); shotT = 0; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* none */ } $('cont').hidden = !canContinue(); if (music) { music.finale = false; applyLayers(); } }
 $('play').onclick = () => begin(null); $('cont').onclick = () => begin(saved);
 $('watch').onclick = () => { startAudio(); $('title').hidden = true; mode = 'watch'; shotT = 0; music.finale = true; applyLayers(); music.buildUp(); $('hud').hidden = false; $('menuB').textContent = 'Exit'; $('goal').textContent = $('count').textContent = ''; for (const id of STEM_IDS) $('st-' + id).classList.add('on'); mapCtx.clearRect(0, 0, 336, 392); toast('Sit back', 'Press Escape to leave', [1, 0, .6]); $('fw').hidden = true; };
 
@@ -270,6 +303,12 @@ function order() {
 }
 function eatTaco() {
   music.crunch(); S.eat--; if (S.eat > 0) toast('One taco down', 'The street has stopped spinning. Mostly.', [1, .8, .1], 2.4); else { S.drunk = S.eat = 0; music.win(); toast('Steady again', 'You can leave whenever you like. Or go back for another.', [.15, 1, .3], 3); for (const a of herd) if (a.fly) a.until = U.uTime.value + 1; } hud(); save();
+}
+// ---------- dispensary ----------
+let browsing = -1; // the product whose name was last shown; stepping away resets it
+function dispensary(t) {
+  dispensaryFrame(dyn, t); if (mode !== 'play') return; const i = productAt(P.x, P.z); if (i < 0) { browsing = -1; return; }
+  if (i !== browsing && toastT <= 0) { browsing = i; const p = PRODUCTS[i]; toast(p.name, p.sub, p.c, 3); }
 }
 function drinks(dt, t) {
   const B = dyn.bar, live = mode === 'play' || mode === 'pause', want = live && S.drunk ? [0, .45, .72, 1][S.drunk] * (S.eat > 1 ? 1 : .5) : 0; if (Math.abs(want - (pub.want ?? 0)) > .001) { pub.want = want; music?.tipsy(want); } pub.level = damp(pub.level, want, .9, dt); B.hail *= Math.exp(-dt * 1.1);
@@ -353,6 +392,10 @@ function showCard() {
 function endFinale() {
   if (mode !== 'finale') return; $('card').hidden = true; $('hud').classList.remove('fin'); mode = 'play'; P.x = 0; P.z = -123; P.yaw = P.pitch = P.vx = P.vz = P.y = P.fall = 0; room = ROOM.drop; if (!S.seen.includes('drop')) S.seen.push('drop'); for (const a of herd) if (S.herd.includes(a.kind)) a.met = true; else a.until = U.uTime.value + 60; nextAnimal = U.uTime.value + 60; grade.uniforms.uFade.value = .6; hud(); save(); cv.focus();
 }
+function endGame() { // from the ending card or the menu: save, then go back to the title screen
+  if (mode === 'finale') endFinale(); else if (mode === 'pause') { pause(false); save(); } else return;
+  P.fall = 0; $('toast').classList.remove('on'); for (const a of herd.splice(0)) scene.remove(a.g); toTitle(); $($('cont').hidden ? 'play' : 'cont').focus({ preventScroll: true });
+}
 // The ending is cut like a music video: a new camera move every four bars after the drop.
 const CUTS = [
   q => [[Math.sin(q * 1.4) * 17, 3 + q * 3, -138 + Math.cos(q * 1.4) * 17], [0, 8, -141]], q => [[-15 + q * 8, 1.1, -131 + q * 3], [2, 6 + q * 3, -141]], q => [[14 - q * 28, 10 + Math.sin(q * 3.1) * 3, -114], [0, 9, -146]],
@@ -430,10 +473,10 @@ function step(dt) {
   if (mode === 'play') move(dt); else look.dx = look.dy = 0;
   if (mode === 'title' || mode === 'watch') cinema(dt); else if (mode === 'finale') finaleCam(dt);
   else { cam.position.set(P.x, 1.7 + P.y + Math.sin(P.bob * 1.7) * (calm ? 0 : .045), P.z); cam.rotation.set(P.pitch, P.yaw, calm ? 0 : -(P.turn || 0) * .02); if (!calm) { cam.position.x += Math.sin(t * 71) * dropKick * .035; cam.position.y += Math.sin(t * 83) * dropKick * .035; const q = pub.level; cam.rotation.z += (Math.sin(t * .83) * .075 + Math.sin(t * 1.9) * .02) * q; cam.rotation.y += Math.sin(t * .61) * .05 * q; cam.rotation.x += Math.sin(t * .97) * .028 * q + pub.jolt * .07; cam.position.y += Math.sin(t * 1.2) * .06 * q + pub.jolt * .1; } }
-  world(dt, t); animals(dt, t); tacos(dt, t); drinks(dt, t); fx.update(dt, U.uRes.value.y * 2); celebrate(dt, t);
+  world(dt, t); animals(dt, t); tacos(dt, t); drinks(dt, t); dispensary(t); helloFrame(dyn, dt, P, mode === 'play'); fx.update(dt, U.uRes.value.y * 2); celebrate(dt, t);
   const fov = 74 + (calm ? 0 : U.uKick.value * 1.2 * U.uEnergy.value + dropKick * 9 - doorPull() * 13 + Math.sin(t * .7) * 5 * pub.level) + (keys.has('ShiftLeft') && mode === 'play' ? 4 : 0); cam.fov = damp(cam.fov, fov, 14, dt); cam.updateProjectionMatrix();
   bloom.strength = (calm ? .22 : .24) + (calm ? .04 : .14) * U.uKick.value * U.uEnergy.value + dropKick * .3; bloom.strength *= clamp(Math.min(innerWidth, innerHeight) / 620, .4, 1); const g = grade.uniforms; g.uAb.value = calm ? 0 : .012 + .05 * U.uSnare.value * U.uEnergy.value + dropKick * .12; if (!P.fall) g.uFade.value *= Math.exp(-dt * 5); g.uTint.value.multiplyScalar(Math.exp(-dt * 5));
-  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
+  playerFrame(); if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
   if (mode === 'play' && (mapT += dt) > .1) { mapT = 0; drawMap(); $('stems').style.setProperty('--b', U.uBass.value.toFixed(2)); }
 }
 function frame(ms) {
@@ -442,6 +485,6 @@ function frame(ms) {
   if (raw < .5) { frames++; if (raw > .024) slow++; if (frames > 90) { if (slow > 45 && quality > .45) { quality = Math.max(.45, quality - .18); if (quality < .6) bloom.enabled = false; resize(); } frames = slow = 0; } }
 }
 setInterval(save, 5000);
-$('play').disabled = false; $('play').textContent = 'Play'; $('cont').hidden = !saved?.stems?.length; if (new URLSearchParams(location.search).has('debug')) window.__game = {pub, dyn, herd, party, startFinale, get fin() { return fin; },   P, get S() { return S; }, get mode() { return mode; }, get music() { return music; }, get near() { return near; }, keys, step, cam, U, composer, spawnAnimal, puzzle, feed, tc, begin, bloom, laserOn, LASERS, tileOn, TILES, shots: SHOTS, setShot(i) { shot = i; shotT = 3; } };
+$('play').disabled = false; $('play').textContent = 'Play'; $('cont').hidden = !canContinue(); if (new URLSearchParams(location.search).has('debug')) window.__game = {pub, dyn, herd, party, startFinale, get fin() { return fin; },   P, get S() { return S; }, get mode() { return mode; }, get music() { return music; }, get near() { return near; }, keys, step, cam, U, composer, spawnAnimal, puzzle, feed, tc, begin, bloom, laserOn, LASERS, tileOn, TILES, shots: SHOTS, setShot(i) { shot = i; shotT = 3; } };
 requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(() => (save(), {}));

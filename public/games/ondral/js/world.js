@@ -5,7 +5,9 @@ import { Kit, U, B, C, PULSE_GLSL, NOISE, METAL, MATS } from './lines.js';
 
 const H = 7; // wall height
 import { buildBar } from './bar.js';
+import { buildDispensary } from './dispensary.js';
 import { buildPlants } from './plants.js';
+import { HELLO, buildHello } from './hello.js';
 export const ROOMS = [
   { id: 'hub', name: 'Aulix', x0: -16, x1: 16, z0: -16, z1: 16, c: C.cyan },
   { id: 'motel', name: 'Solvane', x0: 26, x1: 78, z0: -12, z1: 12, c: C.magenta },
@@ -456,7 +458,7 @@ export function buildWorld() {
   const scr = []; const screen = (x, y, z, ry, w, h, c, s) => { const g = new THREE.PlaneGeometry(w, h); const n = 4, a = new Float32Array(n * 4), d = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a.set([...c, s], i * 4); d.set([w, h], i * 2); } g.setAttribute('aC', new THREE.BufferAttribute(a, 4)); g.setAttribute('aD', new THREE.BufferAttribute(d, 2)); g.rotateY(ry); g.translate(x, y, z); scr.push(g); const m = g.clone().scale(1, -1, 1); const ac = m.attributes.aC; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) ac.array[i * 4 + j] *= .3; scr.push(m); };
   screen(36.6, 6.9, -9.05, 0, 3, 4.6, C.cyan, 1); screen(56.9, 6.6, -9.05, 0, 2.2, 3.4, C.orange, 2); screen(63, 7.6, -9.05, 0, 2, 5, C.magenta, 3); screen(51.2, 5.2, 9.05, Math.PI, 1.8, 5, C.cyan, 4); screen(34.8, 7, 9.05, Math.PI, 3, 3, C.green, 5); screen(75.9, 5.4, 11.9, Math.PI, 2, 6, C.orange, 6); screen(74.5, 5.4, -11.9, 0, 2.4, 6, C.cyan, 7);
   screen(-85.9, 5.6, -11, Math.PI / 2, 5, 2.2, C.orange, 8); screen(-85.9, 5.6, 11, Math.PI / 2, 5, 2.2, C.green, 9); for (const [i, x] of [-32, -48, -60, -72].entries()) { screen(x, 5.3, -15.9, 0, 6, 1.8, i % 2 ? C.yellow : C.cyan, 10 + i); screen(x, 5.3, 15.9, Math.PI, 6, 1.8, i % 2 ? C.cyan : C.orange, 15 + i); }
-  screen(-9, 4.2, -15.9, 0, 3, 4.4, C.cyan, 20); screen(9, 4.2, -15.9, 0, 3, 4.4, C.orange, 21); screen(-9.5, 3.6, 15.9, Math.PI, 2.4, 4.4, C.magenta, 22); screen(9.5, 3.6, 15.9, Math.PI, 2.4, 4.4, C.cyan, 23); for (const z of [-79, -45]) screen(-91.9, 5.6, z, Math.PI / 2, 5, 1.6, C.red, 24 + z);
+  screen(HELLO.x, 4.2, HELLO.z, 0, 3, 4.4, C.cyan, 20); buildHello(scene, dyn, scr.splice(-2), screenMat); screen(9, 4.2, -15.9, 0, 3, 4.4, C.orange, 21); screen(-9.5, 3.6, 15.9, Math.PI, 2.4, 4.4, C.magenta, 22); screen(9.5, 3.6, 15.9, Math.PI, 2.4, 4.4, C.cyan, 23); for (const z of [-79, -45]) screen(-91.9, 5.6, z, Math.PI / 2, 5, 1.6, C.red, 24 + z);
   { const m = new THREE.Mesh(mergeGeometries(scr), screenMat); m.frustumCulled = false; scene.add(m); }
 
   // ---- things that move ----
@@ -497,6 +499,7 @@ export function buildWorld() {
 
   scene.add(K.build());
   buildBar(scene, colliders, dyn);
+  buildDispensary(scene, colliders, dyn);
   dyn.plants = buildPlants(scene, ROOMS, LINKS);
   return { scene, colliders, dyn, sky, count: K.d.length * 2 };
 }
