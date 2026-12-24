@@ -52,8 +52,9 @@ export default async function handler(req: Request): Promise<Response> {
     const { reading } = await readVisitor(body);
     return send(200, reading);
   } catch (e) {
-    // The error only, never the visitor's words.
-    console.error('halcyon: local reader used:', e instanceof Error ? e.name : 'unknown error');
+    // Status and error type only: an error's message can quote the visitor's words.
+    const { status, type, error, name } = (e ?? {}) as any;
+    console.error('halcyon: local reader used:', status ?? name ?? 'unknown', type ?? error?.error?.type ?? '');
     return send(502, { error: 'unavailable' });
   }
 }
