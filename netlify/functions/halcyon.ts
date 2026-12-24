@@ -17,6 +17,7 @@ function valid(b: any): boolean {
     b.text.length <= 500 &&
     PHASES.includes(b.phase) &&
     (b.world === undefined || b.world === 'living' || b.world === 'corporate') &&
+    (b.body === undefined || b.body === 'flower' || b.body === 'mushrooms') &&
     Array.isArray(b.turns) &&
     b.turns.length <= 6 &&
     b.turns.every(

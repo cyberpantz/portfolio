@@ -194,7 +194,13 @@ void main(){vec4 c=texture(uS,uv0);vec2 p=vec2(uv0.x*uA,uv0.y);vec2 q=vec2(uP.x*
  float top=exp(-(uv0.y-1.02)*(uv0.y-1.02)*169.)*.012*uM*step(.7,fract(sin(floor(uv0.x*22.)*91.7+floor(uT*.4))*431.));c.x+=top;
  c.x+=texture(uTx,uv0).r*uTi;{float fb=exp(-(uv0.y-.97)*(uv0.y-.97)*60.)*smoothstep(.35,.65,h21(vec2(floor(uv0.x*9.),1.)));c.y+=uFo*.12*fb;c.x+=uFo*.07*fb;}
  c.xy*=mix(1.,.992,uM);o=clamp(c,0.,3.);}`);
-export const bg=f(`uniform sampler2D uS;uniform float uT,uM,uR,uA;uniform vec2 uC;uniform float uZ,uFar;${noise}${mood}
+export const bg=f(`uniform sampler2D uS;uniform float uT,uM,uR,uA;uniform vec2 uC;uniform float uZ,uFar,uMush;${noise}${mood}
+// The mushrooms' forest: ranks of trunks fading into mist. i is the rank, nearest last.
+float trunks(vec2 q,float i){float n=mix(9.,3.4,i/3.),x=q.x*n+i*7.3+.10*sin(q.y*2.6+i*2.),c=0.;for(int j=-1;j<=1;j++){float k=floor(x)+float(j),h=h21(vec2(k,i+3.)),w=mix(.07,.20,h21(vec2(k,i+9.)));float d=abs(x-k-.2-.6*h-(h-.5)*.5*q.y)-w*(1.+.8*exp(-q.y*9.))-.018*vn(vec2(q.y*24.,k));c=max(c,smoothstep(.022,-.022,d)*step(.22,h));}return c;}
+vec3 forest(vec3 c,vec2 uv){vec2 q=((uv-vec2(.5,.165))*uZ)*vec2(uA,1.);float y=max(q.y,0.);
+ for(int i=0;i<4;i++){float f=float(i)/3.,t=trunks(vec2(q.x,y),float(i))*mix(.40,.80,f)*smoothstep(-.02,.30+.12*f,y+.10*fbm(vec2(q.x*2.+uT*.02,f*9.)));t*=mix(1.,smoothstep(.10,.75,abs(q.x)),.35+.5*f);
+  vec3 k=mix(mix(vec3(.80,.875,.85),vec3(.50,.645,.615),f),mix(vec3(.45,.45,.52),vec3(.14,.145,.20),f),uN);k=mix(k,mix(vec3(.10,.022,.022),vec3(.010,.004,.007),f),uM);c=mix(c,k,t);}
+ float s=q.x*.92+q.y*.55;c+=mix(vec3(.10,.095,.07),vec3(.05,.05,.065),uN)*(1.-uM)*smoothstep(.52,.80,vn(vec2(s*4.2+uT*.02,1.)))*smoothstep(0.,.9,y);return c;}
 
 // One rank of towers. Returns coverage in x, lit windows in y, beacon in z.
 vec3 rank(vec2 q,float n,float sd,float hmax,float rise){
@@ -242,10 +248,12 @@ void main(){vec2 p=(uv0-uC)*vec2(uA,1.);vec4 d=texture(uS,uv0);float r=length(p)
   float ml=smoothstep(.42,.78,fbm(vec2(p.x*1.1+uT*.018,uv0.y*5.5)))*exp(-abs(h-.10)*5.5);nt=mix(nt,vec3(.71,.70,.735),ml*.65);
   nt=mix(nt,vec3(.80,.79,.82),(1.-exp(-d.x*.8))*.45);nt=mix(nt,vec3(.11,.115,.16),(1.-exp(-d.y*.8))*.45);
   float nk=smoothstep(-.05,.12,uN*1.5-fbm(p*1.8+4.)*.9-(uv0.y)*.25+.0);calm=mix(calm,nt,nk);}
+ if(uMush>0.)calm=mix(calm,forest(calm,uv0),uMush);
  calm=mix(vec3(.9333,.9451,.9373),calm,uR);
  vec3 dark=mix(vec3(.115,.010,.020),vec3(.010,.005,.010),smoothstep(.12,.72,r+.35*(fbm(p*2.+uT*.03)-.5)));
  float ix=max(d.x-.25,0.),iy=max(d.y-.25,0.);dark+=vec3(.17,.006,.02)*(1.-exp(-ix*.6))*.55+vec3(.055,.065,.012)*(1.-exp(-iy*.6))*.7;
- dark=city((uv0-vec2(.5,.165))*uZ+vec2(.5,.165),dark,uM);
+ vec3 ember=dark;if(uMush<1.)dark=city((uv0-vec2(.5,.165))*uZ+vec2(.5,.165),dark,uM);
+ if(uMush>0.){float y=max(uv0.y-.165,0.);ember+=(vec3(.42,.05,.022)*exp(-y*3.2)+vec3(.05,.07,.012)*exp(-y*1.6))*(.45+.8*fbm(p*vec2(1.6,2.6)+vec2(uT*.02,0.)))*uM;dark=mix(dark,forest(ember,uv0),uMush);}
  // ink floods in from the top and edges along a ragged front
  float fr=fbm(p*2.2+vec2(0.,uT*.03))*.9+(1.-uv0.y)*.35-r*.35+.05-.25*d.x;
  float k=smoothstep(-.03,.07,uM*1.75-fr-.12)*smoothstep(0.,.25,uR);
@@ -412,7 +420,7 @@ void main(){
  o=vec4(c,1.);}`);
 export const grassV=`
 precision highp float;
-in vec4 aA,aB;in vec2 aC;uniform float uT,uM,uG,uSnd,uGust;uniform vec3 uPt;
+in vec4 aA,aB;in vec2 aC;uniform float uT,uM,uG,uSnd,uGust,uMush;uniform vec3 uPt;
 ${mood}
 out vec3 vW,vN;out vec4 vG;
 vec3 stalk(float v,float h,vec4 a,vec4 b){
@@ -421,11 +429,11 @@ vec3 stalk(float v,float h,vec4 a,vec4 b){
  vec3 p=a.xyz+vec3(bend*h*v*v,h*v*(1.-.28*min(bend*bend,1.6)*v),b.x*.25*h*v*v);
  vec2 d=p.xy-uPt.xy;p.x+=sign(d.x+.001)*uPt.z*.55*exp(-dot(d,d)*1.6)*v;return p;}
 void main(){
- float u=position.x,v=position.y,g=smoothstep(aB.w,aB.w+.34,uG),h=mix(aA.w*(1.-.5*uM),.66+.16*fract(aB.z*7.),uK)*g;
+ float u=position.x,v=position.y,g=smoothstep(aB.w,aB.w+.34,uG),h=mix(aA.w*(1.-.5*uM),.66+.16*fract(aB.z*7.),uK)*g*(1.-.62*uMush);
  vec3 p,t;float hair=step(0.,aC.x);
  if(hair<.5){p=stalk(v,h,aA,aB);t=stalk(v+.02,h,aA,aB)-p;p.x+=u*aB.y*g*pow(max(1.-v,0.),.6)*(.55+.45*sin(min(v*4.,1.57)));}
  else{ // plume hair: rides the same stalk it is attached to
-  float at=aC.x,k=smoothstep(.55,.9,g)*(1.-.75*uM)*(1.-uK);p=stalk(at,h,aA,aB);vec3 s=normalize(stalk(at+.02,h,aA,aB)-p+1e-5);
+  float at=aC.x,k=smoothstep(.55,.9,g)*(1.-.75*uM)*(1.-uK)*(1.-uMush);p=stalk(at,h,aA,aB);vec3 s=normalize(stalk(at+.02,h,aA,aB)-p+1e-5);
   float side=sin(aC.y),L=k*.40*aA.w*.42*(1.-.6*abs(at-.80)/.2);
   vec3 o=normalize(s*1.15+vec3(side*.75,-.10*v,cos(aC.y)*.5));p+=o*L*v+vec3(side*.22*L*v*v+.05*v*v*sin(uT*1.3+aC.y*3.+at*9.),-.30*L*v*v,0.);t=o;p.x+=u*.0095*(1.-v*.7)*k;}
  vW=p;vN=normalize(vec3(-t.y,t.x,.0)*(.6*u)+vec3(0.,.25,1.));vG=vec4(v,aB.z,hair,u);
