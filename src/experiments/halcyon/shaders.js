@@ -345,6 +345,7 @@ vec3 wordart(vec3 c,vec2 uv){float t=uTw.x,ex=uTw.y;if(t<0.||ex>=1.||uv.y<.45)re
  c=mix(c,vec3(.02,.12,.32),smoothstep(.05,.6,sh)*.45);c=mix(c,vec3(1.),smoothstep(.13,.20,b));
  float yy=fract((uv.y-uRow.x)/uRow.y-.37);vec3 f=mix(vec3(.0,.22,.66),vec3(.05,.66,.95),smoothstep(.2,.8,yy));f+=.22*step(.5,yy);
  float sx=fract(t*.22-.25)*1.8-.4;f+=.75*smoothstep(.05,.0,abs(uv.x+uv.y*.35-sx-.3));return mix(c,f,g);}
+float narrow(){return 1.-smoothstep(.75,1.05,uA);}
 vec3 words(vec3 c,vec2 uv){if(uK>.5)return wordart(c,uv);
  float t=uTw.x,ex=uTw.y,span=uTw.z;if(t<0.||ex>=1.||uv.y<.45)return c;
  float n=fbm(vec2(uv.x*uA,uv.y)*9.+3.),n2=vn(vec2(uv.x*uA,uv.y)*70.),col=vn(vec2(uv.x*uA*85.,2.)),m=uM;
@@ -370,13 +371,15 @@ vec3 words(vec3 c,vec2 uv){if(uK>.5)return wordart(c,uv);
  ka=mix(ka,vec3(1.),gl*front*(1.-front)*.7*gone);
  // ---- neutral: comes into focus out of mist
  float fo=smoothstep(0.,1.,clamp(lt/2.0,0.,1.));float soft=mix(smoothstep(.0,.9,bl)*.65,texture(uTx,q).r,fo*fo);float nv=fo*(1.-smoothstep(0.,.9,ex));soft=mix(soft,bl*.8,ex);
- vec3 kn=c*(1.-.52*smoothstep(.0,.45,bl)*nv);kn=mix(kn,vec3(.985,.975,.99),soft*nv*(.94+.06*n2));kn+=vec3(.55,.54,.62)*bl*(1.-fo)*nv*.5;
+ // On a narrow screen the line lies over the bright sky and the petals, so the whole sky dims while it speaks.
+ float dusk=narrow()*smoothstep(.56,.74,uv.y)*smoothstep(0.,1.6,t)*(1.-smoothstep(0.,1.,ex));
+ vec3 kn=c*(1.-.52*smoothstep(.0,.45,bl)*nv);{float lm=dot(kn,vec3(.3,.59,.11));kn*=mix(vec3(1.),vec3(.96,.96,1.05)*min(.62,.40/max(lm,.001)),dusk);}kn=mix(kn,vec3(.985,.975,.99),soft*nv*(.94+.06*n2));kn+=vec3(.55,.54,.62)*bl*(1.-fo)*nv*.5;
  // ---- sinister: struck white-hot, cooling, running
  float run=0.,len=(.012+.12*col*col*col)*smoothstep(.5,5.,lt)*(1.+1.5*ex);
  float jt=h21(uv*uRes);for(int i=0;i<24;i++){float f=(float(i)+.35*jt)/24.;run+=mix(texture(uTx,q+vec2(0.,f*len)).r,texture(uTb,q+vec2(0.,f*len)).r,.35)*(1.-f);}run=smoothstep(.03,.34,run/12.)*smoothstep(.60,.80,col);
  float heat=exp(-max(lt-.15,0.)*1.25)*step(0.,lt);
  vec3 bone=mix(vec3(.90,.79,.72),vec3(2.6,1.25,.55),heat);
- vec3 kd=c*(1.-.55*smoothstep(.0,.6,bl)*rev*gone);
+ vec3 kd=c*(1.-.55*smoothstep(.0,.6,bl)*rev*gone)*(1.-.35*dusk);
  kd+=vec3(1.1,.10,.04)*bl*bl*rev*gone*(.22+2.2*heat+.25*uSnd);
  kd=mix(kd,vec3(.40,.012,.018)+vec3(.30,.05,.03)*run*run*run,run*rev*gone*.92*(1.-gl));
  kd=mix(kd,bone,gl*rev*gone*(.93-.35*step(.93,h21(vec2(floor(uT*14.),ord*91.)))));
@@ -410,7 +413,8 @@ void main(){
    vec3 rf=texture(uS,uv0-N.xy*.09).rgb*vec3(.55,.12,.14);
    vec3 l=vec3(.012,.003,.007)+rf*.55*(1.-th*.6)+studio(reflect(vec3(0,0,-1),N),1.)*.55;
    l+=pow(1.-hz,4.)*vec3(.30,.05,.06)*.3;
-   c=mix(c,l,smoothstep(.0012,-.0012,d));}}
+   float over=uTw.x<0.||uK>.5?0.:narrow()*texture(uTx,uv0).r*(1.-uTw.y); // drips pass behind the letters there
+   c=mix(c,l,smoothstep(.0012,-.0012,d)*(1.-over));}}
  c=orbs(c,uv0);
  float vg=length((uv0-.5)*vec2(1.05,.95));
  c*=mix(1.,1.-smoothstep(.5,1.,vg)*mix(mix(.16,.42,uN),.6,uM),uR);

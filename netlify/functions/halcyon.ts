@@ -4,6 +4,7 @@
  * The key is HALCYON_ANTHROPIC_KEY, set in Netlify.
  */
 import { hasKey, readVisitor } from '../../src/experiments/halcyon/reading.mjs';
+import { needsPlace, placeName } from '../../src/experiments/halcyon/place.mjs';
 
 const PHASES = ['before', 'turning', 'round2', 'round3', 'gift', 'after'];
 
@@ -29,7 +30,7 @@ function valid(b: any): boolean {
   );
 }
 
-export default async function handler(req: Request): Promise<Response> {
+export default async function handler(req: Request, context?: { geo?: unknown }): Promise<Response> {
   if (req.method !== 'POST') return send(405, { error: 'POST only' });
 
   // Another site must not be able to spend the key from a visitor's browser.
@@ -50,7 +51,7 @@ export default async function handler(req: Request): Promise<Response> {
   if (!hasKey()) return send(503, { error: 'no key' });
 
   try {
-    const { reading } = await readVisitor(body);
+    const { reading } = await readVisitor({ ...body, place: needsPlace(body.text, body.turns) ? placeName(context?.geo) : '' });
     return send(200, reading);
   } catch (e) {
     // Status and error type only: an error's message can quote the visitor's words.

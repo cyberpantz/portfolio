@@ -1,6 +1,7 @@
 /**
  * Runs netlify/functions/halcyon.ts at /api/halcyon under `astro dev`, which
  * does not serve Netlify functions. Not part of the build.
+ * HALCYON_CITY stands in for the city Netlify works out from the connection.
  */
 import { existsSync } from 'node:fs';
 
@@ -23,6 +24,7 @@ export function halcyonDev() {
               headers: { origin: req.headers.origin ?? '' },
               body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
             }),
+            { geo: { city: process.env.HALCYON_CITY } },
           );
           res.writeHead(out.status, { 'content-type': 'application/json' });
           res.end(await out.text());
