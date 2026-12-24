@@ -6,6 +6,7 @@ import {localRead} from './local.js';
 import {CAT_FIRST,CAT_NODES,IS_CAT,CAT_TROUBLE,catEmergency} from './cat.js';
 import {makeSofa} from './sofa.js';
 import {makeMushrooms} from './mushrooms.js';
+import {makeTopics} from './topics.mjs';
 import {cancelPiece,FIRST,WANTS_OUT,HARDSHIP,BANK} from './cancel.js';
 const $=q=>document.querySelector(q),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 // The flower comes first. "Go again" brings the other body, and so does talking about it.
@@ -15,12 +16,13 @@ let kept;try{kept=sessionStorage.getItem('halcyon-body');}catch{}
 let body=[Q.get('body'),kept].find(b=>BODIES.includes(b))||'flower',wantBody=body,morph=1;
 const SPOKEN={mushrooms:/\b(mushrooms?|shrooms?|fung(?:i|us|al)|toadstools?|truffles?|mycelium|spores?|psilocybin|chanterelles?|shiitakes?|portobellos?)\b/gi,flower:/\b(flowers?|petals?|bouquets?|tulips?|orchids?|blossoms?|florists?)\b/gi};
 // Whichever body they mention last is the one they get.
-function hearBody(s){const last=re=>[...s.matchAll(re)].at(-1)?.index??-1,m=last(SPOKEN.mushrooms),f=last(SPOKEN.flower);if(m!==f)wantBody=m>f?'mushrooms':'flower';}
+const topics=makeTopics();
+function hearBody(s){topics.hear(s);const last=re=>[...s.matchAll(re)].at(-1)?.index??-1,m=last(SPOKEN.mushrooms),f=last(SPOKEN.flower);if(m!==f)wantBody=m>f?'mushrooms':'flower';}
 let seed=11;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const gl=new T.WebGLRenderer({canvas:$('#gl'),antialias:false,powerPreference:'high-performance'});gl.autoClear=false;
 gl.debug.onShaderError=(g,p,v,f)=>console.error('SHADER',g.getShaderInfoLog(v),g.getShaderInfoLog(f));
 const cam=new T.PerspectiveCamera(35,1,.1,60);cam.position.z=11;
-const U={uMush:{value:0},uSing:{value:0},uCat:{value:0},uPup:{value:0},uHit:{value:0},uK:{value:0},uN:{value:0},uOpen:{value:0},uGust:{value:0},uDrift:{value:0},uFly:{value:0},uT:{value:0},uM:{value:0},uG:{value:0},uSnd:{value:0},uBlink:{value:0},uFl:{value:new T.Matrix4()},uCam:{value:cam.position}};
+const U={uMush:{value:0},uSing:{value:0},uCat:{value:0},uGoat:{value:0},uBot:{value:0},uPup:{value:0},uHit:{value:0},uK:{value:0},uN:{value:0},uOpen:{value:0},uGust:{value:0},uDrift:{value:0},uFly:{value:0},uT:{value:0},uM:{value:0},uG:{value:0},uSnd:{value:0},uBlink:{value:0},uFl:{value:new T.Matrix4()},uCam:{value:cam.position}};
 const mat=(v,f,u)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:v,fragmentShader:f,uniforms:u,side:T.DoubleSide});
 const scene=new T.Scene(),flowerParts=[];
 // ---- plants
@@ -91,7 +93,7 @@ const qs=new T.Scene(),qc=new T.Camera(),qm=new T.Mesh(new T.PlaneGeometry(2,2))
 const pass=(frag,u)=>{const m=mat(S.quadV,frag,Object.fromEntries(Object.entries(u).map(([k,v])=>[k,{value:v}])));m.depthTest=m.depthWrite=false;return(target,set={})=>{for(const k in set)m.uniforms[k].value=set[k];qm.material=m;gl.setRenderTarget(target);gl.render(qs,qc);}};
 const rt=(w,h,o={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false,...o});
 const v2=()=>new T.Vector2();
-const pAdv=pass(S.adv,{uV:null,uS:null,uPx:v2(),uDt:0,uDis:1}),pF=pass(S.force,{uV:null,uP:new T.Vector4(),uD:v2(),uA:1,uT:0,uM:0}),pDiv=pass(S.div,{uV:null,uPx:v2()}),pJ=pass(S.jac,{uP:null,uD:null,uPx:v2()}),pG=pass(S.grad,{uP:null,uV:null,uPx:v2()}),pI=pass(S.ink,{uTx:null,uTi:0,uFo:0,uS:null,uP:new T.Vector4(),uA:1,uT:0,uM:0,uG:0}),pBg=pass(S.bg,{uMush:0,uK:0,uZ:1,uFar:16,uN:0,uS:null,uT:0,uM:0,uR:0,uA:1,uC:v2()}),pBl=pass(S.blur,{uS:null,uD:v2(),uTh:0}),pFin=pass(S.fin,{uClaw:Array.from({length:8},()=>new T.Vector4()),uClawB:Array.from({length:8},()=>new T.Vector4()),uTrip:0,uPic:null,uOrb:Array.from({length:7},()=>new T.Vector4()),uOrbB:Array.from({length:7},()=>new T.Vector4()),uRow:v2(),uHit:0,uRage:0,uK:0,uFocus:11,uN:0,uTx:null,uTb:null,uTw:V3(-1,0,1),uS:null,uB:null,uT:0,uM:0,uR:0,uA:1,uSnd:0,uRes:v2()});
+const pAdv=pass(S.adv,{uV:null,uS:null,uPx:v2(),uDt:0,uDis:1}),pF=pass(S.force,{uV:null,uP:new T.Vector4(),uD:v2(),uA:1,uT:0,uM:0}),pDiv=pass(S.div,{uV:null,uPx:v2()}),pJ=pass(S.jac,{uP:null,uD:null,uPx:v2()}),pG=pass(S.grad,{uP:null,uV:null,uPx:v2()}),pI=pass(S.ink,{uTx:null,uTi:0,uFo:0,uS:null,uP:new T.Vector4(),uA:1,uT:0,uM:0,uG:0}),pBg=pass(S.bg,{uMush:0,uK:0,uZ:1,uFar:16,uN:0,uS:null,uT:0,uM:0,uR:0,uA:1,uC:v2()}),pBl=pass(S.blur,{uS:null,uD:v2(),uTh:0}),pFin=pass(S.fin,{uClaw:Array.from({length:8},()=>new T.Vector4()),uClawB:Array.from({length:8},()=>new T.Vector4()),uTrip:0,uPic:null,uOrb:Array.from({length:7},()=>new T.Vector4()),uOrbB:Array.from({length:7},()=>new T.Vector4()),uRow:v2(),uHit:0,uRage:0,uK:0,uFocus:11,uN:0,uTx:null,uTb:null,uTw:V3(-1,0,1),uBot:0,uS:null,uB:null,uT:0,uM:0,uR:0,uA:1,uSnd:0,uRes:v2()});
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)');let camD=11,camZ=0;let W,H,A,main,b1,b2,vel,dye,pr,dv,px=v2(),scale=Math.min(devicePixelRatio,1.5);
 function size(){const again=W3.p>=0&&W3.line;W=innerWidth;H=innerHeight;A=W/H;gl.setPixelRatio(scale);gl.setSize(W,H,false);const w=W*scale|0,h=H*scale|0;
  [main,b1,b2].forEach(x=>x?.dispose());main=rt(w,h,{depthBuffer:true,samples:4});b1=rt(w>>2,h>>2);b2=rt(w>>2,h>>2);
@@ -145,7 +147,7 @@ function step(dt){
  for(const k of ['open','gust','flood','watch','still'])G[k]*=Math.exp(-dt*(k==='flood'?1.1:.55));
  const inhale=G.hold?-.55:0;U.uOpen.value+=(G.open+inhale+POSE.open-U.uOpen.value)*Math.min(1,dt*2.6);U.uGust.value+=(G.gust-U.uGust.value)*Math.min(1,dt*2);
  ut+=dt*(1-.93*clamp(G.still*1.6));U.uFly.value+=dt*(.42-.3*nn*(1-m)+.35*m);U.uDrift.value+=dt*(K>.02?-2.4*K:m>.02?-1.6*m:1-nn)*3;
- gameTick(dt);clawTick(dt);sofaTick(dt);
+ gameTick(dt);clawTick(dt);topicTick(dt,un);sofaTick(dt);
  {const talking=W3.p>=0&&W3.o<=0&&W3.p<W3.span+1.2?1:0;U.uSing.value+=(talking-U.uSing.value)*(1-Math.exp(-dt*(talking?3:1.2)));}
  swell+=(POSE.swell-swell)*Math.min(1,dt*7);hitAmt*=Math.exp(-dt*7);U.uHit.value=hitAmt;shake*=Math.exp(-dt*5);rage+=(POSE.swell-rage)*Math.min(1,dt*3);audio?.play?.(wantBody);audio?.tension?.(POSE.swell);piece?.tick();
  U.uT.value=ut;U.uN.value=nn;U.uM.value=m;U.uG.value=g;uv.uG.value=g*(1-.35*m);ur.uG.value=m*1.1*ease((el-3)/5);U.uSnd.value=audio?.tick?audio.tick(m,nn,K):0;
@@ -174,7 +176,7 @@ function placeSeeds(){const v=tmp.clone().project(cam),e=$('#seeds'),r=.4*eye.sc
 function draw(){placeSeeds();if(isCorp()!==wasCorp){wasCorp=!wasCorp;if(W3.p>=0&&W3.line){const{p,o,next}=W3;letter(W3.line);W3.p=p;W3.o=o;W3.next=next;}}const m=U.uM.value,rv=ease((age()-1)/6),c=tmp.clone().project(cam);
  gl.setRenderTarget(main);gl.clear();pBg(main,{uMush:U.uMush.value,uK:U.uK.value,uZ:1+(cam.position.z-camD)*.028,uN:U.uN.value,uS:dye[0].texture,uT:ut,uM:m,uR:rv,uA:A,uC:new T.Vector2(c.x*.5+.5,c.y*.5+.5)});gl.setRenderTarget(main);gl.render(scene,cam);
  const d=(x,y)=>new T.Vector2(x/b1.width,y/b1.height);pBl(b1,{uS:main.texture,uD:d(1,0)});pBl(b2,{uS:b1.texture,uD:d(0,1)});pBl(b1,{uS:b2.texture,uD:d(2.4,0)});pBl(b2,{uS:b1.texture,uD:d(0,2.4)});
- pFin(null,{uClaw,uClawB,uTrip:Game.trip,uPic:pics,uOrb,uOrbB,uRow:new T.Vector2(...(W3.row||[0,1])),uHit:U.uHit.value,uRage:rage,uK:U.uK.value,uFocus:cam.position.z-tmp.z,uN:U.uN.value,uTx:ttex,uTb:tb?tb[1].texture:ttex,uTw:V3(W3.p,W3.o,W3.span),uS:main.texture,uB:b2.texture,uT:ut,uM:m,uR:rv,uA:A,uSnd:U.uSnd.value,uRes:new T.Vector2(W*scale,H*scale)});sofa.draw(gl,W,H,calmMotion.matches);
+ pFin(null,{uClaw,uClawB,uTrip:Game.trip,uPic:pics,uOrb,uOrbB,uRow:new T.Vector2(...(W3.row||[0,1])),uHit:U.uHit.value,uRage:rage,uK:U.uK.value,uFocus:cam.position.z-tmp.z,uN:U.uN.value,uTx:ttex,uTb:tb?tb[1].texture:ttex,uTw:V3(W3.p,W3.o,W3.span),uBot:U.uBot.value,uS:main.texture,uB:b2.texture,uT:ut,uM:m,uR:rv,uA:A,uSnd:U.uSnd.value,uRes:new T.Vector2(W*scale,H*scale)});sofa.draw(gl,W,H,calmMotion.matches);
  const k=U.uN.value>.45;const fo=$('#file');fo.style.opacity=M.lock||A<1&&W3.p>=0?0:ease((m-.6)/.3);if(m>.6&&(draw.n=(draw.n||0)+1)%12===0){const s=(performance.now()-born)/1000|0;fo.textContent=[['Observed',`${s/60|0}:${String(s%60).padStart(2,'0')}`],['Messages',Log.msg],['Requests to cancel',Log.cancel],['Granted',0],['Attempts to leave',Log.leave],['Cursor travel',`${Math.round(Log.px).toLocaleString('en-US')} px`]].map(a=>a.join('  ')).join('\n');}{const cl=$('#after').classList,cp=U.uK.value>.5;cl.toggle('corp',cp);cl.toggle('w-dark',!cp&&m>.4);cl.toggle('w-neutral',!cp&&m<=.4&&U.uN.value>.45);}$('#after').style.setProperty('--veil',U.uK.value>.5?'255,255,255':m>.4?'12,3,6':U.uN.value>.45?'38,39,52':'232,241,238');$('#after').style.setProperty('--ink',U.uK.value>.5?'#0b2f66':k?(m>.4?'#eadfd6':'#f6f3f7'):'#26343a');}
 function loop(n){const raw=(n-prev)/1000;prev=n;if(!window.__hold){step(clamp(raw,.001,.05));draw();if(++frames>90&&raw>.026&&raw<.2)slow++;else slow=Math.max(0,slow-.5);if(slow>50&&scale>.7){scale*=.8;slow=0;size();}}requestAnimationFrame(loop);}
 async function wake(dot,then=()=>say('There you are.'),ms=9500){if(started)return;started=1;
@@ -239,6 +241,9 @@ function gameTick(dt){Game.t+=dt;const want=calmMotion.matches?0:Game.dose;Game.
 const uClaw=Array.from({length:8},()=>new T.Vector4()),uClawB=Array.from({length:8},()=>new T.Vector4());let clawN=0,healing=false;
 // x runs 0..1 across the screen, size is a share of its height.
 function claw(x,y,ang,size,delay=0,brief=false){size*=Math.min(1,.16+A*.6);const i=clawN++%8;healing=false;setTimeout(()=>{if(healing)return;uClaw[i].set(x*A,y,ang,size);uClawB[i].set(calmMotion.matches?1.2:0,1,brief?1.6:9,0);shake=Math.max(shake,.25+size*.7);audio?.rip?.(size);},delay);}
+// The cat's piece and the corporate world each bring an eye of their own, so these give way to both.
+let botV=0;
+function topicTick(dt,un){const free=!exit&&!M.lock&&piece?.kind!=='cat';U.uGoat.value+=clamp((free&&topics.on('goat')&&!topics.on('bot')?1:0)-U.uGoat.value,-dt*.6,dt*.6);botV+=clamp((free&&topics.on('bot')?1:0)-botV,-dt/3.2,dt/3.2);U.uBot.value=ease(botV)*un;}
 function clawTick(dt){const on=piece?.kind==='cat'?1:0;U.uCat.value+=clamp(on-U.uCat.value,-dt*.6,dt*.6);U.uPup.value+=(POSE.pup-U.uPup.value)*(1-Math.exp(-dt*3));
  for(const b of uClawB){if(b.y<=0)continue;b.x=Math.min(1.2,b.x+dt*4.2);if(b.z>0&&(b.z-=dt)<=0)b.z=-1;if(healing||b.z<0)b.y=Math.max(0,b.y-dt*.3);}}
 const CLAWS={sprint:[[.16,.56,.95,.18],[.86,.54,1.0,.18]]};
@@ -281,8 +286,8 @@ function apply(r){
 let asked=0;
 async function read(text,phase){const first=turnsSaid.find(t=>t.role==='user')?.content||text;
  const t0=performance.now();let r;
- try{if(++asked>30)throw new Error('enough');const res=await fetch('/api/halcyon',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,500),phase,world:isCorp()?'corporate':'living',body:wantBody,turns:turnsSaid.slice(-6)}),signal:AbortSignal.timeout(9000)});if(!res.ok)throw new Error(res.status);r=await res.json();r.by='claude';}
- catch(e){r=localRead(text,phase,first,Game.kept.map(k=>k.f));r.by='local';if(wantBody==='mushrooms')r.line=r.line.replace('a petal','a gill');}
+ try{if(++asked>30)throw new Error('enough');const res=await fetch('/api/halcyon',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.slice(0,500),phase,world:isCorp()?'corporate':'living',body:wantBody,machine:topics.on('bot')&&!isCorp(),turns:turnsSaid.slice(-6)}),signal:AbortSignal.timeout(9000)});if(!res.ok)throw new Error(res.status);r=await res.json();r.by='claude';}
+ catch(e){r=localRead(text,phase,first,Game.kept.map(k=>k.f));r.by='local';r.line=r.line.replace('a petal',topics.on('bot')?'a blade':wantBody==='mushrooms'?'a gill':'a petal');}
  turnsSaid.push({role:'user',content:text.slice(0,500)},{role:'assistant',content:(r.line+(r.findings?.length?` [You showed: ${r.findings.map(f=>f.title+' ('+f.detail+')').join('; ')}]`:'')).slice(0,690)});r.ms=Math.round(performance.now()-t0);window.__last=r;console.log('[halcyon]',r.by,r.intent,r.intensity,r.gesture,r.ms+'ms');return r;}
 // The Cancel Anytime piece: starts in the plain chat, continues in the scene.
 let funnel=false;

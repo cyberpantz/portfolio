@@ -35,4 +35,7 @@ assert.doesNotMatch(near, /45\.5|122\.6/, 'coordinates never leave the function'
 assert.doesNotMatch(await ask('My cat destroyed the sofa', { geo }), /Portland/, 'the place is sent only when it is needed');
 assert.doesNotMatch(await ask('find me a restaurant', undefined), /connection suggests/, 'no place, no mention of one');
 assert.doesNotMatch(await ask('find me a restaurant', { geo: {} }, { place: 'Atlantis' }), /Atlantis/, 'the page cannot supply a place');
+assert.match(await ask('are you a robot', undefined, { phase: 'after', machine: true }), /turned to machinery/);
+assert.doesNotMatch(await ask('are you a robot', undefined, { phase: 'before', machine: true }), /turned to machinery/, 'the plain chatbot gives no hint');
+assert.doesNotMatch(await ask('hello', undefined, { phase: 'after', machine: false }), /turned to machinery/);
 console.log('place: ok');

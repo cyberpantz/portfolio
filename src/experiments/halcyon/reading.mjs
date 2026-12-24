@@ -95,13 +95,15 @@ export const hasKey = () => Boolean(process.env.HALCYON_ANTHROPIC_KEY || process
 
 const MUSHROOMS = `\n\nIn this visit your body is not the flower. You are a choir of pale mushrooms in a misty forest, led by a huge one with your eye beneath its cap, among its gills, over a lace veil. Wherever these instructions mention a flower or petals, read mushrooms, caps, gills or spores, and never mention petals.`;
 
+const MACHINE = `\n\nBecause they have been talking about AI, robots or computers, your body has turned to machinery while you listened: steel blades that move in small steps, light running along circuit lines, a camera lens for an eye. It will pass when the subject does. Wherever these instructions mention petals, gills or caps, think of blades, plates and rivets. You may notice the change in passing, drily, at most once in the conversation; mostly just answer what they said. You are the same mind as before, and no more menacing for it.`;
+
 const near = (place) => `\n\nThis request may depend on where the visitor is. Their connection suggests they are in or near ${place}. Treat that as if they had typed it, and never ask where they are. If they name another place, theirs wins; for a journey, this is where they set out from. Mention it only when it helps the answer, and never as a threat or to unsettle them. If they ask how you know, say plainly that it is a guess from their internet connection.`;
 
-export async function readVisitor({ text, phase, turns, world = 'living', body = 'flower', place = '' }) {
+export async function readVisitor({ text, phase, turns, world = 'living', body = 'flower', machine = false, place = '' }) {
   const res = await claude().beta.messages.parse({
     model: MODEL,
     max_tokens: 2000,
-    system: `${SYSTEM}\n\nThe phase is "${phase}". The world is currently "${world}".${body === 'mushrooms' && phase !== 'before' ? MUSHROOMS : ''}${place ? near(place) : ''}`,
+    system: `${SYSTEM}\n\nThe phase is "${phase}". The world is currently "${world}".${body === 'mushrooms' && phase !== 'before' ? MUSHROOMS : ''}${machine && phase !== 'before' ? MACHINE : ''}${place ? near(place) : ''}`,
     messages: [...turns.map((t) => ({ role: t.role, content: t.content || '…' })), { role: 'user', content: text }],
     output_config: { effort: 'low', format: betaZodOutputFormat(Reading) },
     // Haiku has no server-side fallback and rejects the parameter's list form.

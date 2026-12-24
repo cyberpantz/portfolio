@@ -19,6 +19,7 @@ function valid(b: any): boolean {
     PHASES.includes(b.phase) &&
     (b.world === undefined || b.world === 'living' || b.world === 'corporate') &&
     (b.body === undefined || b.body === 'flower' || b.body === 'mushrooms') &&
+    (b.machine === undefined || typeof b.machine === 'boolean') &&
     Array.isArray(b.turns) &&
     b.turns.length <= 6 &&
     b.turns.every(

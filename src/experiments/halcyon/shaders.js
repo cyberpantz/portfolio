@@ -6,7 +6,8 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2
 // uN runs 0 to 1 from soothing to neutral and stays at 1; uM then runs 0 to 1 from neutral to sinister.
 // uK is the corporate world. It overrides the other three, arriving as a left-to-right slide wipe.
 export const mood=`
-uniform float uN,uK;
+uniform float uN,uK,uBot;
+float tick(float t){return floor(t)+smoothstep(0.,.22,fract(t));} // servo time: still, then a quick step
 float corp(float x){return smoothstep(0.,.08,uK*1.16-.08-clamp(x,0.,1.));}
 vec3 brand(float h){return h<.36?vec3(.02,.30,.78):h<.62?vec3(.0,.62,.86):h<.84?vec3(.48,.76,.10):vec3(1.,.50,.05);}
 vec3 smoke(vec3 c){float l=dot(c,vec3(.34,.44,.22));vec3 g=mix(vec3(.085,.09,.125),vec3(.93,.915,.93),pow(clamp(l*1.02,0.,1.),1.75));return mix(g,g*vec3(1.05,.97,.98),smoothstep(.3,.7,l));}
@@ -21,6 +22,10 @@ vec3 studio(vec3 r,float m){
  vec3 calm=vec3(1.,.97,.93)*box(r,vec3(-.5,.8,.5),.72,.2)*.5+vec3(.75,.9,.88)*box(r,vec3(.9,.1,.3),.8,.15)*.3;
  vec3 dark=vec3(1.,.88,.84)*box(r,vec3(-.6,.8,.45),.90,.045)*.85+vec3(.50,.62,.16)*box(r,vec3(1.,.25,-.05),.86,.12)*.55+vec3(.30,.22,.36)*box(r,vec3(-1.,-.45,.1),.86,.13)*.22+vec3(.62,.03,.05)*box(r,vec3(.1,-1.,.3),.72,.28)*.38;
  return mix(calm,dark,m);}
+
+// Machine: brushed metal under a bright ceiling and a dark horizon. It darkens with the mood, and its lights go from cyan to red.
+vec3 steel(vec3 N,vec3 V,float m){vec3 r=reflect(-V,N);float h=r.y*.5+.5;vec3 e=mix(vec3(.24,.28,.33),vec3(.80,.84,.89),smoothstep(.22,1.,h));e*=1.-.40*exp(-(h-.50)*(h-.50)*160.);e+=.24*box(r,vec3(-.5,.6,.62),.90,.09);return mix(e*vec3(.80,.87,.94),e*vec3(.17,.13,.15)+studio(r,1.)*.13,m);}
+vec3 lamp(float m){return mix(vec3(.10,.86,1.),vec3(1.7,.16,.05),m);}
 `;
 export const petalV=`
 precision highp float;
@@ -30,6 +35,9 @@ out vec3 vW,vN;out vec2 vUv;out vec4 vI;uniform float uOpen,uHit;
 ${mood}${sway}
 vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
+// As a machine the 54 petals take fixed places: six rings of nine. Two in one place would flicker.
+float nth(){return floor(aP.y/2.39996+.5);}
+float ring(){return floor(nth()/9.);}
 vec3 shape(float u,float v){
  float k=aP.x,kind=aS.y,sd=mix(aS.x,.5,uK),L,W,base,c,cup,ruf,w,m=mix(.34*uN,1.,uM),o;
  if(kind<.5){
@@ -44,6 +52,8 @@ vec3 shape(float u,float v){
   cup=mix(.42,.6,m);ruf=mix(.24,.02,m)*k;
   float prof=mix(pow(max(sin(3.14159*pow(v,1.45)),0.),.62),pow(max(1.-v,0.),.8)*ss(0.,.16,v)*1.3,m);
   c=mix(c,.35+.25*k,uK*o);base=mix(base,mix(.62,1.38,k),uK*o);ruf*=1.-uK;cup=mix(cup,.22,uK);W*=mix(1.,.86,uK);prof=mix(prof,pow(max(sin(3.14159*pow(v,1.25)),0.),.5),uK);
+  {float q=ring()/5.;L=mix(L,mix(.78,2.55,q)*mix(.35,1.,o),uBot);W=mix(W,mix(.34,.60,q),uBot);
+   base=mix(base,mix(.80,1.46,q)+.05*sin(tick(uT*.9+q*3.)*2.1)+uOpen*.22*k-uHit*.4*k-uBlink*(1.-ss(.1,.4,k))*.75,uBot*o);c=mix(c,.10+.14*q,uBot*o);cup=mix(cup,.12,uBot);ruf*=1.-uBot;prof=mix(prof,clamp(min(.42+v*1.3,(1.-v)*3.4),0.,1.),uBot);}
   float bud=ss(.07+.05*k,.24+.05*k,uG);w=(W*prof+.012)*bud;L*=bud;
  }else if(kind<1.5){
   o=ss(aP.z,aP.z+.22,uG)*(1.-.85*m)*(1.-.25*uN)+uOpen*.15;
@@ -61,12 +71,14 @@ vec3 shape(float u,float v){
  float r=L*(cos(base)-cos(th))/c,z=L*(sin(th)-sin(base))/c;
  vec2 inn=vec2(-cos(th),sin(th));
  float e=u*u;
- float off=cup*e*w+ruf*e*v*sin(v*15.+u*2.5+sd*40.+uT*.5)+ (kind<.5?.018*k*sin(u*9.+sd*9.)*v:0.);
+ float off=cup*e*w+ruf*e*v*sin(v*15.+u*2.5+sd*40.+uT*.5)+ (kind<.5?.018*k*sin(u*9.+sd*9.)*v*(1.-uBot)+uBot*.20*(1.-abs(u))*w:0.);
  r+=inn.x*off;z+=inn.y*off;
  float R=(kind<.5)?mix(.26,.36,k):(kind>2.5?.3:.02);
- float ph=aP.y+(kind<.5?m*1.05*v*v*o:0.);
+ float ph=aP.y+(kind<.5?m*1.05*v*v*o*(1.-uBot):0.);
+ // They travel to the nearest turn of their place, and neighbouring rings then turn against each other.
+ if(kind<.5&&uBot>0.){float q=ring(),odd=mod(q,2.),to=(mod(nth(),9.)+.5*odd)*6.28318/9.+(odd*2.-1.)*.26*sin(tick(uT*.55)*.7);to+=6.28318*floor((ph-to)/6.28318+.5);ph=mix(ph,to,uBot);}
  vec2 rd=vec2(cos(ph),sin(ph));
- return vec3(rd*(r+R)+vec2(-rd.y,rd.x)*u*w,z-(kind<.5?k*.35:0.)+(kind<.5?.17*v*(.35+k)*sin(uT*.62-k*3.6)*uG:0.))*aP.w;
+ return vec3(rd*(r+R)+vec2(-rd.y,rd.x)*u*w,z-(kind<.5?k*.35:0.)+(kind<.5?.17*v*(.35+k)*sin(uT*.62-k*3.6)*uG*(1.-uBot):0.))*aP.w;
 }
 void main(){
  float u=position.x,v=position.y;
@@ -118,6 +130,15 @@ void main(){
  if(kind>2.5)dark=mix(vec3(.12,.0,.01),vec3(1.5,.16,.05),smoothstep(.86,.95,v));
  dark+=fr*vec3(.42,.09,.08)*.55;
  vec3 c=mix(calm,dark,m);
+ // It converts panel by panel, from the heart outwards.
+ {float B=smoothstep(0.,1.,clamp(uBot*2.1-.55*v-.5*h21(floor(vec2(u*2.+4.,v*8.))+floor(sd*40.)),0.,1.));if(B>0.){
+  float gr=vn(vec2(u*70.+sd*50.,v*2.5)),row=fract(v*3.+.5)-.5,au=abs(u);vec3 s=steel(normalize(N+vec3(gr-.5,.4*(gr-.5),0.)*.16),V,m)*mix(.50,1.05,d)*mix(.6,1.,ao);
+  float seam=max(1.-smoothstep(.010,.026,abs(row)),1.-smoothstep(.02,.05,au));s*=1.-.72*seam;s+=mix(vec3(.30,.34,.38),vec3(.20,.04,.03),m)*smoothstep(.84,.95,au);
+  s*=1.-.6*(1.-smoothstep(.010,.018,length(vec2((au-.74)*.22,(abs(row)-.10)/3.))));
+  float path=abs(au-mix(.30,.50,smoothstep(.46,.54,fract(v*1.5+sd)))),run=pow(.5+.5*sin(v*11.-uT*3.4+sd*6.28),10.);
+  vec3 lit=lamp(m)*(1.-smoothstep(.018,.045,path))*(.30+1.5*run+uSnd*1.6)*smoothstep(.02,.12,v)*(1.-smoothstep(.80,.92,v))*mix(.45,1.,k);
+  if(kind<.5)s+=lit;else if(kind<1.5)s+=lamp(m)*smoothstep(.80,.98,v)*.8;else if(kind<2.5)s*=.62;else s=mix(s*.7,lamp(m)*1.5,smoothstep(.86,.95,v));
+  c=mix(c,s,B);}}
  {float K=corp(vW.x/13.+.5);if(K>0.){
   vec3 bc=kind<.5?mix(mix(vec3(1.,.50,.05),vec3(.0,.66,.90),smoothstep(.10,.22,k)),vec3(.02,.28,.78),smoothstep(.45,.70,k)):kind<1.5?brand(tone):kind<2.5?vec3(.25,.66,.12):vec3(1.,.78,.10);
   vec3 pc=bc*mix(.52,1.12,d)*mix(.72,1.,smoothstep(0.,.35,v));pc=mix(pc,vec3(1.),.42*smoothstep(.45,1.,v)*step(kind,1.5));
@@ -146,12 +167,14 @@ void main(){
  N=normalize(N+.35*vec3(vn(vW.xy*9.)-.5,vn(vW.yx*8.+4.)-.5,0.));
  vec3 dark=mix(vec3(.008,.004,.007),vec3(.09,.018,.03),d*d)+studio(reflect(-V,N),1.)*(.22+.7*fr);
  dark+=uRoot*vec3(.9,.04,.03)*.5*pow(.5+.5*sin(vB*42.-uT*2.4),12.)*(1.-vB);
- vec3 c=mix(calm,dark,max(uRoot,uM));c=mix(c,vec3(.22,.60,.12)*mix(.55,1.15,d)+.35*smoothstep(.82,.88,d),corp(vW.x/13.+.5)*(1.-uRoot));
+ vec3 c=mix(calm,dark,max(uRoot,uM));
+ {float B=smoothstep(0.,1.,clamp(uBot*1.8-.8*vB,0.,1.))*(1.-uRoot);if(B>0.){float rib=fract(vB*46.);vec3 s=steel(N,V,uM)*mix(.35,.9,d)*mix(.35,1.,smoothstep(.0,.22,rib)*smoothstep(1.,.78,rib));s+=lamp(uM)*pow(.5+.5*sin(vB*30.-uT*2.6),24.)*.9;c=mix(c,s,B);}}
+c=mix(c,vec3(.22,.60,.12)*mix(.55,1.15,d)+.35*smoothstep(.82,.88,d),corp(vW.x/13.+.5)*(1.-uRoot));
  c=mix(c,haze(uM),smoothstep(-.6,-4.5,vW.z)*.72);o=vec4(c,uCam.z-vW.z);
 }`;
 export const eyeV=`out vec3 vW,vN;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const eyeF=`
-precision highp float;in vec3 vW,vN;out vec4 o;uniform float uT,uM,uSnd,uBorn,uNear,uHit,uCat,uPup;uniform vec3 uCam,uLook;
+precision highp float;in vec3 vW,vN;out vec4 o;uniform float uT,uM,uSnd,uBorn,uNear,uHit,uCat,uPup,uGoat;uniform vec3 uCam,uLook;
 ${noise}${light}${mood}
 void main(){
  vec3 N=normalize(vN),V=normalize(uCam-vW),L=normalize(uLook);
@@ -174,6 +197,18 @@ void main(){
  if(uCat>0.){vec2 e=vec2(dot(N,X),dot(N,Y));float sw=mix(.075,.60,uPup)*(1.+.25*uSnd),sh=mix(.80,.66,uPup),sl=length(e/vec2(sw*sqrt(max(1.-e.y*e.y/(sh*sh),.02))*.5+sw*.5,sh));
   float rr=length(e);vec3 ct=mix(vec3(1.25,.80,.16),vec3(.42,.66,.16),smoothstep(.25,.85,rr))*(.45+.95*f);ct+=vec3(.9,.75,.25)*exp(-max(sl-1.,0.)*7.)*.45;ct*=1.-.85*smoothstep(.80,.96,rr);
   ct=mix(vec3(.012,.010,.014),ct,smoothstep(.93,1.10,sl));ct+=vec3(1.5)*smoothstep(.13,.09,length(e-vec2(-.24,.36)))+studio(reflect(-V,N),uM)*.35;c=mix(c,ct,uCat);}
+ // A goat's: a pale gold iris and a level bar, which stays level however the head turns.
+ if(uGoat>0.){vec2 e=vec2(dot(N,X),dot(N,Y));float rr=length(e);vec2 b=vec2(.46,.105+.05*uNear+.03*uSnd),qq=abs(e)-b+.085;float bar=length(max(qq,0.))+min(max(qq.x,qq.y),0.)-.085;
+  vec3 gt=mix(vec3(1.10,.84,.40),vec3(.70,.50,.22),smoothstep(.30,.86,rr))*(.55+.75*f);gt=mix(gt,gt*vec3(.88,.92,1.04),uN*(1.-uM)*.6);gt=mix(gt,gt*vec3(1.05,.52,.26),uM);gt*=.62+.38*smoothstep(.0,.16,bar);gt*=1.-.88*smoothstep(.80,.95,rr);
+  gt=mix(vec3(.014,.012,.018),gt,smoothstep(-.012,.022,bar));gt+=vec3(1.4)*smoothstep(.12,.08,length(e-vec2(-.26,.36)))+studio(reflect(-V,N),uM)*.35;c=mix(c,gt,uGoat);}
+ // A machine's: a lens, with seven aperture blades and a ring of lights that sweeps.
+ if(uBot>0.){vec2 e=vec2(dot(N,X),dot(N,Y));float rr=length(e),an=atan(e.y,e.x),s=6.28318/7.,ap=mix(.27,.17,uM)*(1.+.4*uNear+.35*uSnd-.5*uHit)*(1.+.10*sin(tick(uT*.8)*2.3));
+  float tw=an+tick(uT*.8)*.12,hx=rr*cos(mod(tw,s)-s*.5),bl=mod(tw+(rr-ap)*1.9,s);vec3 lc=lamp(uM);
+  vec3 b=mix(vec3(.035,.045,.06),vec3(.20,.25,.30),bl/s)*(.6+.7*smoothstep(ap,.62,rr));b*=1.-.7*(1.-smoothstep(.0,.035,min(bl,s-bl)*rr));
+  vec3 gl=vec3(.004,.008,.014)+mix(vec3(.10,.16,.42),vec3(.40,.05,.03),uM)*smoothstep(.0,ap,rr)*.35+lc*exp(-rr*rr*170.)*1.6;b=mix(gl,b,smoothstep(ap-.012,ap+.012,hx));b+=lc*.5*exp(-abs(hx-ap)*70.);
+  float led=smoothstep(.28,.18,abs(fract(an/6.28318*28.)-.5))*smoothstep(.030,.018,abs(rr-.70)),swp=pow(.5+.5*cos(an-uT*1.5),8.);b=mix(b,vec3(.02,.025,.03),smoothstep(.63,.65,rr));b+=lc*led*(.22+1.6*swp);
+  b=mix(b,steel(N,V,uM)*.9,smoothstep(.765,.785,rr));b*=1.-.6*(1.-smoothstep(.008,.02,abs(rr-.86)));
+  b+=vec3(.9,.97,1.)*smoothstep(.13,.10,length((e-vec2(-.26,.30))*vec2(1.,1.5)))*.8+vec3(.5,.4,.9)*smoothstep(.07,.03,length(e-vec2(.20,-.22)))*.35;c=mix(c,b,uBot);}
  c*=mix(.5,1.,smoothstep(.0,.65,dot(N,V)));
  o=vec4(mix(vec3(.0863,.1490,.1647),c,uBorn),uCam.z-vW.z);
 }`;
@@ -365,7 +400,10 @@ vec3 words(vec3 c,vec2 uv){if(uK>.5)return wordart(c,uv);
  // ---- calm: watercolour, darker where it pools at the edge
  float pool=smoothstep(.95,.35,bl)*.5+.5;
  float wash=smoothstep(.02,.55,bl)*rev*(.35+.65*front)*(.55+.9*n);
- vec3 ka=mix(c,c*mix(vec3(.72,.86,.86),vec3(.98,.74,.74),smoothstep(.35,.65,n)),clamp(wash,0.,1.)*.75*gone);
+ // Dark ink cannot be read on steel, so mist covers the top of the machine while it speaks.
+ float mist=uBot*mix(smoothstep(.63,.73,uv.y+.05*(n-.5)),smoothstep(.57,.67,uv.y+.05*(n-.5)),narrow())*smoothstep(0.,1.2,t)*(1.-smoothstep(0.,1.,ex));
+ vec3 pale=mix(c,vec3(.86,.915,.90),.80*mist);
+ vec3 ka=mix(pale,pale*mix(vec3(.72,.86,.86),vec3(.98,.74,.74),smoothstep(.35,.65,n)),clamp(wash,0.,1.)*.75*gone);
  vec3 inkc=mix(vec3(.07,.19,.23),vec3(.34,.10,.19),smoothstep(.42,.68,fbm(uv*vec2(uA,1.)*3.+8.)));
  ka=mix(ka,mix(inkc,inkc*.55,pool-.5),gl*rev*gone*(.80+.2*n2));
  ka=mix(ka,vec3(1.),gl*front*(1.-front)*.7*gone);

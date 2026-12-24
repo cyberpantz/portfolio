@@ -102,6 +102,17 @@ void main(){
  dark+=vec3(.55,.05,.04)*.35*pow(.5+.5*sin(v*14.-uT*1.6),6.);
 #endif
  vec3 c=mix(calm,dark,m);
+ {float B=smoothstep(0.,1.,clamp(uBot*2.-.5*v-.5*h21(floor(vec2(u*24.,v*7.))+floor(sd*40.)),0.,1.));if(B>0.){vec3 s=steel(normalize(N+.10*(vn(vec2(u*240.,v*4.))-.5)),V,m)*mix(.5,1.05,d)*mix(.55,1.,ao),L=lamp(m);
+#if PART==0
+  float row=fract(v*5.),pan=min(min(row,1.-row)/5.,min(fract(u*16.),1.-fract(u*16.))/16.*max(v,.1)*3.);s*=1.-.7*(1.-smoothstep(.004,.010,pan));if(inside)s*=.45;
+#elif PART==1
+  s=s*.55+L*pow(.5+.5*sin(u*16.-uT*3.4+sd*20.),10.)*(.7+uSing+uSnd);
+#elif PART==2
+  float rib=fract(v*26.);s*=mix(.4,1.,smoothstep(.0,.2,rib)*smoothstep(1.,.8,rib));s+=L*pow(.5+.5*sin(v*20.-uT*2.6+sd*9.),24.)*.6;
+#else
+  s+=L*pow(.5+.5*sin(v*14.-uT*2.4),12.)*.6;
+#endif
+  c=mix(c,s,B);}}
  {float K=corp(vW.x/13.+.5);if(K>0.){vec3 pc;
 #if PART==0
   vec2 g=vec2(u*(he>.5?16.:9.),v*4.);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;pc=mix(brand(fract(sd*3.7)),vec3(1.),smoothstep(.30,.26,length(f*vec2(max(v,.2),1.)))*step(.2,v));

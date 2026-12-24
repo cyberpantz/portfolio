@@ -6,6 +6,7 @@ cd "$DIR/../../../.."
 npx esbuild netlify/functions/halcyon.ts --bundle --format=esm --platform=node \
   --external:@anthropic-ai/sdk --external:zod --outfile="$DIR/.bundle.mjs" --log-level=warning
 node "$DIR/place.test.mjs"
+node "$DIR/topics.test.mjs"
 rm -f "$DIR"/.bundle.*
 # A crash is not a pass: absence of this line is the signal.
 echo
