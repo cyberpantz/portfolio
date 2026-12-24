@@ -125,7 +125,8 @@ function letter(line){W3.line=line;const w=W*scale|0,h=H*scale|0;tc.width=w;tc.h
  W3.row=[1-y0/h,fs*1.08/h];W3.end=(y0+(rows.length-1)*fs*1.08+fs*.28)/h;W3.rows=rows;W3.p=0;W3.o=0;W3.span=Math.min(2.8,.075*n+.4);}
 // The scene draws the words; the hidden element carries them for screen readers.
 function say(s){$('#say').textContent=s;if(W3.p<0)letter(s);else{W3.next=s;W3.p=Math.max(W3.p,W3.span+6);}}
-function wordsTick(dt){if(W3.p<0)return;W3.p+=dt;if(W3.p>W3.span+6){W3.o+=dt/(exit?1:W3.next?1.3:2.6);if(W3.o>=1){W3.p=-1;W3.o=0;if(W3.next){const s=W3.next;W3.next=null;letter(s);}}}}
+function wordsTick(dt){if(W3.p<0)return;W3.p+=dt;if(W3.p>W3.span+(Game.gift&&!W3.next?14:6)){ // the last line stays longer
+ W3.o+=dt/(exit?1:W3.next?1.3:2.6);if(W3.o>=1){W3.p=-1;W3.o=0;if(W3.next){const s=W3.next;W3.next=null;letter(s);}}}}
 size();addEventListener('resize',size);
 const look=V3(0,0,1),tmp=V3(),e1=new T.Euler();let prev=performance.now(),slow=0,frames=0,ut=0,swell=0,piece=null,hitAmt=0,rage=0,shake=0,Kv=0;
 // Leaving runs the takeover backwards, so the eye lands as the dot on the clean page.
