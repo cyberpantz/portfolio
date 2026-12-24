@@ -10,9 +10,10 @@ export function halcyonDev() {
     name: 'halcyon-dev',
     apply: 'serve',
     configureServer(server) {
-      if (existsSync('.env')) process.loadEnvFile('.env');
       server.middlewares.use('/api/halcyon', async (req, res) => {
         try {
+          // Read on each request, so adding a key needs no restart.
+          if (existsSync('.env')) process.loadEnvFile('.env');
           const chunks = [];
           for await (const c of req) chunks.push(c);
           const { default: handler } = await server.ssrLoadModule('/netlify/functions/halcyon.ts');
