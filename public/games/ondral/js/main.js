@@ -169,7 +169,8 @@ let muted = false; try { muted = localStorage.getItem('ondral-muted') === '1'; }
 function loud() { return muted ? 0 : +$('vol').value; }
 const setVol = () => music && music.volume.gain.setTargetAtTime(loud(), ctx.currentTime, .03);
 function mute(on) { muted = on; try { localStorage.setItem('ondral-muted', on ? '1' : '0'); } catch { /* fine without it */ } $('muteB').setAttribute('aria-pressed', String(on)); setVol(); slide(); }
-$('muteB').onclick = () => { mute(!muted); if (mode === 'play') cv.focus(); }; $('vol').oninput = () => muted ? mute(false) : setVol(); // moving the slider brings the sound back $('sens').oninput = e => sens = +e.target.value;
+$('muteB').onclick = () => { mute(!muted); if (mode === 'play') cv.focus(); }; $('vol').oninput = () => muted ? mute(false) : setVol(); // moving the slider brings the sound back
+$('sens').oninput = e => sens = +e.target.value;
 const setCalm = e => { calm = $('calm').checked = $('calm0').checked = e.target.checked; }; $('calm').onchange = $('calm0').onchange = setCalm;
 $('file').onchange = async e => { const f = e.target.files[0]; if (!f || !music) return; try { await music.loadTrack(await f.arrayBuffer(), 'custom'); $('ownT').textContent = f.name.replace(/\.\w+$/, ''); showSongs(); pause(false); toast('Now playing', f.name); } catch { toast('That file would not play', 'Try an MP3 or WAV.'); pause(false); } e.target.value = ''; };
 $('songs').append(...SONGS.map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; b.className = 'pick'; b.append(document.createElement('span'), document.createElement('canvas')); b.dataset.song = i; b.onclick = () => setSong(i); return b; })); showSongs();
