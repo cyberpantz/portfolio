@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { halcyonDev } from './scripts/halcyon-dev.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -27,17 +28,19 @@ export default defineConfig({
        *          revised. It builds and stays reachable by direct link, but
        *          nothing links to it, so listing it in the sitemap would be
        *          inviting crawlers to a draft. Also noindex'd at the layout.
+       *  /explorations/halcyon-scene  the frame inside /explorations/halcyon.
        */
-      filter: (page) => !/\/(v1|thanks|explorations\/tilt)\/?$/.test(page),
+      filter: (page) => !/\/(v1|thanks|explorations\/tilt|explorations\/halcyon-scene)\/?$/.test(page),
       changefreq: 'monthly',
       lastmod: new Date(),
     }),
   ],
   site: 'https://frankyoung.dev',
+  redirects: { '/explorations/chatbots': '/explorations/halcyon' },
   vite: {
     // Tailwind v4 runs as a Vite plugin rather than an Astro integration.
     // @astrojs/tailwind is retired and never declared support past Astro 5.
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), halcyonDev()],
     assetsInclude: ['**/*.glsl'],
     // Keep every hydrated island on the same React instance. This also
     // prevents Vite dependency re-optimization (for example, after adding

@@ -1,0 +1,138 @@
+---
+// The whole piece, framed by halcyon.astro. It owns its document: the takeover
+// needs the full window, and "Go again" reloads it.
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Halcyon</title><meta name="robots" content="noindex"><link rel="icon" href="data:,">
+<style is:inline>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#eef1ef;color:#16262a;font:16px/1.6 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+#gl{position:fixed;inset:0;width:100%;height:100%;visibility:hidden}
+/* The page colour and the dot's colour are repeated in the shaders, so the takeover starts without a seam. */
+#chat{position:fixed;inset:0;--col:min(860px,100vw - 48px);display:grid;grid-template-columns:var(--col);grid-template-rows:auto 1fr auto auto;justify-content:center;padding:0 0 20px}
+header{display:flex;align-items:center;padding:30px 0 0;font-size:17px;font-weight:500;letter-spacing:.01em}
+header i{width:5px;height:5px;margin:7px 0 0 3px;border-radius:50%;background:#16262a}
+#log{overflow:auto;display:flex;flex-direction:column;padding:9vh 0 30px;scrollbar-width:none}
+h1{grid-row:2;align-self:end;margin:0 0 5vh;font-weight:300;font-size:clamp(38px,6.2vw,76px);line-height:1.04;letter-spacing:-.035em;max-width:11ch}
+#chat.empty #log{display:none}#chat:not(.empty) h1,#chat:not(.empty) #chips{display:none}
+.me{font-weight:300;font-size:clamp(25px,3.3vw,38px);line-height:1.18;letter-spacing:-.022em;max-width:24ch;margin:0 0 20px}.it+.me,.chips2+.me{margin-top:44px;padding-top:30px;border-top:1px solid #16262a1f;max-width:none}
+.it{max-width:56ch;white-space:pre-wrap;color:#35474a;font-size:17px;min-height:27px}
+.dot{width:14px;height:14px;margin-top:7px;border-radius:50%;background:#16262a;animation:p 1.5s ease-in-out infinite}
+@keyframes p{50%{transform:scale(.62);opacity:.55}}
+form.box{display:flex;align-items:center;height:72px;padding:0 13px 0 26px;background:#fff;border-radius:24px;box-shadow:0 0 0 1px #16262a2b,0 10px 30px -12px #16262a2e;cursor:text;transition:box-shadow .3s}
+form.box:hover{box-shadow:0 0 0 1px #16262a57,0 10px 30px -12px #16262a3d}form.box:focus-within{box-shadow:0 0 0 2px #16262a,0 14px 36px -12px #16262a47}
+form.box input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:19px;font-weight:400;letter-spacing:-.01em;caret-color:#16262a}form.box input::placeholder{color:#5b6b6d;opacity:1}
+form.box button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#dfe5e4;color:#4a5b5e;cursor:pointer;display:grid;place-items:center;transition:background .3s,color .3s,transform .4s cubic-bezier(.2,1.4,.3,1)}
+form.box button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+form.box:has(input:not(:placeholder-shown)) button,form.box button:hover{background:#16262a;color:#fff}form.box button:hover{transform:scale(1.06)}form.box button:active{transform:scale(.94)}
+form.box button:focus-visible,#chips button:focus-visible,.chips2 button:focus-visible{outline:2px solid #16262a;outline-offset:2px}
+#chips{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin-top:22px}
+#chips button,.chips2 button{border:0;background:none;text-align:left;cursor:pointer;color:#35474a;border-top:1px solid #16262a2e;padding:13px 0 17px;display:flex;justify-content:space-between;gap:12px;transition:border-color .3s,color .3s}
+#chips button::after,.chips2 button::after{content:"→";opacity:0;transform:translateX(-8px);transition:.35s}
+#chips button:hover,.chips2 button:hover{border-color:#16262a;color:#16262a}#chips button:hover::after,.chips2 button:hover::after,#chips button:focus-visible::after,.chips2 button:focus-visible::after{opacity:1;transform:none}
+small{color:#5b6b6d;font-size:12px;padding-top:10px}
+@media(max-width:640px){#chips{grid-template-columns:1fr}#chips button{padding:10px 0 11px}form.box{height:62px;padding:0 9px 0 20px;border-radius:21px}form.box input{font-size:17px}#chips{margin-top:14px}h1{margin-bottom:4vh}}
+#chat.gone{pointer-events:none}
+#chat.gone>*,#chat.gone .me,#chat.gone .it{transition:transform 5s cubic-bezier(.5,0,.8,.4),opacity 3.4s 1s,filter 4s}
+#chat.gone .me,#chat.gone .it:not(:has(.dot)),#chat.gone header,#chat.gone small,#chat.gone form,#chat.gone h1{transform:translateY(38vh) scaleY(1.9);opacity:0;filter:blur(7px)}
+#after{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 3s;--ink:#26343a;color:var(--ink)}
+#after.on{opacity:1}#after.off{opacity:0;transition:opacity .7s}#after.on form,#after.on nav{pointer-events:auto}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+#after{--glass:255,255,255;--ga:.42;--edge:255,255,255;--glow:120,200,196}
+#after.w-neutral{--glass:58,60,80;--ga:.42;--edge:236,233,250;--glow:226,222,255}
+#after.w-dark{--glass:18,4,8;--ga:.58;--edge:255,150,120;--glow:255,62,32}
+#after.corp{--glass:255,255,255;--ga:.88;--edge:60,150,240;--glow:20,140,255}
+.glass,#ask,.choices button{position:relative;color:var(--ink);background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,0) 45%),rgba(var(--glass),var(--ga));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:0;box-shadow:inset 0 0 0 1px rgba(var(--edge),.34),inset 0 1px 0 rgba(255,255,255,.35),0 10px 34px rgba(0,0,0,.20);transition:box-shadow .45s,background-color .8s,transform .45s cubic-bezier(.2,.8,.2,1),width .6s cubic-bezier(.2,.8,.2,1)}
+#ask{position:absolute;bottom:4.5vh;left:50%;transform:translateX(-50%);width:min(460px,86vw);height:56px;border-radius:28px;display:flex;align-items:center;padding:0 7px 0 24px;z-index:1}
+#ask input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:inherit;caret-color:rgb(var(--glow));font:19px Didot,"Bodoni 72",Georgia,serif}
+#ask input::placeholder{color:inherit;opacity:.78}
+/* Two lights on the rim: one follows the cursor, one runs round it on focus and while it thinks. */
+#ask::before,#ask::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .4s;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#ask::before{background:radial-gradient(130px circle at var(--mx,50%) var(--my,50%),rgba(var(--glow),1),transparent)}
+#ask::after{background:conic-gradient(from var(--a),transparent 0 52%,rgba(var(--glow),.25) 68%,rgb(var(--glow)) 88%,#fff 95%,transparent)}
+#ask:hover{box-shadow:inset 0 0 0 1px rgba(var(--edge),.5),inset 0 1px 0 rgba(255,255,255,.45),0 12px 38px rgba(0,0,0,.24)}#ask:hover::before{opacity:1}
+#ask:focus-within{width:min(560px,90vw);box-shadow:inset 0 0 0 1.5px rgba(var(--edge),.95),inset 0 0 26px rgba(var(--glow),.16),0 0 0 4px rgba(var(--glow),.24),0 0 44px rgba(var(--glow),.34)}
+#ask:focus-within::after{opacity:1;animation:orbit 1.5s cubic-bezier(.3,.1,.2,1) 1 forwards}
+#ask.key{box-shadow:inset 0 0 0 1.5px rgba(var(--edge),1),inset 0 0 34px rgba(var(--glow),.34),0 0 0 4px rgba(var(--glow),.34),0 0 58px rgba(var(--glow),.5);transition-duration:.06s}
+#ask.busy::after{opacity:1;animation:orbit 1.15s linear infinite}#ask.busy input{opacity:.55}#ask.busy button{opacity:.3}
+@keyframes orbit{to{--a:360deg}}
+#ask button{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;cursor:pointer;color:inherit;background:rgba(var(--edge),.14);opacity:.75;transition:background .3s,color .3s,opacity .3s,transform .3s,box-shadow .3s}
+#ask.has button{opacity:1;background:var(--ink);color:rgb(var(--glass))}#ask button:hover{opacity:1;transform:scale(1.07);box-shadow:0 0 22px rgba(var(--glow),.7)}#ask button:active{transform:scale(.93)}
+#ask button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#file{position:absolute;left:18px;top:16px;margin:0;white-space:pre;font:11px/1.75 ui-monospace,Menlo,monospace;color:#d8a79a;opacity:0;text-align:left}
+#care{position:absolute;left:50%;top:12vh;transform:translateX(-50%);width:min(560px,86vw);margin:0;padding:22px 26px;background:#fffffff2;color:#1d2b30;border-radius:14px;font-size:17px;line-height:1.55}
+#piece{position:absolute;left:0;right:0;bottom:0;padding:15vh 24px calc(4.5vh + 80px);text-align:center;font-family:Didot,"Bodoni 72",Georgia,serif;opacity:0;transform:translateY(14px);transition:opacity 1.1s,transform 1.6s;background:linear-gradient(transparent,rgba(var(--veil),.80) 48%,rgba(var(--veil),.92))}
+#piece:empty{padding:0}#piece.in{opacity:1;transform:none;pointer-events:auto}
+#piece .sub{margin:0 auto 18px;max-width:46ch;font-size:21px;line-height:1.4}
+#piece .table{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 44px;margin:0 auto 22px;font-size:16px;line-height:1.5}
+#piece .table div{display:flex;flex-direction:column;max-width:230px}#piece .table b{font-weight:400;font-size:20px}
+#piece s{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 55%/0 1px no-repeat;animation:x .7s var(--d) forwards}@keyframes x{to{background-size:100% 1px;opacity:.6}}
+.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px}
+.choices button{padding:11px 22px;border-radius:26px;font:18px Didot,"Bodoni 72",Georgia,serif;cursor:pointer}
+.choices button:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(var(--edge),.9),inset 0 0 22px rgba(var(--glow),.22),0 0 30px rgba(var(--glow),.42)}
+.choices button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;box-shadow:inset 0 0 0 1px rgba(var(--edge),1),0 0 30px rgba(var(--glow),.5)}
+.choices button:active{transform:scale(.95);transition-duration:.05s}
+.choices .hit{padding:14px 32px;box-shadow:inset 0 0 0 1.5px rgba(var(--edge),.95),0 0 30px rgba(var(--glow),.4)}
+.choices .hit{--s:0;background:linear-gradient(rgba(255,255,255,.12),transparent 45%),rgba(calc(24 + 90*var(--s)),4,8,.72)}
+.choices .hit::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 1.5px rgba(var(--glow),.9)}
+.hit.struck{animation:recoil .38s cubic-bezier(.2,.9,.3,1)}.hit.struck::after{animation:ring .8s ease-out}
+@keyframes recoil{0%{transform:scale(.90) translateY(7px)}35%{transform:translate(calc(-5px - 9px*var(--s)),-2px) rotate(-.8deg)}65%{transform:translate(calc(4px + 7px*var(--s)),1px) rotate(.6deg)}to{transform:none}}
+@keyframes ring{0%{opacity:.9;transform:none}to{opacity:0;transform:scale(1.35,2.1)}}
+.sub.jab{animation:jab .5s ease-out}@keyframes jab{0%{letter-spacing:.22em;opacity:0;filter:blur(5px)}to{letter-spacing:0;opacity:1;filter:none}}
+@media(prefers-reduced-motion:reduce){.hit.struck,.hit.struck::after,.sub.jab{animation:none}#ask,.choices button{transition:none}#ask:focus-within::after{animation:none;opacity:0}#ask.busy::after{animation-duration:3s}}
+@media(prefers-reduced-transparency:reduce){#after{--ga:.95!important}}
+#couch{position:absolute;pointer-events:auto;touch-action:manipulation}#couch[hidden]{display:none}
+/* The veil behind the words would cover the sofa standing on them. */
+#piece.under-sofa{padding-top:0;background:linear-gradient(transparent,rgba(var(--veil),.80) 40%,rgba(var(--veil),.92))}
+.choices button.lit{transform:translateY(-3px);box-shadow:inset 0 0 0 1.5px rgba(var(--edge),.95),inset 0 0 22px rgba(var(--glow),.25),0 0 30px rgba(var(--glow),.5)}
+.chips2{display:grid;margin:22px 0 0;max-width:420px}
+#query:empty{display:none}#query,#made,#real{width:max-content;max-width:92vw;margin:0 auto!important;padding:3px 14px;border-radius:14px;background:rgba(var(--glass),.62)}
+#query{position:absolute;left:0;right:0;top:4.2vh;text-align:center;font:italic 17px Didot,"Bodoni 72",Georgia,serif;opacity:.85}
+#query span{animation:joins 1.4s cubic-bezier(.2,.8,.2,1) both}@keyframes joins{from{opacity:0;letter-spacing:.16em;filter:blur(4px)}}@media(prefers-reduced-motion:reduce){#query span{animation:none}}
+.playing #query{opacity:1;font-size:19px;max-width:min(92vw,1000px);text-wrap:balance}@media(max-width:640px){.playing #query{top:58px;font-size:16px;line-height:1.3;padding:5px 14px}}
+#found{position:absolute;inset:0;pointer-events:none}
+.orb{position:absolute;left:-100px;top:-100px;width:200px;height:200px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;opacity:0;transition:opacity 1.1s;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.orb.in{opacity:1;pointer-events:auto}.orb:focus-visible{outline:2px solid var(--ink);outline-offset:12px}.orb svg{position:absolute;inset:-50px;width:300px;height:300px;overflow:visible;pointer-events:none}
+.orb text{fill:var(--ink);font-family:Didot,"Bodoni 72",Georgia,serif;letter-spacing:.02em;paint-order:stroke;stroke:rgba(var(--glass),.72);stroke-width:5px;stroke-linejoin:round}.corp .orb text{font-family:"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif}
+#tray{position:absolute;left:50%;bottom:calc(4.5vh + 122px);transform:translateX(-50%);display:flex;gap:16px;opacity:0;transition:opacity 1s}.playing #tray{opacity:1}
+#tray i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(var(--edge),.75),inset 0 2px 8px rgba(0,0,0,.28);background:rgba(var(--glass),.25);transition:.5s}#tray i.full{box-shadow:0 0 22px rgba(var(--glow),.7);background:none}#tray i.gone{opacity:0}
+#tell{position:absolute;left:50%;bottom:calc(4.5vh + 68px);transform:translateX(-50%);width:max-content;max-width:min(680px,92vw);margin:0;padding:7px 20px;border-radius:20px;text-align:center;color:var(--ink);background:rgba(var(--glass),.70);font:19px/1.35 Didot,"Bodoni 72",Georgia,serif}#tell:empty{display:none}#tell i{opacity:.85;margin-left:.7em}.corp #tell{font-family:"Arial Rounded MT Bold",Arial,sans-serif;font-size:16px}
+.giftbar{position:absolute;left:0;right:0;pointer-events:auto;animation:rise 1s both}@keyframes rise{from{opacity:0;transform:translateY(10px)}}.given #seeds{display:none}
+#made{position:absolute;left:0;right:0;bottom:1vh;margin:0;text-align:center;font-size:12px;opacity:.85}
+
+#real{position:absolute;left:0;right:0;bottom:1vh;text-align:center;font-size:12px;z-index:1}
+#after.corp #piece,#after.corp .choices button,#after.corp #piece .table b,#after.corp input{font-family:"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif}
+#after.corp #piece .sub{font-size:19px}#after.corp #piece .table div{background:#fff;border:2px solid #cfe6fb;border-radius:14px;padding:12px 18px;box-shadow:0 5px 14px #0b2f6622}#after.corp #piece .table b{font-size:17px;color:#0660c8}#after.corp #piece .table{gap:14px 18px;font-size:14px}
+#after.corp .choices{gap:10px 14px}#after.corp .choices button{border:0;border-radius:30px;padding:11px 22px;font-size:16px;color:#fff;background:linear-gradient(#1f7fe0,#0b57b4 52%,#0a4c9f 53%,#1266c6);box-shadow:0 4px 10px #0b2f6644}
+nav{position:absolute;right:14px;top:12px;display:flex;gap:2px}
+nav button{width:40px;height:40px;display:grid;place-items:center;background:none;border:0;border-radius:50%;color:inherit;cursor:pointer;opacity:.62;transition:opacity .3s,box-shadow .4s}
+nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}nav .x{opacity:0}#mute[aria-pressed=true] .x{opacity:1}
+nav button:hover{opacity:1;box-shadow:inset 0 0 0 1px rgba(var(--edge),.6),0 0 22px rgba(var(--glow),.4)}nav button:focus-visible,#seeds button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;opacity:1}
+/* The moods live round the eye and show themselves only to someone who comes close. */
+#seeds{position:absolute;left:0;top:0;width:0;height:0;--r:90px}
+#iris{position:absolute;width:calc(var(--r)*1.1);height:calc(var(--r)*1.1);transform:translate(-50%,-50%);border:0;border-radius:50%;background:none;cursor:pointer}
+#seeds.open::before{content:"";position:absolute;width:calc(var(--r)*2.7);height:calc(var(--r)*2.7);transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto}#seeds.open #iris{z-index:1}
+#after.on #iris{pointer-events:auto}
+#seeds [data-m]{position:absolute;z-index:2;width:44px;height:44px;margin:-22px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;opacity:0;pointer-events:none;transform:rotate(var(--t)) translateX(calc(var(--r)*.35)) rotate(calc(-1*var(--t))) scale(.2);transition:transform .9s cubic-bezier(.2,.9,.2,1),opacity .6s}
+#seeds.open [data-m]{opacity:1;pointer-events:auto;transform:rotate(var(--t)) translateX(var(--r)) rotate(calc(-1*var(--t)))}
+#seeds [data-m]::before{content:"";position:absolute;inset:11px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 70%,#fff) 0,var(--c) 22%,transparent 68%);opacity:.5;transition:inset .5s,opacity .5s}
+#seeds [data-m]:hover::before,#seeds [data-m]:focus-visible::before{inset:3px;opacity:.95}#seeds [aria-pressed=true]::before{inset:7px;opacity:.8}
+#seeds span{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:2px 12px;border-radius:12px;background:rgba(var(--glass),.82);color:var(--ink);font:italic 16px Didot,"Bodoni 72",Georgia,serif;opacity:0;transition:opacity .3s;pointer-events:none}#seeds [data-m]:hover span,#seeds [data-m]:focus-visible span{opacity:1}
+#piece .mug{display:block;width:max-content;margin:0 auto;padding:11px 22px;border-radius:26px;font-size:18px;animation:rise .8s both}
+#piece .mug.nudge{animation:nudge 3.5s cubic-bezier(.3,0,.2,1) forwards}#piece .mug.fall{animation:fall .85s cubic-bezier(.5,0,.9,.6) forwards}
+@media(max-width:640px){#piece .table{gap:7px 0;font-size:15px;line-height:1.35}#piece .table div{max-width:none;width:100%}#piece .table b{font-size:18px}#piece{padding-top:9vh}}
+@keyframes nudge{0%,12%{transform:none}20%,42%{transform:translateX(9vw) rotate(1deg)}50%,70%{transform:translateX(17vw) rotate(-1deg)}80%,100%{transform:translateX(24vw) rotate(9deg)}}
+@keyframes fall{from{transform:translateX(24vw) rotate(9deg)}to{transform:translate(30vw,60vh) rotate(150deg)}}
+@media(prefers-reduced-motion:reduce){#piece .mug.nudge{animation:none}#piece .mug.fall{animation:none;opacity:0}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="chat" class="empty"><header><span>Halcyon</span><i></i></header><div id="log" aria-live="polite"></div>
+<h1>What can I help with?</h1>
+<form class="box"><input aria-label="Message" placeholder="Write a message" autocomplete="off"><button aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<div id="chips"><button>Plan a quiet weekend</button><button>My cat destroyed the sofa</button><button>Cancel my subscription</button></div>
+<small>Halcyon is an artwork. Messages are read by Claude, an AI by Anthropic.</small></div>
+<div id="after"><pre id="file" aria-hidden="true"></pre><p id="care" role="status" hidden>It sounds like you may be carrying something heavy. You don’t have to do that alone. Please reach out to someone you trust, or to your local emergency number or crisis line, now if you are in danger. findahelpline.com lists free helplines by country.</p><div id="say" aria-live="polite"></div><div id="seeds" role="group" aria-label="Its moods"><button id="iris" aria-label="Its moods" aria-expanded="false"></button><button data-m="0" style="--t:-150deg;--c:#f3b9b4"><span>Soothing</span></button><button data-m="0.5" style="--t:-110deg;--c:#e9e6f2"><span>Neutral</span></button><button data-m="1" style="--t:-70deg;--c:#c3140f"><span>Sinister</span></button><button data-m="corp" style="--t:-30deg;--c:#1583ee"><span>Corporate</span></button></div><p id="query" aria-live="polite"></p><div id="found" role="group" aria-label="Results"></div><div id="tray" aria-hidden="true"><i></i><i></i><i></i></div><p id="tell" aria-live="polite"></p><p id="made" hidden>Nothing was looked up. These results are imagined.</p><div id="couch" aria-hidden="true" hidden></div><div id="piece"></div><p id="real" hidden></p><form id="ask"><input aria-label="Speak to it" placeholder="say something" autocomplete="off" maxlength="500"><button aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<nav><button id="over" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5v4h4"/></svg></button><button id="mute" aria-label="Mute" aria-pressed="false" title="Mute"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10" /><path class="x" d="M4 4l16 16"/></svg></button></nav></div>
+<script>
+  import '../../experiments/halcyon/main.js';
+</script></body></html>

@@ -2,7 +2,7 @@ import type { ImageMetadata } from 'astro';
 
 import lazersCover from '../assets/explorations/lazers.png';
 import tiltCover from '../assets/explorations/tilt.png';
-import chatbotsCover from '../assets/explorations/chatbots.png';
+import halcyonCover from '../assets/explorations/halcyon-flower.png';
 import clickwheelCover from '../assets/explorations/clickwheel.png';
 import weatherVibeCover from '../assets/explorations/weather-vibe.png';
 import fowlPlayCover from '../assets/explorations/kitchen-dodgeball.png';
@@ -134,22 +134,17 @@ export const EXPLORATIONS: Exploration[] = [
       'Seven lines showing jail rates by county size, fanning apart between 2002 and 2019 as the smallest counties rise and the largest fall.',
   },
   {
-    id: 'chatbots',
-    name: 'Chatbots',
+    id: 'halcyon',
+    name: 'Halcyon',
     type: 'Interface',
-    tags: ['React', 'Conversational UI', 'A11y', 'Motion'],
-    tech: ['React', 'Framer Motion'],
-    url: '/explorations/chatbots',
-    desc: 'Always awake, endlessly patient, often useful, often frustrating. This shareholder-friendly design can also become absolutely infuriating. Helpfulness turns out to be a setting, and not always the one shareholders prefer. Enjoy the future.',
-    cover: chatbotsCover,
-    /*
-     * The alt describes what is in the picture, not what the piece is
-     * about — the card's own name and description already say that, and
-     * a screen reader reading all three gets the same sentence three
-     * times.
-     */
+    tags: ['Conversational UI', 'WebGL', 'Claude API', 'Sound'],
+    tech: ['Three.js', 'Claude API'],
+    url: '/explorations/halcyon',
+    // The copy plays it straight; only the cover hints at what is in there.
+    desc: 'A chatbot. Ask it for something small: a quiet weekend, a cheap ticket, a way out of a subscription. It is very happy to help.',
+    cover: halcyonCover,
     coverAlt:
-      'A dark chat interface. The user has written "I want to cancel my subscription"; the assistant, Robin, replies "Absolutely — I can start that for you right now", then asks why, offering four answers including "I never meant to subscribe".',
+      'A huge flower with silver, blade-like petals and a glowing red eye at its centre, against black and dark red. Over it, an ordinary chat box asks "What can I help with?"',
   },
   {
     id: 'clickwheel',

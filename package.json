@@ -22,9 +22,11 @@
     "test:lazers": "sh src/experiments/lazers/__tests__/run.sh",
     "test:handheld": "sh src/components/exp/__tests__/run.sh",
     "test:projects": "sh src/components/v2/__tests__/run.sh",
+    "cover:halcyon": "node scripts/halcyon-cover.mjs",
     "cover:lazers": "node scripts/lazers-cover.mjs && python3 scripts/lazers-cover.py"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@astrojs/check": "0.9.9",
     "@astrojs/react": "^5.0.4",
     "@astrojs/sitemap": "^3.7.4",
@@ -48,7 +50,8 @@
     "topojson-client": "^3.1.0",
     "typescript": "^5.6.2",
     "world-atlas": "^2.0.2",
-    "yet-another-react-lightbox": "^3.32.2"
+    "yet-another-react-lightbox": "^3.32.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",
