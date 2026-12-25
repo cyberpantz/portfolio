@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import SectionHead from './SectionHead.astro';
+import headshot from '../../assets/frank-young.jpg';
 
 const P = 'text-body text-ink-2 [text-wrap:pretty]';
 const EYEBROW = 'mb-3.5 text-meta font-medium tracking-[0.2em] uppercase text-muted';
@@ -44,12 +46,26 @@ const PROCESS = [
       </p>
     </div>
 
-    <aside data-enter="rise" style="--d:280ms">
+    <aside
+      data-enter="rise"
+      style="--d:280ms"
+      class="max-xl:row-start-1 max-xl:grid max-xl:grid-cols-[minmax(150px,240px)_1fr] max-xl:items-end
+             max-xl:gap-[clamp(24px,5vw,56px)] max-sm:grid-cols-1"
+    >
+      <Image
+        class="aspect-4/5 w-full max-w-[340px] border border-rule object-cover max-sm:max-w-[220px]"
+        src={headshot}
+        alt="Frank Young, with short white hair, a grey beard and dark sunglasses"
+        widths={[240, 340, 480, 680, 1020]}
+        sizes="(max-width: 640px) 220px, (max-width: 1280px) 240px, 340px"
+        loading="lazy"
+        decoding="async"
+      />
       <p
         data-enter="unmask"
         style="--dur:1100ms"
-        class="border-l-2 border-accent pl-6 font-display text-pull italic
-               tracking-[-0.016em] text-ink [text-wrap:balance]"
+        class="mt-9 border-l-2 border-accent pl-6 font-display text-pull italic
+               tracking-[-0.016em] text-ink [text-wrap:balance] max-xl:mt-0"
       >
         The interface is where a system either earns someone’s trust or loses it.
       </p>
