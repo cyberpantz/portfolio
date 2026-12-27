@@ -6,12 +6,22 @@ import {
   HAS_FREELANCE,
   CAREER_START,
 } from '../../data/experience';
+import { JOB_MARKS } from './job-marks';
 
 const CV = '/Frank_Young_Resume.pdf';
 const others = new Intl.ListFormat('en-GB', { type: 'conjunction' }).format([
   ...EARLIER_EMPLOYERS,
   ...(HAS_FREELANCE ? ['freelance contracts'] : []),
 ]);
+
+// Brand colours, light theme then dark. --hue is for text and clears 4.5:1 on its
+// paper; --mark is for the logo, which can be truer to the brand.
+const COLOURS: Record<string, string> = {
+  ChargePoint: '--hue:light-dark(#b34a00, #ff9a4d);--mark:#ef7622',
+  'Kaiser Permanente': '--hue:light-dark(#006ba6, #6cb8e8);--mark:light-dark(#006ba6, #4ba6dd)',
+  Tesla: '--hue:light-dark(#c8102e, #ff7a80);--mark:light-dark(#e31937, #f0364f)',
+  'Power-One / ABB': '--hue:light-dark(#d0000c, #ff7a6e);--mark:light-dark(#ff000f, #ff3038)',
+};
 
 const bulletText = (b: string | { text: string; dates?: string }) =>
   typeof b === 'string' ? b : b.text;
@@ -45,18 +55,20 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
       <details
         data-enter="wipe"
         class="job group border-b border-rule-2 first-of-type:border-t first-of-type:border-t-rule last-of-type:border-b-rule"
+        style={COLOURS[role.co]}
         open={i === 0}
       >
         <summary
-          class="grid cursor-pointer list-none grid-cols-[clamp(72px,8vw,124px)_minmax(0,1fr)_auto]
+          class="job-row relative grid cursor-pointer list-none grid-cols-[clamp(72px,8vw,124px)_minmax(0,1fr)_auto]
                  items-baseline gap-x-[clamp(16px,3vw,44px)] py-[clamp(22px,2.6vw,32px)]
                  max-md:grid-cols-[minmax(0,1fr)_auto]"
         >
           <span
-            class="pt-2 font-display text-base text-muted [font-variant-numeric:tabular-nums_lining-nums] max-md:hidden"
+            class="job-year pt-2 font-display text-base text-muted [font-variant-numeric:tabular-nums_lining-nums] max-md:hidden
+                   [.job-row:focus-visible_&]:text-(--hue) [.job-row:hover_&]:text-(--hue)"
             >{role.yr}</span
           >
-          <span>
+          <span class="job-name">
             {/*
               The h3 sits inside <summary> so each role appears in the
               document outline — screen-reader users navigate this list
@@ -65,12 +77,20 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
             */}
             <h3
               class="block font-display text-job font-normal tracking-[-0.026em] text-ink-3
-                     transition-colors duration-500 group-hover:text-ink group-open:text-ink"
+                     transition-colors duration-500 group-open:text-ink
+                     [.job-row:focus-visible_&]:text-ink [.job-row:hover_&]:text-ink"
             >
               {role.co}
             </h3>
             <span class="mt-2 block text-sm text-muted">{role.role}</span>
           </span>
+          {JOB_MARKS[role.co] && (
+            <svg class="job-mark max-md:hidden" viewBox={JOB_MARKS[role.co].viewBox} width={JOB_MARKS[role.co].width} aria-hidden="true">
+              {JOB_MARKS[role.co].paths.map((p, n) => (
+                <path d={p.d} class:list={{ alt: p.alt }} style={`--n:${n};--start:${p.from}`} />
+              ))}
+            </svg>
+          )}
           <span class="job-sign mt-3.5" aria-hidden="true"></span>
         </summary>
 
@@ -78,7 +98,7 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
           data-enter={i === 0 ? 'rise' : undefined}
           style={i === 0 ? '--d:300ms' : undefined}
           class="grid grid-cols-[clamp(72px,8vw,124px)_minmax(0,1fr)] gap-x-[clamp(16px,3vw,44px)]
-                 pb-[clamp(28px,3.4vw,44px)] max-md:grid-cols-1"
+                 pt-[clamp(24px,2.8vw,36px)] pb-[clamp(28px,3.4vw,44px)] max-md:grid-cols-1"
         >
           <span aria-hidden="true" class="max-md:hidden"></span>
           <div>
@@ -121,3 +141,8 @@ const bulletDates = (b: string | { text: string; dates?: string }) =>
     </p>
   </div>
 </section>
+
+<script>
+  import { initJobType } from './job-type';
+  initJobType();
+</script>

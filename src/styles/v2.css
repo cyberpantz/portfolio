@@ -394,6 +394,64 @@
   details[open] .job-sign::after { background: var(--accent); }
   details[open] .job-sign::after { transform: scaleY(0); }
 
+  /* Role rows. Letters take --near from job-type.ts; --from is where the
+     pointer crossed the edge, so the line grows and retreats from there. */
+  .job-row h3 span { color: color-mix(in oklab, var(--hue) var(--near, 0%), currentcolor); }
+  .job-row::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--hue);
+    transform: scaleX(0);
+    transform-origin: var(--from, 0) 50%;
+    transition: transform 0.7s var(--ease-editorial);
+  }
+  .job-name,
+  .job-year,
+  .job-sign { transition: translate 0.6s var(--ease-editorial), rotate 0.6s var(--ease-editorial), color 0.4s ease, opacity 0.4s ease; }
+  .job-mark {
+    position: absolute;
+    top: 50%;
+    right: clamp(44px, 6vw, 88px);
+    translate: 0 -50%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .job-mark path {
+    fill: var(--mark, var(--hue));
+    opacity: 0;
+    transform: var(--start);
+    transition: transform 0.35s ease, opacity 0.2s ease;
+  }
+  .job-mark path.alt { fill: #7c98ab; }
+  .job-row:is(:hover, :focus-visible) .job-mark path {
+    opacity: 1;
+    transform: none;
+    transition: transform 0.7s var(--ease-editorial), opacity 0.3s ease;
+    transition-delay: calc(var(--n) * 26ms);
+  }
+  /* An open role keeps a quiet line under its heading for the coloured one to land on. */
+  .job[open] > .job-row { box-shadow: 0 1px 0 var(--rule-2); }
+  .job .rule-list li::before { background: var(--hue); }
+  .job-row:focus-visible::after { transform: scaleX(1); }
+  .job:not([open]) > .job-row:focus-visible .job-name { translate: 14px 0; }
+  @media (hover: hover) {
+    .job-row:hover::after { transform: scaleX(1); }
+    .job:not([open]) > .job-row:hover .job-name { translate: 14px 0; }
+    .job:not([open]) > .job-row:hover .job-sign { rotate: 90deg; }
+    .job-row:hover .job-sign::before,
+    .job-row:hover .job-sign::after { background: var(--hue); }
+    :has(> .job > .job-row:hover) > .job > .job-row:not(:hover) > :is(.job-name, .job-year) { opacity: 0.45; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .job-row::after,
+    .job-name,
+    .job-year,
+    .job-sign { transition: none; translate: none !important; rotate: none !important; }
+    .job-row .job-mark path { transition: none !important; transform: none; }
+  }
+
   /* Bullet marker as a rule rather than a dot */
   .rule-list li::before {
     content: '';
