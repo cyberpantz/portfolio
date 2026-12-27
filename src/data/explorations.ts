@@ -90,7 +90,7 @@ export const EXPLORATIONS: Exploration[] = [
     cover: ondralCover,
     coverAlt:
       'ONDRAL in glowing white neon over a striped setting sun, a pink-leaved tree and neon palms, with a yellow outlined goat and a black-and-pink cow on a ring of light',
-    desc: 'Wander the neon dark, find the pieces, and bring back the bass. Tacos may be required.',
+    desc: 'Wander the neon dark looking for notes, animals and musical elements. The background music adds elements as you wander and discover them. Tacos may be required.',
   },
   {
     id: 'half',
