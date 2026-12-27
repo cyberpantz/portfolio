@@ -301,14 +301,13 @@ const RECIPES = {
 
   'pattern-match': {
     note: "All six pads on the player's turn, one of them just pressed.",
-    // At this width the pads stand in two columns, and the board with its round
-    // counter is close to 4:3.
-    frame: 'main div.pt-6',
-    viewport: { width: 620, height: 900 },
-    height: 465,
-    shiftY: -40,
-    // 620x465 at this scale is 1600x1200.
-    scale: 1600 / 620,
+    // Three square pads by two, which with the round counter is close to 4:3.
+    frame: 'main .simon-board',
+    viewport: { width: 800, height: 900 },
+    height: 582,
+    shiftY: -30,
+    // 776x582 at this scale is 1600x1200.
+    scale: 1600 / 776,
     async drive(page) {
       // The slots under the pads would be cut in half by the frame.
       await page.addStyleTag({ content: 'astro-dev-toolbar, main div.min-h-9 { visibility: hidden; }' });

@@ -15,6 +15,16 @@ import SimonSaysGame from '../../components/games/SimonSaysGame';
         --font-sans: var(--font-serif);
         --font-mono: var(--font-serif);
       }
+      /* The pads are square, so the board is as wide as the screen's height allows:
+         two columns and three rows on a phone, three and two above that. */
+      .simon-board {
+        max-width: min(100%, max(240px, calc((100dvh - 300px) * 2 / 3)));
+      }
+      @media (min-width: 640px) {
+        .simon-board {
+          max-width: min(720px, max(320px, calc((100dvh - 300px) * 3 / 2)));
+        }
+      }
       header a {
         --font-sans: 'Archivo', system-ui, sans-serif;
       }

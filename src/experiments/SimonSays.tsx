@@ -9,6 +9,7 @@ import { PadGlyph, DifficultyBars, PAD_SHAPES, PAD_COLORS, PAD_NAMES } from './s
 import { unlockVoice, playPad, playWrong } from './simon/voice';
 import { SequenceSlots } from './simon/SequenceSlots';
 import { useGlyphShow } from './simon/useGlyphShow';
+import { useDropIn } from './simon/useDropIn';
 import { WinTakeover, DIFFICULTY_LABEL, type Difficulty } from './simon/WinTakeover';
 
 interface SimonSaysProps {
@@ -180,6 +181,9 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
 
   const show = useGlyphShow(gameState === 'difficulty-select' && !reduceMotion);
 
+  const startScreen = useRef<HTMLDivElement>(null);
+  useDropIn(startScreen, gameState === 'difficulty-select', !!reduceMotion);
+
   const hasAutoStarted = useRef(false);
   useEffect(() => {
     if (defaultDifficulty && !hasAutoStarted.current) {
@@ -200,8 +204,7 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
   );
 
   if (gameState === 'difficulty-select') {
-    // The screen builds in order: glyphs light one by one like pads, the
-    // title rises, the boxes draw their borders, then their contents.
+    // useDropIn builds this screen: it moves and reveals everything marked data-drop.
     const EASE = [0.16, 1, 0.3, 1] as const;
     const rm = !!reduceMotion;
     const fade = (delay: number, y = 10) =>
@@ -214,25 +217,10 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
           };
 
     return (
-      <div className="flex flex-col items-center">
+      <div ref={startScreen} className="flex flex-col items-center">
         <div className="mb-7 flex justify-center gap-2.5" aria-hidden="true">
           {PAD_SHAPES.map((shape, i) => (
-            <motion.span
-              key={shape}
-              initial={rm ? false : { opacity: 0, scale: 0.4, filter: `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)` }}
-              animate={{
-                opacity: 1,
-                scale: rm ? 1 : [0.4, 1.3, 1],
-                filter: rm
-                  ? `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`
-                  : [
-                      `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
-                      `drop-shadow(0 0 14px ${PAD_COLORS[shape]}ff)`,
-                      `drop-shadow(0 0 0px ${PAD_COLORS[shape]}00)`,
-                    ],
-              }}
-              transition={{ delay: 0.1 + i * 0.09, duration: 0.55, times: [0, 0.35, 1], ease: 'easeOut' }}
-            >
+            <span key={shape} data-drop="shape" className="block" style={{ visibility: 'hidden' }}>
               <motion.span
                 className="block"
                 animate={{ opacity: show.active && show.lit !== i ? 0.4 : 1 }}
@@ -262,33 +250,35 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
                   <PadGlyph shape={shape} size={26} active />
                 </motion.span>
               </motion.span>
-            </motion.span>
+            </span>
           ))}
         </div>
 
-        <h3 className="mb-3 overflow-hidden pb-[0.08em] font-serif font-medium text-[clamp(38px,6vw,64px)] leading-[1.05] tracking-[-0.025em] text-fg">
-          <motion.span
-            className="block"
-            initial={rm ? false : { y: '105%' }}
-            animate={{ y: 0 }}
-            transition={{ delay: 0.5, duration: 0.9, ease: EASE }}
-          >
-            Pattern Match
-          </motion.span>
+        <h3
+          aria-label="Pattern Match"
+          className="mb-3 whitespace-nowrap pb-[0.08em] font-serif font-medium text-[clamp(38px,6vw,64px)] leading-[1.05] tracking-[-0.025em] text-fg"
+        >
+          {[...'Pattern Match'].map((ch, i) =>
+            ch === ' ' ? ' ' : (
+              <span key={i} data-drop="letter" aria-hidden="true" className="inline-block" style={{ visibility: 'hidden' }}>
+                {ch}
+              </span>
+            ),
+          )}
         </h3>
-        <motion.p className="mb-10 text-exp-micro uppercase tracking-[0.2em] text-fg-muted" {...fade(0.8, 6)}>
+        <motion.p className="mb-10 text-exp-micro uppercase tracking-[0.2em] text-fg-muted" {...fade(1.5, 6)}>
           Remember the sequence
         </motion.p>
 
-        <div className="mb-10 w-full max-w-xl">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mb-10 w-full max-w-[480px]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {([
               { id: 'easy' as const, level: 1 as const },
               { id: 'hard' as const, level: 2 as const },
               { id: 'super-hard' as const, level: 3 as const },
-            ]).map(({ id, level }, i) => (
+            ]).map(({ id, level }) => (
+              <div key={id} data-drop="card" style={{ visibility: 'hidden' }}>
               <motion.button
-                key={id}
                 onClick={() => startGame(id)}
                 onMouseEnter={() => show.preview(MAX_ROUNDS[id] + 1)}
                 onFocus={() => show.preview(MAX_ROUNDS[id] + 1)}
@@ -296,37 +286,21 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
                 onBlur={show.stopPreview}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group/diff relative flex cursor-pointer flex-col items-center gap-2.5 px-4 py-5
-                           text-fg-muted transition-colors duration-300 hover:text-accent"
+                className="group/diff relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1.5 border border-rule p-1 sm:gap-2.5 sm:p-2
+                           text-fg-muted transition-colors duration-300 hover:border-accent hover:text-accent"
               >
-                {/* The border is drawn, not set, so it can trace itself in. */}
-                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-                  <motion.rect
-                    x="0.5"
-                    y="0.5"
-                    width="calc(100% - 1px)"
-                    height="calc(100% - 1px)"
-                    fill="none"
-                    strokeWidth="1"
-                    className="stroke-rule transition-[stroke] duration-300 group-hover/diff:stroke-accent"
-                    initial={rm ? false : { pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ delay: 1.0 + i * 0.1, duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
-                  />
-                </svg>
-                <motion.span className="flex flex-col items-center gap-2.5" {...fade(1.35 + i * 0.1, 8)}>
                   <DifficultyBars level={level} size={26} />
                   <span className="text-exp-label font-medium uppercase tracking-[0.14em]">{DIFFICULTY_LABEL[id]}</span>
-                  <span className="text-exp-micro tracking-[0.06em] text-exp-dim">
-                    {MAX_ROUNDS[id] + 1}-card sequence
+                  <span className="text-center text-exp-micro leading-tight tracking-[0.06em] text-exp-dim">
+                    {MAX_ROUNDS[id] + 1}-card <span className="max-sm:block">sequence</span>
                   </span>
-                </motion.span>
               </motion.button>
+              </div>
             ))}
           </div>
         </div>
 
-        {onCancel && <motion.div {...fade(1.8, 0)}>{quitButton}</motion.div>}
+        {onCancel && <motion.div {...fade(1.9, 0)}>{quitButton}</motion.div>}
       </div>
     );
   }
@@ -388,7 +362,9 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
   const maxRounds = difficulty ? MAX_ROUNDS[difficulty] : 1;
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="pt-6">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}
+      className="simon-board mx-auto pt-6"
+    >
       <div className="mb-4">
         <div className="mb-3 flex items-baseline justify-between">
           <h3 className="font-mono text-sm uppercase tracking-[0.18em] text-fg">
@@ -481,7 +457,7 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
                 borderColor: isLit ? hue : 'var(--color-rule-strong)',
                 boxShadow: isLit ? `0 0 40px -12px ${hue}` : 'none',
               }}
-              className={`relative flex min-h-[110px] flex-col items-center justify-center overflow-hidden border p-3
+              className={`relative flex aspect-square flex-col items-center justify-center overflow-hidden border p-3
                           transition-[border-color] duration-150 ${listening ? 'group cursor-pointer hover:border-fg-muted' : 'cursor-default'}`}
             >
               {/* The fill decays with the note: same start, same length. */}
@@ -506,7 +482,7 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
                     isLit ? 'opacity-100' : listening ? 'opacity-75 group-hover:opacity-100' : 'opacity-50'
                   }`}
                 >
-                  <PadGlyph shape={shape} size={44} active />
+                  <PadGlyph shape={shape} size={56} active />
                 </span>
               </motion.span>
             </motion.button>
