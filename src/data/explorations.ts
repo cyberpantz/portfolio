@@ -108,17 +108,6 @@ export const EXPLORATIONS: Exploration[] = [
     desc: 'The Giving Pledge asks the very rich for at least half. Charts compare the fortunes, promises, reported giving and public filings of the twenty-five richest people alive — including the gaps where no comparable public record exists.',
   },
   {
-    id: 'cap',
-    /* Off the grid: a first cut to be re-centred or deleted. The page still
-       builds at /explorations/cap and is noindexed while hidden. */
-    hidden: true,
-    name: 'The Cap',
-    type: 'Data',
-    tags: ['Scrollytelling', 'SVG', 'React', 'Public data'],
-    url: '/explorations/cap',
-    desc: 'Social Security tax stops on the day your wages reach the cap. For most people that day never comes. For some it is in January. Enter an income and see the date, then read down a ladder of incomes and watch the year fall away into a cliff.',
-  },
-  {
     id: 'tilt',
     /* Off the grid while the writing is worked on. The page still builds and
        is reachable at /explorations/tilt; the layout noindexes it so a draft

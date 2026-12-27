@@ -9,7 +9,7 @@
  * writes a register of every URL the research touched, grouped by person
  * and tagged with how well each is known.
  *
- * Rules, inherited from tilt-data.mjs and cap-data.mjs:
+ * Rules, inherited from tilt-data.mjs:
  *   · nothing on the page is typed by hand; it is in a research file with a
  *     URL, or it is computed here from something that is
  *   · a figure whose status is 'needs-check' is carried in the data but

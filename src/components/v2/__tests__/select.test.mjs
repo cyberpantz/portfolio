@@ -104,7 +104,7 @@ await test('controlled, it reports the value and shows labels', async (p) => {
 });
 
 await test('no native select is left on the site', async () => {
-  const files = ['src/components/v2/HireForm.tsx', 'src/components/v2/ContactForm.tsx', 'src/experiments/cap/figures.tsx'];
+  const files = ['src/components/v2/HireForm.tsx', 'src/components/v2/ContactForm.tsx'];
   for (const f of files) assert.doesNotMatch(readFileSync(join(root, f), 'utf8'), /<select[\s>]/, f);
 });
 

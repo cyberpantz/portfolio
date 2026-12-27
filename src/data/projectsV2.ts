@@ -28,7 +28,6 @@ import crumbMAliquot from '../assets/projects/crumb-m-aliquot.jpg';
 import crumbPhones from '../assets/projects/crumb-phones.jpg';
 import crumbDiagnosis from '../assets/projects/crumb-diagnosis.jpg';
 import crumbEcosystem from '../assets/projects/crumb-ecosystem.jpg';
-import crumbDish from '../assets/projects/crumb-dish.jpg';
 import sizerPoster from '../assets/projects/sizer-poster.jpg';
 import sizerTrip from '../assets/projects/sizer-trip.jpg';
 import sizerFares from '../assets/projects/sizer-fares.jpg';
@@ -546,11 +545,6 @@ export const PROJECTS_V2: ProjectV2[] = [
         src: crumbEcosystem,
         caption: 'Starter ecosystem — yeast and bacteria compete for sugar after a feed',
         alt: 'The starter ecosystem simulation running, beside Phoebe the dough saying she may have peaked two hours ago.',
-      },
-      {
-        src: crumbDish,
-        caption: 'The dish, twelve seconds after a feed',
-        alt: 'A circular dish of yeast, bacteria and sugar particles, with a key.',
       },
     ],
     identity: crumbIdentity,
