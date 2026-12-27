@@ -1,100 +1,110 @@
-// The company names in Selected experience. Each letter gains weight and its
-// role's colour by how close the pointer is; arriving on a row sends one swell
-// through the name first. Mouse and keyboard only, and never with reduced motion.
+// The company names in Selected experience. Arriving on a row decodes its name:
+// letters lock in from the left behind a few scrambled ones, while a wave
+// crawls through them and dies away. Mouse and keyboard only, and never with
+// reduced motion.
 
-const REST = 400;
-const SWELL = 430;
-const REACH = 78;
-const SWEEP_MS = 620;
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-_';
+const DURATION = 320;
+/** How many scrambled letters run ahead of the locked ones. */
+const AHEAD = 5;
+/** How long each scramble holds. Changing every frame, it blurs on fast screens. */
+const HOLD = 32;
 
-interface Letter { el: HTMLElement; x: number; v: number; dv: number }
+/** The crawl: how long it lasts, how high it lifts (em), radians per letter and per ms. */
+const CRAWL = 800;
+const LIFT = 0.13;
+const BEND = 0.85;
+const PACE = 0.017;
 
-function split(h: HTMLElement): Letter[] {
-  const text = (h.textContent ?? '').trim();
-  h.setAttribute('aria-label', text);
-  h.replaceChildren(...[...text].map((ch) => {
-    const s = document.createElement('span');
-    s.setAttribute('aria-hidden', 'true');
-    s.textContent = ch;
-    return s;
-  }));
-  return ([...h.children] as HTMLElement[]).map((el) => ({ el, x: 0, v: 0, dv: 0 }));
+/** One span per letter, each word kept whole so a long name still wraps between words. */
+function split(heading: HTMLElement, name: string): (HTMLElement | null)[] {
+  const letters: (HTMLElement | null)[] = [];
+  heading.setAttribute('aria-label', name);
+  heading.replaceChildren();
+  name.split(' ').forEach((word, n) => {
+    if (n) {
+      heading.append(' ');
+      letters.push(null);
+    }
+    const whole = document.createElement('span');
+    whole.className = 'job-word';
+    whole.setAttribute('aria-hidden', 'true');
+    for (const ch of word) {
+      const el = document.createElement('span');
+      el.textContent = ch;
+      whole.append(el);
+      letters.push(el);
+    }
+    heading.append(whole);
+  });
+  return letters;
 }
 
 function wire(row: HTMLElement): void {
   const summary = row.querySelector('summary');
   const heading = row.querySelector('h3');
   if (!summary || !heading) return;
-  const letters = split(heading);
-  let pointer: number | null = null;
-  let sweepFrom = -1;
-  let last = 0;
-  let raf = 0;
 
-  const near = (d: number) => Math.exp(-((d / REACH) ** 2));
+  const name = (heading.textContent ?? '').trim();
+  const letters = split(heading, name);
 
-  const frame = (now: number): void => {
-    const dt = Math.min(0.032, (now - last) / 1000 || 0.016);
-    last = now;
-    const start = letters[0].x;
-    const end = letters[letters.length - 1].x;
-    const t = sweepFrom < 0 ? 1 : (now - sweepFrom) / SWEEP_MS;
-    if (t >= 1) sweepFrom = -1;
-    const crest = start - REACH * 1.6 + (end - start + REACH * 3.2) * t;
-    let moving = sweepFrom >= 0;
-    for (const l of letters) {
-      const target = Math.max(t < 1 ? near(l.x - crest) : 0, pointer === null ? 0 : near(l.x - pointer));
-      l.dv += ((target - l.v) * 210 - l.dv * 21) * dt;
-      l.v += l.dv * dt;
-      if (Math.abs(target - l.v) > 0.002 || Math.abs(l.dv) > 0.01) moving = true;
-      else l.v = target;
-      const v = Math.min(1, Math.max(0, l.v));
-      l.el.style.fontWeight = String(Math.round(REST + SWELL * v));
-      l.el.style.setProperty('--near', `${(v * 100).toFixed(1)}%`);
-    }
-    raf = moving ? requestAnimationFrame(frame) : 0;
-  };
-  const wake = (): void => {
-    if (raf) return;
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
+  let running = false;
+  const decode = (): void => {
+    if (running) return;
+    running = true;
+    // A name that wraps would drop to one line mid-way and move the row off the pointer.
+    heading.style.height = `${heading.offsetHeight}px`;
+    const start = performance.now();
+    let step = -1;
+    const frame = (now: number): void => {
+      const elapsed = Math.max(0, now - start);
+      const done = elapsed >= DURATION;
+      const tick = done ? Infinity : Math.floor(elapsed / HOLD);
+      if (tick !== step) {
+        step = tick;
+        // The first letter never scrambles.
+        const count = done ? name.length : 1 + Math.floor((elapsed / DURATION) * (name.length - 1));
+        letters.forEach((el, i) => {
+          if (!el) return;
+          const loose = i >= count;
+          el.classList.toggle('job-loose', loose);
+          el.textContent = !loose ? name[i]
+            : i < count + AHEAD ? GLYPHS[Math.floor(Math.random() * GLYPHS.length)] : '';
+        });
+      }
+      const over = elapsed >= CRAWL;
+      const life = Math.min(1, elapsed / 90) * Math.max(0, 1 - elapsed / CRAWL) ** 1.4;
+      letters.forEach((el, i) => {
+        if (!el) return;
+        const at = i * BEND - elapsed * PACE;
+        // Sideways a quarter-turn behind the lift, so letters bunch and stretch as it passes.
+        el.style.transform = over ? '' :
+          `translate(${(Math.cos(at) * LIFT * 0.45 * life).toFixed(3)}em, ${(Math.sin(at) * LIFT * life).toFixed(3)}em) rotate(${(Math.cos(at) * 9 * life).toFixed(2)}deg)`;
+      });
+      if (over) {
+        heading.style.height = '';
+        running = false;
+        return;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   };
 
-  // Centres are taken at rest: measured mid-swell, letters would chase their own widths.
-  const measure = (): void => {
-    if (letters.some((l) => l.v > 0.02)) return;
-    for (const l of letters) {
-      const r = l.el.getBoundingClientRect();
-      l.x = r.left + r.width / 2;
-    }
-  };
   const lineFrom = (x: number): void => {
     const r = summary.getBoundingClientRect();
     summary.style.setProperty('--from', `${Math.round(x - r.left)}px`);
   };
-  const arrive = (): void => {
-    measure();
-    sweepFrom = performance.now();
-    wake();
-  };
-
   summary.addEventListener('pointerenter', (e) => {
     if (e.pointerType !== 'mouse') return;
     lineFrom(e.clientX);
-    arrive();
-  });
-  summary.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    pointer = e.clientX;
-    wake();
+    decode();
   });
   summary.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') lineFrom(e.clientX);
-    pointer = null;
-    wake();
   });
   summary.addEventListener('focus', () => {
-    if (summary.matches(':focus-visible')) arrive();
+    if (summary.matches(':focus-visible')) decode();
   });
 }
 
