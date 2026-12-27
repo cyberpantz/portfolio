@@ -300,21 +300,30 @@ const RECIPES = {
   },
 
   'pattern-match': {
-    note: 'The board mid-sequence.',
-    // The play area is 1200x338 — far wider than 4:3 — so this frames a
-    // window on it rather than trying to fit the whole strip in.
-    /*
-     * A narrower viewport so the board reflows to something a 4:3 window
-     * can hold whole — at full width the cards ran past both edges — and
-     * lifted off the quit button that sits under it.
-     */
-    frame: 'main div.grid',
-    viewport: { width: 820, height: 900 },
-    height: 545,
-    shiftY: -26,
+    note: "All six pads on the player's turn, one of them just pressed.",
+    // At this width the pads stand in two columns, and the board with its round
+    // counter is close to 4:3.
+    frame: 'main div.pt-6',
+    viewport: { width: 620, height: 900 },
+    height: 465,
+    shiftY: -40,
+    // 620x465 at this scale is 1600x1200.
+    scale: 1600 / 620,
     async drive(page) {
+      // The slots under the pads would be cut in half by the frame.
+      await page.addStyleTag({ content: 'astro-dev-toolbar, main div.min-h-9 { visibility: hidden; }' });
       await click(page, 'Hard');
-      await page.waitForTimeout(2600);
+      // The other pads are dimmed while the game plays, so the picture waits for
+      // the player's turn. The first pad it lit is the right one to press.
+      const lit = await page.waitForFunction(() => {
+        const i = [...document.querySelectorAll('main button[aria-label]')].findIndex((b) => b.style.boxShadow && b.style.boxShadow !== 'none');
+        return i < 0 ? null : { i };
+      });
+      const { i } = await lit.jsonValue();
+      await page.getByText('your turn').waitFor();
+      await page.waitForTimeout(400);
+      await page.locator('main button[aria-label]').nth(i).click();
+      await page.waitForTimeout(60);
     },
   },
 

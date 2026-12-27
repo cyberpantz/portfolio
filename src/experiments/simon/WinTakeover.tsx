@@ -138,7 +138,7 @@ export function WinTakeover({ sequence, difficulty, onPlayAgain, onChangeDifficu
       </motion.div>
 
       <motion.h2
-        className="mt-[clamp(28px,6vh,64px)] font-serif leading-[0.9] tracking-[-0.035em] text-fg"
+        className="mt-[clamp(28px,6vh,64px)] font-serif font-medium leading-[0.9] tracking-[-0.03em] text-fg"
         style={{ fontSize: level === 3 ? 'clamp(64px, 13vw, 180px)' : 'clamp(56px, 10vw, 140px)' }}
         initial={false}
         animate={{ opacity: settled ? 1 : 0, y: settled ? 0 : 24 }}

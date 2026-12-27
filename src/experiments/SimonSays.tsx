@@ -266,7 +266,7 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
           ))}
         </div>
 
-        <h3 className="mb-3 overflow-hidden pb-[0.08em] font-serif text-[clamp(38px,6vw,64px)] leading-[0.95] tracking-[-0.03em] text-fg">
+        <h3 className="mb-3 overflow-hidden pb-[0.08em] font-serif font-medium text-[clamp(38px,6vw,64px)] leading-[1.05] tracking-[-0.025em] text-fg">
           <motion.span
             className="block"
             initial={rm ? false : { y: '105%' }}
@@ -354,7 +354,7 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="flex flex-col items-center text-center"
       >
-        <h3 className="mb-8 font-serif text-[clamp(44px,7vw,80px)] leading-[0.95] tracking-[-0.03em] text-fg">
+        <h3 className="mb-8 font-serif font-medium text-[clamp(44px,7vw,80px)] leading-[0.95] tracking-[-0.025em] text-fg">
           Not quite.
         </h3>
         <SequenceSlots sequence={sequence} entered={entered} wrongAt={miss.at} size={22} />
@@ -362,7 +362,11 @@ export default function SimonSays({ onWin, onLose, onCancel, defaultDifficulty }
           className="mt-6 flex items-center gap-2 text-exp-body text-fg-sub"
           aria-label={`You played ${PAD_NAMES[played]}, it was ${PAD_NAMES[expected]}.`}
         >
-          You played <PadGlyph shape={played} size={20} active />, it was{' '}
+          You played{' '}
+          <span className="inline-flex items-center">
+            <PadGlyph shape={played} size={20} active />,
+          </span>{' '}
+          it was{' '}
           <PadGlyph shape={expected} size={20} active />
         </p>
         <p className="mt-3 font-mono text-exp-micro uppercase tracking-[0.2em] text-fg-muted">
