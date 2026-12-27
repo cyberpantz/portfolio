@@ -1,146 +1,79 @@
 /**
- * Where the prints lie on the bench: a fresh scatter for each seed, placed
- * on screen as the camera sees them from HOME, then carried back into the
- * world at each print's depth.
+ * Where the prints hang: one uniform grid on a sheet that stands upright in
+ * the middle of the stage and curves away above and below it. Scrolling
+ * draws the sheet up through that curve. All in frame pixels.
  */
-import { FRAME, HOME, ORIGIN, P, type Cam } from './camera';
+import { FRAME, MAT } from './camera';
 
-export interface BenchSpot {
+export interface Grid {
+  cols: number;
+  rows: number;
+  n: number;
+  /** Every print's width and height, and from one row to the next. */
+  w: number;
+  h: number;
+  pitch: number;
+  gap: number;
+  /** Middle of the first row before any scrolling. */
+  first: number;
+  /** How far the sheet travels, first row to last. */
+  travel: number;
+  /** Half the visible stage's height. */
+  half: number;
+  /** How much larger the captions are set, so they stay readable on a small screen. */
+  type: number;
+}
+
+export interface Pose {
   x: number;
   y: number;
-  /** Print width; the picture is 4:3 with a caption strip below. */
-  w: number;
-  /** Turn on the bench, degrees. */
-  r: number;
-  /** Height above the bench; nearer the camera is larger. */
   z: number;
+  /** Turns about the print's own middle, degrees. */
+  rx: number;
+  ry: number;
+  /** 1 upright in the middle, less as it curves away. */
+  lit: number;
 }
 
-/** The caption strip under the picture, frame px. */
-export const CAPTION = 50;
-export const printH = (w: number) => w * 0.75 + CAPTION;
-
-/** A print past the screen's edge keeps at least this share of each side in view. */
-export const PEEK = 0.45;
+/** The caption strip under the picture at normal size. */
+export const CAPTION = 42;
+const MID = FRAME.h / 2;
 
 /**
- * What the opening view has room for, in frame px as seen from HOME: the
- * visible stage, and what lies over it (the title, the hint) to keep clear.
- * Both change with the window, because the stage scales and the type does not.
+ * `view` is the visible stage in frame px, `k` the scale from those to the
+ * screen's, and `top` where the title over it ends.
  */
-export interface Room {
-  screen: Box;
-  clear: Box[];
+export function gridFor(n: number, view: { w: number; h: number }, k: number, top: number): Grid {
+  const cols = view.w * k < 700 ? 2 : 3;
+  const gap = cols === 2 ? 26 : 40, margin = cols === 2 ? 36 : 44;
+  const type = Math.max(1, 0.74 / k);
+  const w = Math.min(352, (view.w - margin * 2 - gap * (cols - 1)) / cols);
+  const h = MAT + (w - MAT * 2) * 0.75 + CAPTION * type;
+  const rows = Math.ceil(n / cols), pitch = h + gap * 0.9, first = top + h / 2;
+  return { cols, rows, n, w, h, pitch, gap, first, travel: Math.max(0, first + (rows - 1) * pitch - MID - view.h * 0.07), half: view.h / 2, type };
 }
 
-/** The room before the script has measured any: the frame itself, with the title's corner. */
-export const STILL_ROOM: Room = {
-  screen: { x0: 0, y0: 0, x1: FRAME.w, y1: FRAME.h },
-  clear: [{ x0: 0, y0: 0, x1: 660, y1: 250 }],
-};
-const DEPTH = [-600, 180] as const;
-const WIDTH = [210, 320] as const;
-const GAP = 18;
-/** Prints that must lie wholly on screen at HOME. */
-export const ON_SCREEN = 7;
+/** A last row that is not full is centred. */
+export const colOf = (g: Grid, i: number) => (i % g.cols) + (rowOf(g, i) === g.rows - 1 ? (g.cols - 1 - ((g.n - 1) % g.cols)) / 2 : 0);
+export const rowOf = (g: Grid, i: number) => Math.floor(i / g.cols);
+/** A print's column from the middle, -1 to 1. */
+export const across = (g: Grid, i: number) => (colOf(g, i) - (g.cols - 1) / 2) / ((g.cols - 1) / 2);
 
-export function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+/** Print `i` with the sheet drawn up by `scrolled`. */
+export function poseAt(g: Grid, i: number, scrolled: number): Pose {
+  const c = across(g, i), y = g.first + rowOf(g, i) * g.pitch - scrolled;
+  const under = Math.min(1.5, Math.max(0, (y - MID - g.half * 0.24) / g.half));
+  const over = Math.min(1.5, Math.max(0, (MID - g.half * 0.3 - y) / g.half));
+  return {
+    x: FRAME.w / 2 + (colOf(g, i) - (g.cols - 1) / 2) * (g.w + g.gap) - g.w / 2,
+    y: y - g.h / 2,
+    z: Math.abs(c) * 34 - 260 * under ** 1.5 - 320 * over ** 1.5,
+    rx: 44 * over - 40 * under,
+    // The outer columns turn in toward whoever is looking.
+    ry: -c * (g.cols === 2 ? 5 : 9),
+    lit: 1 - 0.5 * Math.min(1, under) - 0.55 * Math.min(1, over),
   };
 }
 
-export interface Box {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-/** A spot's footprint on screen from camera `c`. */
-export function footprint(s: BenchSpot, c: Cam = HOME): Box {
-  const k = P / (P - (s.z + c.cz));
-  const x0 = ORIGIN.x + (s.x + c.px - ORIGIN.x) * k, y0 = ORIGIN.y + (s.y + c.py - ORIGIN.y) * k;
-  return { x0, y0, x1: x0 + s.w * k, y1: y0 + printH(s.w) * k };
-}
-
-const overlap = (a: Box, b: Box, m = 0) =>
-  Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + m) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) + m);
-
-/**
- * `n` spots that do not overlap one another or the title when seen from
- * HOME. Depths and widths are shuffled ladders, so every scatter spans the
- * whole range; positions are drawn until one fits, and a scatter that
- * jams, or leaves too few on the opening screen, is drawn again. The
- * `prominent` indices take the nearest depths and widest widths.
- */
-export function scatter(n: number, seed: number, room: Room = STILL_ROOM, prominent: readonly number[] = []): BenchSpot[] {
-  const rand = rng(seed);
-  let best: { spots: BenchSpot[]; cost: number } | null = null;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const next = attemptScatter(n, rand, room, prominent);
-    if (!best || next.cost < best.cost) best = next;
-    if (next.cost === 0) break;
-  }
-  return best!.spots;
-}
-
-function attemptScatter(n: number, rand: () => number, { screen, clear }: Room, prominent: readonly number[]): { spots: BenchSpot[]; cost: number } {
-  // The screen and a little past its right and bottom edges.
-  const area = { x0: screen.x0 + 20, y0: screen.y0 + 40, x1: screen.x1 + 160, y1: screen.y1 + 150 };
-  const ladder = ([lo, hi]: readonly [number, number]) => {
-    const v = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * (i + rand() * 0.8)) / Math.max(1, n - 0.2));
-    for (let i = v.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [v[i], v[j]] = [v[j], v[i]];
-    }
-    return v;
-  };
-  // The top rungs go to the prominent prints; the rest keep their shuffled order.
-  const promote = (v: number[]) => {
-    const top = [...v].sort((x, y) => y - x).slice(0, prominent.length);
-    const rest = v.filter((x) => !top.includes(x));
-    return v.map((_, i) => (prominent.includes(i) ? top[prominent.indexOf(i)] : rest.shift()!));
-  };
-  const zs = promote(ladder(DEPTH)), ws = promote(ladder(WIDTH));
-  // Place the nearest (largest on screen) first: they are the hardest to fit.
-  const order = [...zs.keys()].sort((a, b) => zs[b] - zs[a]);
-  const placed: Box[] = [];
-  const out: BenchSpot[] = new Array(n);
-  let total = 0;
-  for (const [rank, i] of order.entries()) {
-    const z = zs[i], w = Math.round(ws[i]), k = P / (P - (z + HOME.cz));
-    const sw = w * k, sh = printH(w) * k;
-    // The first ON_SCREEN go wholly on screen; the rest may hang past its edges.
-    const a = rank < ON_SCREEN
-      ? { x0: area.x0, y0: area.y0, x1: screen.x1 - 16, y1: screen.y1 - 16 }
-      : { x0: area.x0, y0: area.y0, x1: Math.min(area.x1, screen.x1 + sw * (1 - PEEK)), y1: Math.min(area.y1, screen.y1 + sh * (1 - PEEK)) };
-    let best: { box: Box; cost: number } | null = null;
-    for (let tries = 0; tries < 400; tries++) {
-      const x0 = a.x0 + rand() * (a.x1 - a.x0 - sw), y0 = a.y0 + rand() * (a.y1 - a.y0 - sh);
-      const box = { x0, y0, x1: x0 + sw, y1: y0 + sh };
-      const cost = clear.reduce((sum, c) => sum + overlap(box, c, 4), 0) + placed.reduce((sum, b) => sum + overlap(box, b, GAP), 0);
-      if (!best || cost < best.cost) best = { box, cost };
-      if (cost === 0) break;
-    }
-    placed.push(best!.box);
-    total += best!.cost;
-    out[i] = {
-      x: Math.round((best!.box.x0 - ORIGIN.x) / k + ORIGIN.x - HOME.px),
-      y: Math.round((best!.box.y0 - ORIGIN.y) / k + ORIGIN.y - HOME.py),
-      w,
-      r: Math.round((rand() * 8 - 4) * 10) / 10,
-      z: Math.round(z),
-    };
-  }
-  const seen = placed.filter((b) => b.x1 <= screen.x1 && b.y1 <= screen.y1).length;
-  return { spots: out, cost: total + Math.max(0, ON_SCREEN - seen) * 1e6 };
-}
-
-/** The seed the page is drawn with before the script runs, and without it. */
-export const STILL_SEED = 7;
+/** How far to scroll to bring print `i`'s row to the middle. */
+export const scrollTo = (g: Grid, i: number) => Math.max(0, Math.min(g.travel, g.first + rowOf(g, i) * g.pitch - MID));

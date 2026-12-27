@@ -1,8 +1,14 @@
 /* The bench at /explorations. Numbers here are read by bench/camera.ts:
    the frame is 1280x800, perspective 1100px, origin 50% 45%. */
 
+/* bench.ts sets this one's height: the stage, and as far as the sheet travels. */
+.bench-run {
+  background: #161613;
+}
+
 .bench {
-  position: relative;
+  position: sticky;
+  top: calc(var(--exp-chrome-h) + 1px);
   height: calc(100dvh - var(--exp-chrome-h) - 1px);
   min-height: 420px;
   /* clip, not hidden: a hidden box still scrolls to show a focused print, which
@@ -10,10 +16,6 @@
   overflow: clip;
   background: #161613;
   color: #f4f2ec;
-  outline: none;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .bench-frame {
@@ -74,6 +76,8 @@
 
 .print {
   position: absolute;
+  left: 0;
+  top: 0;
   display: block;
   color: inherit;
   text-decoration: none;
@@ -82,21 +86,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Lit and tilted toward the pointer from bench.ts through --rx/--ry/--gx/--gy.
-   A filter or opacity on .print itself would flatten the 3D below it, so the
-   distance look (blur, dim, fade) is set on this face. */
+/* Turned and dimmed every frame by bench.ts, so neither may have a transition.
+   Opacity on .print itself would flatten the 3D below it. */
 .print-face {
   position: relative;
   display: block;
   padding: 8px 8px 0;
   background: #f4f2ec;
   box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.8);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px));
-  transition:
-    rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.5s,
-    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform, opacity;
+  transition: box-shadow 0.5s;
 }
 
 .print-face img {
@@ -136,7 +135,7 @@
 .print-desc > span {
   display: block;
   padding: 0 4px 14px;
-  font: 400 13px/1.45 var(--font-sans, system-ui, sans-serif);
+  font: 400 calc(13px * var(--type, 1)) / 1.45 var(--font-sans, system-ui, sans-serif);
   text-wrap: pretty;
   color: #3a3631;
   translate: 0 10px;
@@ -162,10 +161,10 @@
   color: #3a3631;
 }
 
-.bench:not(.is-dropping, .is-flying) .print[data-readable]:focus-visible .print-more {
+.bench:not(.is-arriving, .is-flying) .print[data-readable]:focus-visible .print-more {
   grid-template-rows: 1fr;
 }
-.bench:not(.is-dropping, .is-flying) .print[data-readable]:focus-visible .print-desc > span {
+.bench:not(.is-arriving, .is-flying) .print[data-readable]:focus-visible .print-desc > span {
   translate: 0 0;
   opacity: 1;
 }
@@ -174,22 +173,24 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 10px 4px 12px;
+  height: calc(42px * var(--type, 1));
+  padding: calc(9px * var(--type, 1)) 4px 0;
   color: #131311;
+  white-space: nowrap;
 }
 
 .print-n {
-  font: italic 13px var(--font-serif, 'Bodoni Moda', serif);
+  font: italic calc(13px * var(--type, 1)) var(--font-serif, 'Bodoni Moda', serif);
   color: #0b5c55;
 }
 
 .print-name {
-  font: 400 19px/1.1 var(--font-serif, 'Bodoni Moda', serif);
+  font: 400 calc(19px * var(--type, 1)) / 1.1 var(--font-serif, 'Bodoni Moda', serif);
 }
 
 .print-type {
   margin-left: auto;
-  font-size: 10px;
+  font-size: calc(10px * var(--type, 1));
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -207,27 +208,16 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .bench:not(.is-dropping) .print:hover .print-face {
-    transition:
-      rotate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-      scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.5s,
-      transform 0.12s linear;
-  }
-  .bench:not(.is-dropping) .print:hover .print-face,
-  .bench:not(.is-dropping) .print:focus-visible .print-face {
-    rotate: 0deg !important;
-    scale: 1.05;
-    --tz: 30px;
+  .bench:not(.is-arriving) .print:hover .print-face {
     box-shadow: 0 34px 60px -18px rgba(0, 0, 0, 0.75);
   }
   .print:hover .print-glare {
     opacity: 1;
   }
-  .bench:not(.is-dropping, .is-flying) .print[data-readable]:hover .print-more {
+  .bench:not(.is-arriving, .is-flying) .print[data-readable]:hover .print-more {
     grid-template-rows: 1fr;
   }
-  .bench:not(.is-dropping, .is-flying) .print[data-readable]:hover .print-desc > span {
+  .bench:not(.is-arriving, .is-flying) .print[data-readable]:hover .print-desc > span {
     translate: 0 0;
     opacity: 1;
   }
@@ -237,36 +227,97 @@
   outline: none;
 }
 .print:focus-visible .print-face {
-  rotate: 0deg !important;
-  scale: 1.05;
   box-shadow:
     0 0 0 3px #6fd0c2,
     0 34px 60px -18px rgba(0, 0, 0, 0.75);
 }
 
-/* The script re-lays the prints out before they drop in; until then the
+/* The script lays the prints out for this screen before they arrive; until then the
    page's own layout must not show. The inline script in Bench.astro lifts
    this if the module never runs. */
 .bench[data-arming] .print {
   visibility: hidden;
 }
 
-/* bench.ts moves every frame of the fall; a transition would drag behind it. */
-.bench.is-dropping .print-face {
-  transition: none;
-}
-
-/* In flight: the target straightens, nothing else takes the pointer. */
-.bench.is-flying .print {
+/* The opening, drawn by bench/intro.ts. The title waits for it from the first
+   paint, so it does not show and then hide. */
+.bench-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-.bench.is-flying .print-face {
-  transform: none !important;
-  scale: 1 !important;
+.bench-skip,
+.bench-sound {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(6px, 2vw, 24px);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a8478;
+  cursor: pointer;
 }
-.bench.is-flying [data-target] .print-face {
-  rotate: 0deg !important;
-  transition: rotate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+.bench-skip {
+  right: clamp(8px, 2.6vw, 36px);
+  animation: bench-skip 0.8s 1.6s both;
+}
+/* Over the prints as they pass, so they need a ground of their own. */
+.bench-sound {
+  left: clamp(8px, 2.6vw, 36px);
+  background: rgba(22, 22, 19, 0.82);
+}
+.bench-sound[aria-pressed='true'],
+.bench-skip:is(:hover, :focus-visible),
+.bench-sound:is(:hover, :focus-visible) {
+  color: #6fd0c2;
+}
+@keyframes bench-skip {
+  from {
+    opacity: 0;
+  }
+}
+.bench-word {
+  white-space: nowrap;
+}
+.bench-letter {
+  display: inline-block;
+}
+/* Only on the way in: with a transition while hiding, they would show and fade. */
+.bench:not([data-intro='figure']) :is(.bench-eyebrow, .bench-lede) {
+  transition:
+    opacity 0.6s,
+    translate 0.8s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.bench:not([data-intro='figure']) .bench-lede {
+  transition-delay: 0.3s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bench[data-arming]:not([data-intro]) .bench-hud {
+    opacity: 0;
+    transition: none;
+  }
+  .bench[data-intro] .bench-hint,
+  .bench[data-intro='figure'] .bench-letter {
+    opacity: 0;
+  }
+  .bench[data-intro='figure'] :is(.bench-eyebrow, .bench-lede) {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* In flight nothing takes the pointer. */
+.bench.is-flying .print {
+  pointer-events: none;
 }
 
 .bench-hud {
@@ -276,6 +327,11 @@
   transition:
     opacity 0.35s,
     translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The title goes as the sheet passes under it. */
+.bench-title {
+  opacity: calc(1 - var(--away, 0));
+  translate: 0 calc(var(--away, 0) * -24px);
 }
 .bench.is-flying .bench-hud {
   opacity: 0;
@@ -323,6 +379,8 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px 28px;
+  padding: 6px 12px;
+  background: rgba(22, 22, 19, 0.82);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.16em;
@@ -341,15 +399,11 @@
   text-underline-offset: 4px;
 }
 
-.hint-coarse {
-  display: none;
-}
-@media (pointer: coarse) {
-  .hint-fine {
+/* Two columns leave the caption room for the name alone. */
+@media (max-width: 699px) {
+  .print-n,
+  .print-type {
     display: none;
-  }
-  .hint-coarse {
-    display: inline;
   }
 }
 
@@ -364,8 +418,5 @@
   .print-desc > span {
     translate: 0 0;
     transition: opacity 0.2s;
-  }
-  .print-face {
-    transform: none !important;
   }
 }

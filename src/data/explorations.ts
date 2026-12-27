@@ -29,8 +29,6 @@ export interface Exploration {
    * block and hoping it still compiles.
    */
   hidden?: boolean;
-  /** Lies nearest and largest on the bench, and always on the opening screen. */
-  prominent?: boolean;
   /** Warn on small screens where the experiment needs room. */
   needsRoom?: boolean;
   /**
@@ -72,7 +70,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'luna',
-    prominent: true,
     name: 'La luna no se vende',
     type: 'Game',
     tags: ['WebGL2', 'Shaders', 'Web Audio', 'TypeScript'],
@@ -85,7 +82,6 @@ export const EXPLORATIONS: Exploration[] = [
   },
   {
     id: 'ondral',
-    prominent: true,
     name: 'Ondral',
     type: 'Game',
     tags: ['Three.js', 'Shaders', 'Web Audio', 'JavaScript'],

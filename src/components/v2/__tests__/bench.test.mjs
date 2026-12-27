@@ -13,12 +13,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 process.chdir(root);
 const fromAstro = createRequire(realpathSync(join(root, 'node_modules/astro/dist/index.js')));
 const { createServer } = await import(pathToFileURL(fromAstro.resolve('vite')).href);
-const { getViteConfig } = await import('astro/config');
+const { testViteConfig } = await import('./vite-config.mjs');
 
-const config = await getViteConfig({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })({
-  mode: 'development',
-  command: 'serve',
-});
+const config = await testViteConfig();
 const vite = await createServer(config);
 let markup, css;
 try {
@@ -36,17 +33,20 @@ assert.match(markup, /data-arming/, 'the inline arming script is in the page');
 
 const js = (await build({
   stdin: { contents: `import { initBench } from './bench';
+    import { makeSound } from './sound';
+    import { playIntro } from './intro';
     // ?stay records where a print would go instead of going, so the landed frame can be measured.
     const q = new URLSearchParams(location.search);
     const opts = {};
     if (q.has('stay')) opts.go = (h) => { window.__went = h; };
-    if (q.has('seed')) opts.seed = Number(q.get('seed'));
+    if (q.has('sound')) opts.sound = makeSound;
+    if (q.has('intro')) opts.intro = playIntro;
     if (!q.has('nomodule')) window.bench = initBench(document.querySelector('[data-bench]'), opts);`, resolveDir: join(root, 'src/components/exp/bench'), loader: 'ts' },
   bundle: true, format: 'esm', write: false, logLevel: 'silent',
 })).outputFiles[0].text;
 
 const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>:root{--exp-chrome-h:56px}body{margin:0}${css}</style></head>
-<body><header style="height:57px"></header><main>${markup}</main><script type="module" src="/bench.js"></script></body></html>`;
+<body><header style="height:57px;position:sticky;top:0;z-index:10"></header><main>${markup}<div id="list" style="height:1200px"></div></main><script type="module" src="/bench.js"></script></body></html>`;
 
 const server = createHttp((req, res) => {
   const u = new URL(req.url, 'http://x/');
@@ -60,9 +60,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
 const failures = [];
-// A fixed scatter, so a failure can be replayed; tests pick prints by where they lie.
-const SEED = 1;
-async function test(name, fn, { path = `/explorations?seed=${SEED}`, landed = true, ...opts } = {}) {
+async function test(name, fn, { path = '/explorations', landed = true, ...opts } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 857 }, reducedMotion: 'no-preference', ...opts });
   const p = await context.newPage();
   try {
@@ -85,19 +83,7 @@ const rectOf = (p, id) => p.evaluate((id) => {
 const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2];
 const cam = (p) => p.evaluate(() => window.bench.cam());
 const settle = (p, ms = 1400) => p.waitForTimeout(ms);
-/** Until the camera stops: a glide runs longer than any fixed wait when the machine is busy. */
-async function still(p, timeout = 5000) {
-  const end = Date.now() + timeout;
-  let last = await cam(p);
-  for (;;) {
-    await p.waitForTimeout(120);
-    const now = await cam(p);
-    if (['px', 'py', 'cz'].every((k) => Math.abs(now[k] - last[k]) < 0.05)) return now;
-    if (Date.now() > end) throw new Error('the camera never came to rest');
-    last = now;
-  }
-}
-const ready = (p) => p.waitForFunction(() => window.bench && !window.bench.dropping(), null, { timeout: 6000 });
+const ready = (p) => p.waitForFunction(() => window.bench && !window.bench.arriving(), null, { timeout: 6000 });
 /** Prints whose picture lies wholly inside the stage, nearest the middle first. */
 const onStage = (p) => p.evaluate(() => {
   const s = document.querySelector('[data-bench]').getBoundingClientRect();
@@ -107,7 +93,8 @@ const onStage = (p) => p.evaluate(() => {
     .sort(([, a], [, b]) => Math.hypot(a.x + a.width / 2 - s.width / 2, a.y + a.height / 2 - s.height / 2) - Math.hypot(b.x + b.width / 2 - s.width / 2, b.y + b.height / 2 - s.height / 2))
     .map(([id]) => id);
 });
-const spots = (p) => p.evaluate(() => [...document.querySelectorAll('[data-print]')].map((a) => [a.style.left, a.style.top, a.style.width]));
+const flying = (p) => p.evaluate(() => document.querySelector('[data-bench]').classList.contains('is-flying'));
+const travel = (p) => p.evaluate(() => document.querySelector('.bench-run').offsetHeight - document.querySelector('[data-bench]').offsetHeight);
 
 await test('without the script every print is still a link to its page', async (p) => {
   const links = await p.evaluate(() => [...document.querySelectorAll('[data-print]')].map((a) => [a.dataset.id, a.getAttribute('href')]));
@@ -115,45 +102,31 @@ await test('without the script every print is still a link to its page', async (
   for (const [id, href] of links) assert.match(href, /^\/explorations\/[a-z-]+$/, id);
 });
 
-await test('scrolling zooms toward the pointer: the print under it stays put while others move', async (p) => {
-  const [one, two] = await onStage(p);
-  const [x, y] = centre(await rectOf(p, one));
-  await p.mouse.move(x, y);
-  await settle(p, 900); // the hover lift moves the picture; measure once it has settled
-  const a = await rectOf(p, one), other = await rectOf(p, two);
-  for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(40); }
-  await settle(p);
-  const b = await rectOf(p, one), moved = await rectOf(p, two);
-  assert.ok(b.w > a.w * 1.1, `it grew: ${a.w} → ${b.w}`);
-  // The same spot of the picture is under the pointer before and after.
-  const at = (r) => [(x - r.x) / r.w, (y - r.y) / r.h];
-  const [u0, v0] = at(a), [u1, v1] = at(b);
-  assert.ok(Math.abs(u1 - u0) < 0.01 && Math.abs(v1 - v0) < 0.01, `pointer at ${u0},${v0} of the picture, then ${u1},${v1}`);
-  assert.ok(Math.hypot(moved.x - other.x, moved.y - other.y) > 40, 'a print elsewhere moved away');
+await test('the prints are all one size', async (p) => {
+  const sizes = await p.evaluate(() => [...document.querySelectorAll('.print-face')].map((f) => `${f.offsetWidth}x${f.offsetHeight}`));
+  assert.equal(new Set(sizes).size, 1, `${[...new Set(sizes)]}`);
 });
 
-await test('wheel over the bench never scrolls the page', async (p) => {
+await test('scrolling the page draws the grid up while the stage stays put, then lets the list follow', async (p) => {
+  const far = await travel(p);
+  assert.ok(far > 300, `travels ${far}px`);
+  const [id] = await onStage(p), before = await rectOf(p, id);
   await p.mouse.move(640, 400);
-  await p.mouse.wheel(0, 400);
-  await settle(p, 300);
-  assert.equal(await p.evaluate(() => scrollY), 0);
+  await p.mouse.wheel(0, 250);
+  await settle(p);
+  const after = await rectOf(p, id), stage = () => p.evaluate(() => document.querySelector('[data-bench]').getBoundingClientRect().top);
+  assert.ok(after.y < before.y - 120, `moved up: ${before.y} → ${after.y}`);
+  assert.equal(await stage(), 57, 'the stage did not move');
+  await p.mouse.wheel(0, far);
+  await settle(p, 500);
+  assert.ok(await stage() < 0, 'past the last row the page scrolls on');
 });
 
-await test('holding an arrow key pans, and the bench coasts to a stop after', async (p) => {
-  await p.focus('[data-bench]');
-  const c0 = await cam(p);
-  await p.keyboard.down('ArrowRight');
-  await p.waitForTimeout(500);
-  const held = await cam(p);
-  await p.keyboard.up('ArrowRight');
-  await p.waitForTimeout(80);
-  const released = await cam(p);
-  await settle(p, 900);
-  const rest = await cam(p);
-  assert.ok(held.px < c0.px - 60, `panned: ${c0.px} → ${held.px}`);
-  assert.ok(rest.px < released.px - 5, 'kept going a little after release');
-  assert.ok(Math.abs((await cam(p)).px - rest.px) < 0.5, 'and stopped');
-  assert.equal(await p.evaluate(() => scrollY), 0, 'the page did not scroll');
+await test('left alone, the sheet keeps moving a little', async (p) => {
+  const at = () => p.evaluate(() => [...document.querySelectorAll('[data-print]')].map((a) => a.style.transform).join());
+  const a = await at();
+  await p.waitForTimeout(300);
+  assert.notEqual(await at(), a);
 });
 
 await test('clicking a print flies the camera in until it fills the stage, then opens its page', async (p) => {
@@ -172,7 +145,7 @@ await test('clicking a print flies the camera in until it fills the stage, then 
 });
 
 await test('the flight ends with the picture covering the stage', async (p) => {
-  await p.goto(base + `/explorations?stay&seed=${SEED}`);
+  await p.goto(base + '/explorations?stay');
   await ready(p);
   const id = (await onStage(p)).at(-1);
   const [x, y] = centre(await rectOf(p, id));
@@ -187,17 +160,6 @@ await test('the flight ends with the picture covering the stage', async (p) => {
   assert.ok(landed.l <= 1 && landed.t <= 1 && landed.r >= -1 && landed.b >= -1, JSON.stringify(landed));
 });
 
-await test('a drag that ends on a print does not open it', async (p) => {
-  const [x, y] = centre(await rectOf(p, (await onStage(p))[0]));
-  await p.mouse.move(x, y);
-  await p.mouse.down();
-  await p.mouse.move(x - 120, y - 40, { steps: 8 });
-  await p.mouse.up();
-  await settle(p, 600);
-  assert.match(p.url(), /\/explorations(\?[^/]*)?$/);
-  assert.ok(!(await p.evaluate(() => document.querySelector('[data-bench]').classList.contains('is-flying'))));
-});
-
 await test('a modifier click is left to the browser', async (p) => {
   const [x, y] = centre(await rectOf(p, (await onStage(p))[0]));
   await p.keyboard.down('Meta');
@@ -207,28 +169,24 @@ await test('a modifier click is left to the browser', async (p) => {
   assert.ok(!(await p.evaluate(() => document.querySelector('[data-bench]').classList.contains('is-flying'))));
 });
 
-await test('coming back from a piece flies out of it to where the camera was', async (p) => {
-  await p.mouse.move(800, 400);
-  await p.mouse.wheel(0, -240);
-  const before = await still(p), laid = await spots(p);
-  const [id] = await onStage(p);
-  const [x, y] = centre(await rectOf(p, id));
-  // Onto it first, as a hand would: the print hovered before may still lie open over it.
-  await p.mouse.move(x, y);
-  await settle(p, 700);
-  await p.mouse.click(x, y);
+await test('coming back from a piece flies out of it to where the page was', async (p) => {
+  await p.mouse.move(640, 400);
+  await p.mouse.wheel(0, 300);
+  await settle(p);
+  const y = await p.evaluate(() => scrollY), [id] = await onStage(p);
+  assert.ok(y > 200, `scrolled ${y}`);
+  await p.mouse.click(...centre(await rectOf(p, id)));
   await p.waitForURL(`**/explorations/${id}`);
   await p.click('#back');
   await p.waitForFunction(() => window.bench);
   const start = await cam(p);
-  assert.ok(start.cz > before.cz + 200, 'starts in close');
-  assert.ok(!(await p.evaluate(() => window.bench.dropping())), 'nothing drops on the way back');
-  assert.deepEqual(await spots(p), laid, 'the prints lie where they were left');
+  assert.ok(start.cz > 200, 'starts in close');
+  assert.ok(!(await p.evaluate(() => window.bench.arriving())), 'the grid does not arrive again');
+  assert.equal(await p.evaluate(() => scrollY), y, 'the page is where it was left');
   // The close shot holds still before the flight, so wait out the flight, not a pause.
   await p.waitForFunction(() => !document.querySelector('[data-bench]').classList.contains('is-flying'), null, { timeout: 5000 });
-  const end = await still(p);
-  for (const k of ['px', 'py', 'cz']) assert.ok(Math.abs(end[k] - before[k]) < 1, `${k}: ${end[k]} vs ${before[k]}`);
-  assert.ok(!(await p.evaluate(() => document.querySelector('[data-bench]').classList.contains('is-flying'))));
+  assert.deepEqual(await cam(p), { px: 0, py: 0, cz: 0 });
+  assert.ok((await onStage(p)).includes(id), `${id} is in view`);
 });
 
 await test('coming back holds the close shot while the page cross-fades, then flies', async (p) => {
@@ -248,33 +206,38 @@ await test('coming back holds the close shot while the page cross-fades, then fl
   assert.ok((await cam(p)).cz < start.cz - 1, 'and then it flies out');
 });
 
-await test('a fresh visit starts at home even after an earlier flight', async (p) => {
+await test('reloading after coming back starts afresh, not in the piece just left', async (p) => {
+  for (const back of [() => p.click('#back'), () => p.goBack()]) {
+    const [id] = await onStage(p);
+    await p.mouse.click(...centre(await rectOf(p, id)));
+    await p.waitForURL(`**/explorations/${id}`);
+    await back();
+    await p.waitForFunction(() => window.bench && !document.querySelector('[data-bench]').classList.contains('is-flying'), null, { timeout: 5000 });
+    await p.reload();
+    await p.waitForFunction(() => window.bench);
+    assert.deepEqual(await cam(p), { px: 0, py: 0, cz: 0 }, 'the camera is at home');
+    assert.ok(!(await flying(p)), 'nothing is flown out of');
+    await ready(p);
+  }
+});
+
+await test('a fresh visit stands the grid up even after an earlier flight', async (p) => {
   const [id] = await onStage(p);
-  const [x, y] = centre(await rectOf(p, id));
-  await p.mouse.click(x, y);
+  await p.mouse.click(...centre(await rectOf(p, id)));
   await p.waitForURL(`**/explorations/${id}`);
   await p.goto(base + '/explorations');
   await p.waitForFunction(() => window.bench);
-  assert.ok(await p.evaluate(() => window.bench.dropping()), 'a fresh visit drops the prints in');
-  const c = await cam(p);
-  assert.deepEqual([c.px, c.py, c.cz], [-330, -120, 0]);
+  assert.ok(await p.evaluate(() => window.bench.arriving()));
+  assert.deepEqual(await cam(p), { px: 0, py: 0, cz: 0 });
 });
 
-await test('Tab to a print off screen glides it into view', async (p) => {
-  const id = await p.evaluate(() => {
-    const s = document.querySelector('[data-bench]').getBoundingClientRect();
-    const off = [...document.querySelectorAll('[data-print]')].find((a) => {
-      const r = a.getBoundingClientRect();
-      return r.right > s.right || r.bottom > s.bottom || r.left < s.left;
-    });
-    off.focus();
-    return off.dataset.id;
-  });
+await test('Tab reaches every print and brings its row into view', async (p) => {
+  const n = await p.evaluate(() => document.querySelectorAll('[data-print]').length);
+  for (let i = 0; i < n; i++) await p.keyboard.press('Tab');
   await settle(p);
-  const r = await rectOf(p, id);
-  const s = await p.evaluate(() => { const b = document.querySelector('[data-bench]').getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
-  const [cx, cy] = centre(r);
-  assert.ok(cx > s.l && cx < s.r && cy > s.t && cy < s.b, `${id} centre ${cx},${cy} inside the stage`);
+  const id = await p.evaluate(() => document.activeElement.dataset.id);
+  assert.ok(id, 'a print has the focus');
+  assert.ok((await onStage(p)).includes(id), `${id} lies wholly on the stage`);
 });
 
 await test('with reduced motion a print opens at once, with no flight', async (p) => {
@@ -286,19 +249,15 @@ await test('with reduced motion a print opens at once, with no flight', async (p
   assert.ok(Date.now() - t0 < 600, `${Date.now() - t0}ms`);
 }, { reducedMotion: 'reduce' });
 
-await test('on a phone, a drag pans and a tap opens', async (p) => {
-  const c0 = await cam(p);
+await test('on a phone, a swipe scrolls the grid and a tap opens', async (p) => {
   const cdp = await p.context().newCDPSession(p);
-  const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  await touch('touchStart', 200, 400);
-  for (let i = 1; i <= 8; i++) await touch('touchMove', 200 - i * 15, 400 - i * 5);
-  await touch('touchEnd');
-  await settle(p, 800);
-  const c1 = await cam(p);
-  assert.ok(c1.px < c0.px - 50, `dragged: ${c0.px} → ${c1.px}`);
+  await cdp.send('Input.synthesizeScrollGesture', { x: 200, y: 500, yDistance: -260, speed: 1200 });
+  await settle(p, 900);
+  assert.ok(await p.evaluate(() => scrollY) > 150, 'the page scrolled');
+  const px = await p.evaluate(() => { const n = document.querySelector('.print-name'); return parseFloat(getComputedStyle(n).fontSize) * (n.closest('.print').getBoundingClientRect().width / n.closest('.print').offsetWidth); });
+  assert.ok(px >= 12, `names are readable: ${px.toFixed(1)}px`);
   const [id] = await onStage(p);
-  const [x, y] = centre(await rectOf(p, id));
-  await p.touchscreen.tap(x, y);
+  await p.touchscreen.tap(...centre(await rectOf(p, id)));
   await p.waitForURL(`**/explorations/${id}`, { timeout: 4000 });
 }, { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
@@ -319,13 +278,7 @@ const drawer = (p, id) => p.evaluate((id) => {
 await test('hovering a print near enough to read opens its whole description under the picture', async (p) => {
   const [id] = await onStage(p);
   assert.equal((await drawer(p, id)).shown, false, 'hidden at rest');
-  // Close in on it first, so its words are a readable size.
-  const [x, y] = centre(await rectOf(p, id));
-  await p.mouse.move(x, y);
-  for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -150); await p.waitForTimeout(40); }
-  await settle(p);
-  const [x2, y2] = centre(await rectOf(p, id));
-  await p.mouse.move(x2 + 1, y2 + 1);
+  await p.mouse.move(...centre(await rectOf(p, id)));
   await settle(p, 900);
   const d = await drawer(p, id);
   assert.ok(d.text.length > 20, `it says something: “${d.text}”`);
@@ -353,84 +306,39 @@ await test('an open description never blocks the print beneath it', async (p) =>
   }
 });
 
-await test('a print too far off to read keeps its description down', async (p) => {
-  await p.mouse.move(640, 400);
-  for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, 300); await p.waitForTimeout(40); }
-  await settle(p);
-  const [id] = await onStage(p);
-  const [x, y] = centre(await rectOf(p, id));
-  await p.mouse.move(x, y);
-  await settle(p, 900);
-  assert.equal((await drawer(p, id)).shown, false);
-});
-
-await test('a fresh visit drops the prints from above the screen over two to three seconds', async (p) => {
-  // Not just the bench: it holds the prints hidden on their spots while the fonts load.
-  await p.waitForFunction(() => document.querySelector('[data-bench]').classList.contains('is-dropping'));
-  const t0 = Date.now();
-  const sample = () => p.evaluate(() => {
-    const s = document.querySelector('[data-bench]').getBoundingClientRect();
-    return { at: performance.now(), prints: [...document.querySelectorAll('[data-print]')].map((a) => {
-      // The print, not its face: the face also rocks in 3D, which jiggles its box.
-      const r = a.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2, bottom: r.bottom - s.top };
-    }) };
-  });
-  const first = await sample();
-  assert.ok(first.prints.every((q) => q.bottom < 40), `every print starts above the screen: ${first.prints.map((q) => q.bottom.toFixed(0))}`);
-  const frames = [first];
-  while (await p.evaluate(() => window.bench.dropping())) {
-    frames.push(await sample());
-    await p.waitForTimeout(50);
-  }
-  const took = Date.now() - t0;
-  assert.ok(took > 2000 && took < 3600, `the fall took ${took}ms`);
-  const swings = [];
-  for (let i = 0; i < first.prints.length; i++) {
-    const path = frames.map((f) => ({ at: f.at, ...f.prints[i] }));
-    for (let j = 1; j < path.length; j++) assert.ok(path[j].y >= path[j - 1].y - 2, `print ${i} rose on the way down`);
-    const dx = path.slice(1).map((q, j) => q.x - path[j].x).filter((d) => Math.abs(d) > 0.5);
-    swings.push(dx.filter((d, j) => j && Math.sign(d) !== Math.sign(dx[j - 1])).length);
-  }
-  // The draft: light prints swing across their fall, heavy ones barely, so not all alike.
-  assert.ok(swings.filter((n) => n >= 1).length >= 3, `swings per print: ${swings}`);
-  assert.ok(new Set(swings).size >= 2, `every print swung the same: ${swings}`);
-  // Eased in and out, steady between: drag holds it to one speed, and it settles softly.
-  const i = first.prints.findIndex((_, n) => frames.filter((f, j) => j && f.prints[n].y - frames[j - 1].prints[n].y > 1).length > 24);
-  assert.ok(i >= 0, 'a print is seen falling for long enough to measure');
-  // Speed over three samples at a time: one sample's timing alone is too noisy.
-  const moving = frames.slice(3).map((f, j) => [f.at, (f.prints[i].y - frames[j].prints[i].y) / (f.at - frames[j].at)]);
-  const from = moving.findIndex(([, v]) => v > 0.02), to = moving.length - [...moving].reverse().findIndex(([, v]) => v > 0.02);
-  const v = moving.slice(from, to).map(([, x]) => x);
-  const part = (a, b) => v.slice(Math.floor(v.length * a), Math.ceil(v.length * b));
-  const mean = (xs) => xs.reduce((x, y) => x + y, 0) / xs.length;
-  const mid = part(0.4, 0.6), head = part(0, 0.1), tail = part(0.9, 1);
-  const fmt = (xs) => xs.map((x) => x.toFixed(2)).join(',');
-  assert.ok(Math.max(...mid) < Math.min(...mid) * 1.6, `steady in the middle, px/ms: ${fmt(mid)}`);
-  assert.ok(mean(head) < mean(mid) * 0.75, `eases in: ${fmt(head)} vs ${fmt(mid)}`);
-  assert.ok(mean(tail) < mean(mid) * 0.75, `eases out onto the bench: ${fmt(tail)} vs ${fmt(mid)}`);
-  const settled = await p.evaluate(() => [...document.querySelectorAll('[data-print]')].map((a) => a.style.transform));
-  assert.ok(settled.every((t) => /^translateZ\(-?\d+px\)$/.test(t)), `every print rests on its spot: ${settled}`);
-  assert.ok((await onStage(p)).length >= 6, 'most of them land in view');
-}, { landed: false });
-
-await test('two fresh visits lay the bench out differently', async (p) => {
-  await p.waitForFunction(() => window.bench);
-  const a = await spots(p);
-  await p.reload();
-  await p.waitForFunction(() => window.bench);
-  assert.notDeepEqual(await spots(p), a);
-}, { path: '/explorations', landed: false });
-
-await test('with reduced motion nothing falls: the prints are simply there', async (p) => {
+await test('with reduced motion nothing flies in or sways: the grid is simply there, and still scrolls', async (p) => {
   const t0 = Date.now();
   await ready(p);
   assert.ok(Date.now() - t0 < 1000, `settled in ${Date.now() - t0}ms`);
-  assert.equal(await p.evaluate(() => document.querySelector('[data-bench]').hasAttribute('data-arming')), false);
-  const rest = await p.evaluate(() => [...document.querySelectorAll('[data-print]')].map((a) => a.style.transform));
-  assert.ok(rest.every((t) => /^translateZ\(-?\d+px\)$/.test(t)), 'every print is on its spot');
-  assert.ok((await onStage(p)).length >= 4);
+  const at = () => p.evaluate(() => document.querySelector('[data-print]').style.transform);
+  const a = await at();
+  await p.waitForTimeout(300);
+  assert.equal(await at(), a, 'holds still');
+  await p.mouse.move(640, 400);
+  await p.mouse.wheel(0, 200);
+  await p.waitForTimeout(300);
+  assert.notEqual(await at(), a, 'moves with the page');
 }, { landed: false, reducedMotion: 'reduce' });
+
+await test('sound is off until its button is pressed, and stays on for the next page view', async (p) => {
+  const says = () => p.evaluate(() => { const b = document.querySelector('[data-sound]'); return `${b.hidden} ${b.getAttribute('aria-pressed')} ${b.textContent}`; });
+  assert.equal(await says(), 'false false Sound off');
+  await p.click('[data-sound]');
+  await p.waitForTimeout(200);
+  assert.equal(await says(), 'false true Sound on');
+  assert.equal(await p.evaluate(() => localStorage.getItem('fy-bench-sound')), 'on');
+  await p.click('[data-sound]');
+  await p.waitForTimeout(100);
+  assert.equal(await says(), 'false false Sound off');
+}, { path: '/explorations?sound' });
+
+await test('a key still skips the opening after the sound button has been pressed', async (p) => {
+  await p.waitForSelector('.bench-skip');
+  await p.click('[data-sound]');
+  assert.equal(await p.locator('.bench-skip').count(), 1, 'turning the sound on does not skip');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await p.locator('.bench-skip').count(), 0);
+}, { path: '/explorations?sound&intro', landed: false });
 
 await test('if the bench script never runs, the prints still show', async (p) => {
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('[data-print]')).visibility), 'hidden', 'hidden while it may yet run');

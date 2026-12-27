@@ -10,12 +10,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 process.chdir(root);
 const fromAstro = createRequire(realpathSync(join(root, 'node_modules/astro/dist/index.js')));
 const { createServer } = await import(pathToFileURL(fromAstro.resolve('vite')).href);
-const { getViteConfig } = await import('astro/config');
+const { testViteConfig } = await import('./vite-config.mjs');
 
-const config = await getViteConfig({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' })({
-  mode: 'development',
-  command: 'serve',
-});
+const config = await testViteConfig();
 const vite = await createServer(config);
 let markup, css;
 try {

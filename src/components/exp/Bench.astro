@@ -1,29 +1,29 @@
 ---
 /**
- * The explorations laid out as prints on a bench, in CSS 3D. Each print is
- * a plain link placed by inline styles, so without the script it is still
- * a page of links; bench.ts adds the camera.
+ * The explorations as a grid of prints in CSS 3D. Each print is a plain link
+ * placed by inline styles, so without the script it is still a page of
+ * links; bench.ts hangs them on a sheet the page's scroll draws up.
  */
 import { Image } from 'astro:assets';
 import { VISIBLE_EXPLORATIONS } from '../../data/explorations';
-import { HOME } from './bench/camera';
-import { STILL_ROOM, STILL_SEED, scatter } from './bench/layout';
+import { FRAME } from './bench/camera';
+import { gridFor, poseAt } from './bench/layout';
 import '../../styles/bench.css';
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 const prints = VISIBLE_EXPLORATIONS.filter((e) => e.cover && e.url);
-const prominent = prints.flatMap((e, i) => (e.prominent ? [i] : []));
-const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
+const still = gridFor(prints.length, FRAME, 1, 250);
 ---
 
-<section class="bench" data-bench tabindex="-1" aria-labelledby="bench-title">
+<div class="bench-run">
+<section class="bench" data-bench aria-labelledby="bench-title">
   <div class="bench-frame">
     <div class="bench-surf">
-      <div class="bench-world" style={`transform:translate3d(${HOME.px}px,${HOME.py}px,${HOME.cz}px)`}>
+      <div class="bench-world">
         <div class="bench-floor" aria-hidden="true"></div>
         <ul class="bench-prints" role="list">
           {prints.map((e, i) => {
-            const b = spots[i];
+            const b = poseAt(still, i, 0);
             return (
               <li>
                 <a
@@ -31,16 +31,15 @@ const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
                   href={e.url}
                   data-print
                   data-id={e.id}
-                  data-prominent={e.prominent ? '' : undefined}
                   draggable="false"
-                  style={`left:${b.x}px;top:${b.y}px;width:${b.w}px;transform:translateZ(${b.z}px)`}
+                  style={`width:${still.w}px;transform:translate3d(${b.x}px,${b.y}px,0)`}
                 >
-                  <span class="print-face" style={`rotate:${b.r}deg`}>
+                  <span class="print-face">
                     <Image
                       src={e.cover!}
                       alt=""
                       widths={[400, 800, 1600]}
-                      sizes={`${b.w}px`}
+                      sizes={`${still.w}px`}
                       loading="eager"
                       decoding="async"
                       draggable="false"
@@ -79,12 +78,14 @@ const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
     <p class="bench-lede">No brief, no client, no deadline, no stress.</p>
   </div>
 
+  <button type="button" class="bench-sound" data-sound aria-pressed="false" hidden>Sound off</button>
+
   <div class="bench-hud bench-hint">
-    <span class="hint-fine">Drag or arrow keys to look around · scroll to move in</span>
-    <span class="hint-coarse">Drag to look around · pinch to move in</span>
+    <span>Scroll</span>
     <a href="#list">As a list</a>
   </div>
 </section>
+</div>
 
 {/* Inline, so it runs before first paint: the prints wait hidden for the
     script's own layout, and show as they are if it has not started in time. */}
@@ -93,13 +94,15 @@ const spots = scatter(prints.length, STILL_SEED, STILL_ROOM, prominent);
     if (!b) return;
     b.setAttribute('data-arming', '');
     setTimeout(function () {
-      if (!b.hasAttribute('data-live')) b.removeAttribute('data-arming');
+      if (!b.hasAttribute('data-live') && !b.hasAttribute('data-intro')) b.removeAttribute('data-arming');
     }, 2500);
   })(document.querySelector('[data-bench]'));
 </script>
 
 <script>
   import { initBench } from './bench/bench';
+  import { playIntro } from './bench/intro';
+  import { makeSound } from './bench/sound';
   const root = document.querySelector<HTMLElement>('[data-bench]');
-  if (root) initBench(root);
+  if (root) initBench(root, { intro: playIntro, sound: makeSound });
 </script>

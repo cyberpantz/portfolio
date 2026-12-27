@@ -18,7 +18,7 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
     href="#main">Skip to content</a
   >
 
-  <header class="border-b border-rule">
+  <header class="sticky top-0 z-10 border-b border-rule bg-ink">
     <div class="mx-auto flex min-h-14 max-w-[1320px] items-center px-5 sm:px-8">
       <a
         href="/"
@@ -38,13 +38,14 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
   <main id="main">
     <Bench />
 
-    <div class="mx-auto max-w-[1320px] px-5 pb-24 sm:px-8">
+    <div class="exp-all mx-auto max-w-[1320px] px-5 pb-24 sm:px-8">
     <h2
       id="list"
-      class="scroll-mt-6 border-b border-rule pt-[clamp(48px,7vw,96px)] pb-[clamp(20px,3vw,32px)]
+      class="scroll-mt-16 flex items-baseline justify-between gap-4 border-b border-rule pt-[clamp(48px,7vw,96px)] pb-[clamp(20px,3vw,32px)]
              text-exp-micro font-medium tracking-[0.2em] uppercase text-fg-muted"
     >
       All {VISIBLE_EXPLORATIONS.length}
+      <a class="text-accent hover:underline focus-visible:underline underline-offset-4" href="#">As a grid</a>
     </h2>
 
     <ul class="grid grid-cols-3 list-none max-lg:grid-cols-2 max-md:grid-cols-1">
@@ -159,6 +160,14 @@ const pad = (i: number) => String(i + 1).padStart(2, '0');
 </style>
 
 <style>
+  /* The list is a view of its own, shown by its link (#list). Always there
+     below the grid, one flick of the scroll would run past the last row into it. */
+  @media (scripting: enabled) {
+    .exp-all:not(:has(:target)) {
+      display: none;
+    }
+  }
+
   /*
    * Rise and resolve.
    *
