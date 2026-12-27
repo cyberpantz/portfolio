@@ -1,6 +1,6 @@
 /**
  * Full-screen win. Black, then the winning sequence lit note by note as a
- * run, a chord, "Cleared.", shape confetti, results. Scales by difficulty.
+ * run, a chord, a word of praise, shape confetti, results. Scales by difficulty.
  *
  * Portalled to <body> so it sits above the page chrome and no ancestor's
  * transform can trap its fixed positioning.
@@ -21,6 +21,18 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 };
 const LEVEL: Record<Difficulty, 1 | 2 | 3> = { easy: 1, hard: 2, 'super-hard': 3 };
 
+const PRAISE: Record<Difficulty, string[]> = {
+  easy: ['Nailed it.', 'Nice work.', 'Well played.'],
+  hard: ['Brilliant.', 'Pitch perfect.', 'Sharp memory.'],
+  'super-hard': ['Incredible.', 'Flawless.', 'Total recall.'],
+};
+let lastPraise = '';
+/** Never the same one twice running. */
+function pickPraise(difficulty: Difficulty) {
+  const fresh = PRAISE[difficulty].filter((p) => p !== lastPraise);
+  return (lastPraise = fresh[Math.floor(Math.random() * fresh.length)]);
+}
+
 type Phase = 'black' | 'run' | 'chord' | 'results';
 
 interface Props {
@@ -36,6 +48,7 @@ export function WinTakeover({ sequence, difficulty, onPlayAgain, onChangeDifficu
   const reduce = useReducedMotion();
   const level = LEVEL[difficulty];
   const [phase, setPhase] = useState<Phase>(reduce ? 'results' : 'black');
+  const [praise] = useState(() => pickPraise(difficulty));
   const [lit, setLit] = useState(reduce ? sequence.length - 1 : -1);
   const [flash, setFlash] = useState<number | null>(null);
   const againRef = useRef<HTMLButtonElement>(null);
@@ -138,13 +151,13 @@ export function WinTakeover({ sequence, difficulty, onPlayAgain, onChangeDifficu
       </motion.div>
 
       <motion.h2
-        className="mt-[clamp(28px,6vh,64px)] font-serif font-medium leading-[0.9] tracking-[-0.03em] text-fg"
+        className="mt-[clamp(28px,6vh,64px)] text-balance text-center font-serif font-medium leading-[0.95] tracking-[-0.03em] text-fg"
         style={{ fontSize: level === 3 ? 'clamp(64px, 13vw, 180px)' : 'clamp(56px, 10vw, 140px)' }}
         initial={false}
         animate={{ opacity: settled ? 1 : 0, y: settled ? 0 : 24 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       >
-        Cleared.
+        {praise}
       </motion.h2>
 
       <motion.div
