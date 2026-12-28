@@ -1,0 +1,338 @@
+/* The process section. Colour is an accent only: no text sits on it, and no
+   small text is set in it. --pop fills small shapes; --pop-line is the version
+   that holds 3:1 against the page for lines, dashes and headline punctuation. */
+.processFlow { --pop: #ff4b1f; --on-pop: #fff; --line-light: #b92e0a; --line-dark: #ff7650; }
+.processFlow[data-need='website'] { --pop: #4356ff; --on-pop: #fff; --line-light: #2b3ff2; --line-dark: #97a4ff; }
+.processFlow[data-need='improve'] { --pop: #f5d312; --on-pop: #131311; --line-light: #a87800; --line-dark: #f5d312; }
+
+/* Same three theme layers as v2.css. */
+.processFlow { --pop-line: var(--line-light); --hair: var(--rule); --panel: var(--paper-2); --side: transparent; --good: #14713d; --tight: #5c7000; --maybe: #8a5d00; --risky: #b4530f; --bad: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .processFlow { --pop-line: var(--line-dark); --hair: #3a3a39; --panel: var(--paper); --side: var(--hair); --good: #62c78d; --tight: #b3c653; --maybe: #dfb04f; --risky: #ee9860; --bad: #f08b80; }
+}
+:root[data-theme='dark'] .processFlow { --pop-line: var(--line-dark); --hair: #3a3a39; --panel: var(--paper); --side: var(--hair); --good: #62c78d; --tight: #b3c653; --maybe: #dfb04f; --risky: #ee9860; --bad: #f08b80; }
+
+.processFlow { --pf-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
+.processFlow button { text-align: left; cursor: pointer; }
+
+/* What you need */
+.pf-needs, .pf-examples { display: flex; flex-wrap: wrap; align-items: baseline; border-bottom: 1px solid var(--hair); }
+.pf-needs { gap: 4px 28px; margin-top: 44px; font-size: 16px; color: var(--muted); }
+.pf-needs button, .pf-examples button { color: var(--ink-3); transition: color 200ms, box-shadow 200ms; }
+.pf-needs button { padding: 10px 0 14px; }
+.pf-needs button:hover, .pf-examples button:hover { color: var(--ink); }
+.pf-needs button[aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -4px var(--pop); }
+.pf-examples { gap: 4px 22px; margin-bottom: 22px; font-size: 14px; }
+.pf-examples button { padding: 8px 0 10px; }
+.pf-examples button[aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -2px var(--pop); }
+
+/* Stages */
+.processStage { position: relative; margin-top: 48px; }
+.processList { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
+.processStep h4 button { display: block; width: 100%; padding: 0 20px 34px 0; }
+.processStep h4 button:focus-visible { outline: 0; }
+.processStep h4 button:focus-visible .processGlyph { outline: 3px solid var(--pop-line); outline-offset: 3px; }
+.processTrack { position: absolute; top: 31px; left: 32px; right: calc(20% - 32px); height: 1px; background: var(--hair); transform-origin: left center; }
+.processSignal, .pf-back { position: absolute; top: -3px; left: 0; width: 7px; height: 7px; border-radius: 9px; background: var(--pop-line); opacity: 0; }
+.pf-back { left: auto; right: 0; }
+.pf-last .pf-back { animation: pf-back 2.6s 500ms var(--pf-ease); }
+@keyframes pf-back { 0% { opacity: 0; right: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; right: 100%; } }
+.pf-fill { position: absolute; inset: -1px 0; background: var(--pop-line); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform 600ms var(--pf-ease); }
+.processGlyph { position: relative; z-index: 1; display: flex; width: 64px; height: 64px; align-items: center; justify-content: center; border: 1px solid var(--hair); background: var(--paper); color: var(--muted); transition: color 300ms, border-color 300ms, background 300ms; }
+.processGlyph small { position: absolute; top: 5px; left: 8px; font-size: 9px; font-weight: 500; line-height: 1.5; letter-spacing: 0.08em; }
+.processGlyph svg, .pf-ico svg { width: 32px; height: 32px; margin-top: 5px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.15; }
+.processGlyph svg * { stroke-dasharray: 64; }
+.pf-f { fill: currentColor; stroke: none; }
+.processGlyph :is(.pf-g1, .pf-g2, .pf-g4, .pf-g5) { transform-box: view-box; transform-origin: 16px 16px; transition: transform 500ms var(--pf-ease); }
+.processTitle { display: block; width: fit-content; margin-top: 22px; font: 400 30px/1.15 var(--font-display); letter-spacing: -0.015em; color: var(--ink); transition: color 300ms; }
+.processBody { display: block; max-width: 15rem; margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-3); text-wrap: pretty; transition: color 300ms; }
+.pf-open [aria-expanded='false'] .processTitle { color: var(--ink-3); }
+.processStep [aria-expanded='true'] .processBody { color: var(--ink-2); }
+.processStep [aria-expanded='true'] .processGlyph { background: var(--pop); border-color: var(--pop); color: var(--on-pop); }
+.processStep [aria-expanded='true'] small { opacity: 0; }
+.processStep [aria-expanded='true'] svg { margin-top: 0; }
+.processStep [aria-expanded='true'] .pf-g1 { transform: scale(0.82); }
+.processStep [aria-expanded='true'] .pf-g2 { transform: translateX(3px); }
+.processStep [aria-expanded='true'] .pf-g4 { transform: rotate(90deg); }
+.processStep [aria-expanded='true'] .pf-g5 { transform: translate(3px, -3px); }
+
+/* First view: the route reaches each stage, its box grows, the symbol draws. */
+:root[data-anim] .processFlow:not([data-in]) .processTrack { transform: scaleX(0); }
+:root[data-anim] .processFlow[data-in] .processTrack { animation: process-track 3600ms cubic-bezier(0.32, 0.02, 0.18, 1) 120ms both; }
+:root[data-anim] .processFlow[data-in] .processSignal { animation: process-signal 3600ms cubic-bezier(0.32, 0.02, 0.18, 1) 120ms both; }
+@keyframes process-track { from { transform: scaleX(0); } }
+@keyframes process-signal { 0% { left: 0; opacity: 0; } 3%, 94% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+:root[data-anim] .processFlow:not([data-in]) .processGlyph { opacity: 0; transform: scaleY(0.08); }
+:root[data-anim] .processFlow:not([data-in]) :is(.processTitle, .processBody) { opacity: 0; translate: 0 10px; }
+:root[data-anim] .processFlow[data-in] .processGlyph { animation: process-sprout 520ms var(--ease-editorial) var(--node-delay) both; }
+:root[data-anim] .processFlow[data-in] .processGlyph svg * { animation: process-draw 720ms var(--ease-editorial) calc(var(--node-delay) + 150ms) backwards; }
+:root[data-anim] .processFlow[data-in] .processTitle { animation: process-copy 560ms var(--ease-editorial) var(--copy-delay) backwards; }
+:root[data-anim] .processFlow[data-in] .processBody { animation: process-copy 560ms var(--ease-editorial) calc(var(--copy-delay) + 110ms) backwards; }
+@keyframes process-sprout { from { opacity: 0; transform: scaleY(0.08); } 55% { opacity: 1; } }
+@keyframes process-draw { from { stroke-dashoffset: 64; opacity: 0.15; } }
+@keyframes process-copy { from { opacity: 0; translate: 0 10px; } }
+
+/* Panel. All panes share one grid cell, so its height never changes between them. */
+.pf-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 600ms var(--pf-ease); }
+.pf-open .pf-panel { grid-template-rows: 1fr; }
+.pf-panel > div { position: relative; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 600ms; }
+.pf-open .pf-panel > div { visibility: visible; }
+.pf-tab { position: absolute; z-index: 1; top: 0; left: 0; width: 64px; height: 6px; background: var(--pop); transform: translateX(var(--tab, 0)); transition: transform 550ms var(--pf-ease); }
+.pf-panes { display: grid; background: var(--panel); border: 1px solid var(--side); border-top-color: var(--hair); }
+.pf-pane { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); visibility: hidden; opacity: 0; transition: opacity 140ms, visibility 0s 140ms; }
+.pf-pane.pf-on { visibility: visible; opacity: 1; transition: opacity 250ms 80ms; }
+.pf-text, .pf-show { min-width: 0; padding: clamp(28px, 3.6vw, 52px); }
+.pf-text { padding-right: 0; }
+.pf-text h5 { font: 400 clamp(34px, 4.1vw, 56px)/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.pf-text h5 em { font-style: normal; color: var(--pop-line); }
+.pf-text > p { max-width: 32rem; margin-top: 18px; font-size: 16px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+.pf-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.pf-lists b { font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
+.pf-lists li { position: relative; margin-top: 6px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.pf-lists li::before { content: ''; position: absolute; top: 0.75em; left: 0; width: 10px; height: 2px; background: var(--pop-line); }
+.pf-on :is(h5, .pf-text > p, .pf-lists, .pf-show) { animation: pf-in 600ms 100ms var(--pf-ease) both; }
+.pf-on .pf-text > p { animation-delay: 160ms; }
+.pf-on .pf-lists { animation-delay: 220ms; }
+@keyframes pf-in { from { opacity: 0; transform: translate(calc(var(--from, 1) * 18px), 10px); } }
+
+/* Figures. Motion runs only while .pf-view.pf-on; --w is each part's delay in ms. */
+.pf-views { display: grid; }
+.pf-view { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; font-size: 15px; line-height: 1.35; }
+.pf-view.pf-on { visibility: visible; opacity: 1; transition: opacity 250ms; }
+.pf-view b { font-weight: 500; }
+.pf-view small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--ink-3); }
+.pf-view figcaption { margin-top: 18px; font-size: 13.5px; line-height: 1.5; color: var(--ink-3); text-wrap: pretty; }
+.pf-q { margin-bottom: 16px; font: 400 24px/1.2 var(--font-display); }
+.pf-fade, .pf-draw, .pf-wipe { animation-delay: calc(var(--w, 0) * 1ms) !important; }
+.pf-view.pf-on .pf-fade { animation: pf-fade 450ms var(--pf-ease) both; }
+@keyframes pf-fade { from { opacity: 0; transform: translateY(8px); } }
+.pf-draw { stroke-dasharray: 1; }
+.pf-view.pf-on .pf-draw { animation: pf-draw 800ms var(--pf-ease) both; }
+@keyframes pf-draw { from { stroke-dashoffset: 1; } }
+.pf-view.pf-on .pf-wipe { animation: pf-wipe 700ms var(--pf-ease) both; }
+@keyframes pf-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.pf-box { display: block; padding: 13px 14px; border: 1px solid var(--ink-3); background: var(--paper); text-align: center; }
+.pf-home { box-shadow: inset 0 -4px var(--pop); }
+.pf-wire { position: relative; display: block; min-width: 16px; height: 1px; background: var(--hair); }
+.pf-wire i, .pf-again i { position: absolute; top: -3px; left: 0; width: 7px; height: 7px; border-radius: 9px; background: var(--pop-line); opacity: 0; }
+.pf-view.pf-on .pf-wire i { animation: pf-go 2.4s calc(var(--w) * 1ms) ease-in-out infinite; }
+@keyframes pf-go { 0% { left: 0; opacity: 0; } 15%, 85% { opacity: 1; } 100% { left: calc(100% - 7px); opacity: 0; } }
+
+.pf-sort { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; min-height: 330px; }
+.pf-sort > div { display: grid; align-content: start; gap: 12px; padding-top: 12px; border-top: 1px solid var(--ink-3); }
+.pf-note { display: flex; min-height: 72px; align-items: center; padding: 14px; border: 1px solid var(--hair); background: var(--paper); }
+.pf-view.pf-on .pf-note { animation: pf-sort 1.5s calc(var(--w) * 1ms) cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes pf-sort { 0% { opacity: 0; } 0%, 40% { transform: translate(var(--dx), var(--dy)) rotate(var(--a)); } 18% { opacity: 1; } 100% { transform: none; } }
+
+.pf-plot { position: relative; height: 340px; margin: 0 0 44px 26px; border: solid var(--muted); border-width: 0 0 1px 1px; }
+.pf-plot svg { position: absolute; width: 100%; height: 100%; }
+.pf-area { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.pf-cut { fill: none; stroke: var(--pop-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.pf-pt, .pf-zone, .pf-ax { position: absolute; white-space: nowrap; }
+.pf-pt { display: flex; align-items: center; gap: 8px; margin: 0 0 -9px -6px; color: var(--ink-3); }
+.pf-pt i { width: 13px; height: 13px; border: 1.5px solid var(--muted); border-radius: 9px; }
+.pf-pt.pf-in { color: var(--ink); }
+.pf-pt.pf-in i { border-color: var(--pop-line); background: var(--pop); }
+.pf-zone { right: 4px; bottom: 10px; font-weight: 500; color: var(--ink-3); }
+.pf-zone.pf-now { inset: 10px auto auto 12px; color: var(--ink); }
+.pf-ax { bottom: -28px; font-size: 13.5px; color: var(--ink-3); }
+.pf-less { left: 0; }
+.pf-more { right: 0; }
+.pf-help { top: 0; bottom: auto; left: -26px; writing-mode: vertical-rl; rotate: 180deg; }
+
+.pf-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 2vw, 22px); }
+.pf-cards svg { display: block; width: 100%; margin-bottom: 12px; border: 1px solid var(--hair); background: var(--paper); }
+.pf-sk, .pf-case, .pf-line { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pf-line { stroke: var(--pop-line); stroke-width: 2; }
+.pf-gr { fill: var(--hair); }
+.pf-ink { fill: var(--ink); }
+.pf-pop { fill: var(--pop); }
+.pf-tint { fill: color-mix(in srgb, var(--pop) 22%, transparent); }
+.pf-cur { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+.pf-view.pf-on .pf-cur { animation: pf-cur 3s 1.5s var(--pf-ease) infinite alternate both; }
+@keyframes pf-cur { from { transform: translate(18px, -62px); } 50%, to { transform: none; } }
+.pf-again { position: relative; height: 26px; margin: 18px 16.6% 0; border: solid var(--pop-line); border-width: 0 1px 1px; }
+.pf-again::before { content: ''; position: absolute; top: -1px; left: -4.5px; width: 7px; height: 7px; border: solid var(--pop-line); border-width: 1px 0 0 1px; rotate: 45deg; }
+.pf-again i { top: auto; bottom: -4px; }
+.pf-view.pf-on .pf-again i { animation: pf-go 2.6s 1.4s ease-in-out infinite reverse; }
+.pf-againt { margin-top: 12px; text-align: center; }
+
+.pf-slices { display: grid; grid-template-columns: minmax(70px, 0.9fr) repeat(4, 1fr); gap: 8px 10px; align-items: center; text-align: center; }
+.pf-slices small { margin: 0; }
+.pf-slices i { height: clamp(44px, 4.4vw, 60px); background: var(--hair); }
+.pf-slices i.pf-one { background: var(--pop); }
+.pf-view.pf-on .pf-slices i { animation: pf-cell 500ms calc(var(--w) * 1ms) var(--pf-ease) both; }
+@keyframes pf-cell { from { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); } }
+.pf-row { text-align: left; }
+.pf-ok { padding-top: 4px; font-weight: 500; }
+
+.pf-routes > div { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(30px, 1fr) auto; gap: 16px; align-items: center; padding: 24px 0; border-bottom: 1px solid var(--hair); }
+.pf-routes > .pf-head { padding: 0 0 8px; font-size: 13.5px; color: var(--ink-3); }
+.pf-to { display: flex; min-width: 108px; align-items: center; gap: 12px; }
+.pf-ico { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid var(--hair); background: var(--paper); color: var(--ink-2); }
+.pf-ico svg { width: 28px; height: 28px; margin: 0; }
+
+.pf-ideas { display: flex; flex-wrap: wrap; gap: 10px; }
+.pf-ideas > * { padding: 8px 13px; border: 1px solid var(--hair); }
+.pf-ideas s { color: var(--ink-3); }
+.pf-view.pf-on .pf-ideas s { animation: pf-strike 600ms calc(var(--w) * 1ms) both; }
+@keyframes pf-strike { from { color: var(--ink); text-decoration-color: transparent; } }
+.pf-ideas .pf-kept { border-color: var(--ink-3); background: var(--paper); box-shadow: inset 0 -3px var(--pop); }
+.pf-tree { margin-top: 34px; text-align: center; }
+.pf-tree > i { display: block; width: 1px; height: 26px; margin: auto; background: var(--muted); }
+.pf-tree ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.pf-tree li { position: relative; padding-top: 26px; }
+.pf-tree li::before, .pf-tree li::after { content: ''; position: absolute; top: 0; background: var(--muted); }
+.pf-tree li::before { right: -5px; left: -5px; height: 1px; }
+.pf-tree li:first-child::before { left: 50%; }
+.pf-tree li:last-child::before { right: 50%; }
+.pf-tree li::after { left: 50%; width: 1px; height: 26px; }
+.pf-tree .pf-box { padding: 16px 6px; }
+.pf-tree small { margin-top: 8px; }
+
+.pf-edit { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; }
+.pf-edit > div { min-height: 300px; padding: 22px; border: 1px solid var(--hair); background: var(--paper); }
+.pf-edit small { margin: 22px 0 6px; }
+.pf-field, .pf-big { display: grid; }
+.pf-field > *, .pf-big > * { grid-area: 1 / 1; }
+.pf-field { padding: 11px 12px; border: 1px solid var(--field); }
+.pf-big { padding-left: 14px; box-shadow: inset 4px 0 var(--pop); font: 400 25px/1.2 var(--font-display); }
+.pf-old { opacity: 0; }
+.pf-view.pf-on .pf-old { animation: pf-old 300ms calc(var(--w) * 1ms) both; }
+@keyframes pf-old { from { opacity: 1; } }
+.pf-view.pf-on .pf-field .pf-new { animation: pf-type 1.2s 1.1s steps(22) both; }
+@keyframes pf-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.pf-view.pf-on .pf-big .pf-new { animation: pf-fade 500ms 3s both; }
+.pf-save { display: inline-block; margin-top: 14px; padding: 8px 16px; background: var(--ink); color: var(--paper); font-weight: 500; }
+.pf-view.pf-on .pf-save { animation: pf-press 400ms 2.5s; }
+@keyframes pf-press { 50% { transform: scale(0.92); } }
+.pf-lines { display: grid; gap: 10px; margin-top: 22px; }
+.pf-lines i { height: 7px; background: var(--hair); }
+.pf-lines i:last-child { width: 60%; }
+.pf-view.pf-on .pf-edit .pf-wire i { animation-duration: 700ms; animation-iteration-count: 1; }
+
+.pf-checks { border-top: 1px solid var(--hair); }
+.pf-checks li { display: flex; gap: 14px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--hair); }
+.pf-checks svg, .pf-loop li svg { flex: none; width: 20px; fill: none; stroke: var(--pop-line); stroke-width: 2; }
+.pf-checks rect { stroke: var(--hair); stroke-width: 1; }
+.pf-end { margin-top: 20px; font: 400 28px/1.2 var(--font-display); }
+
+/* Sizer */
+.pf-bags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.pf-bags svg { display: block; width: 100%; margin-bottom: 12px; overflow: visible; }
+.pf-bags rect { fill: none; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.pf-limit { stroke: var(--muted); }
+.pf-bags .pf-bag { fill: color-mix(in srgb, var(--good) 26%, transparent); stroke: var(--good); }
+.pf-bags .pf-over { fill: color-mix(in srgb, var(--bad) 22%, transparent); stroke: var(--bad); }
+.pf-view.pf-on .pf-bag { animation: pf-drop 750ms calc(var(--w) * 1ms) cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+@keyframes pf-drop { from { opacity: 0; transform: translateY(-28px); } 30% { opacity: 1; } }
+.pf-bags li > span { display: block; margin-top: 6px; }
+.pf-bags b { display: block; }
+
+.pf-flow { display: grid; grid-template-columns: auto minmax(20px, 1fr) minmax(72px, 112px) minmax(20px, 1fr) auto; align-items: center; }
+.pf-flow ul { display: grid; height: 300px; grid-auto-rows: 1fr; align-items: center; }
+.pf-flow li { display: flex; align-items: center; gap: 10px; }
+.pf-flow li .pf-box { flex: 1; }
+.pf-fan { width: 100%; height: 300px; fill: none; stroke: var(--muted); }
+.pf-fan path { vector-effect: non-scaling-stroke; }
+.pf-flow li > i { width: 13px; height: 13px; margin-left: 10px; border-radius: 9px; }
+.pf-tone-good { background: var(--good); }
+.pf-tone-tight { background: var(--tight); }
+.pf-tone-maybe { background: var(--maybe); }
+.pf-tone-risky { background: var(--risky); }
+.pf-tone-bad { background: var(--bad); }
+
+/* The finished half keeps Sizer's own light palette in both themes. */
+.pf-trip { --x: 45%; position: relative; height: 330px; overflow: hidden; border: 1px solid var(--hair); background: var(--paper); touch-action: pan-y; }
+.pf-wf, .pf-done { position: absolute; inset: 0; display: grid; grid-template: 34px 1fr / 2fr 3fr; gap: 14px; padding: 24px; }
+.pf-wf > u, .pf-done > strong { grid-column: 1 / -1; }
+.pf-wf u { display: block; border: 1px dashed var(--muted); opacity: 0.7; text-decoration: none; }
+.pf-wf > u { width: 56%; }
+.pf-wf > div { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px dashed var(--muted); }
+.pf-wf div u { height: 28px; }
+.pf-wf div u:first-child { width: 60%; }
+.pf-done { background: #f8f6f1; color: #202720; clip-path: inset(0 0 0 var(--x)); font-size: 14px; }
+.pf-done > strong { font-size: clamp(20px, 2.3vw, 28px); font-weight: 400; line-height: 34px; letter-spacing: -0.045em; white-space: nowrap; }
+.pf-done > div { display: grid; min-width: 0; align-content: start; gap: 10px; padding: 14px; border: 1px solid #dcd7ce; background: #fffefa; }
+.pf-done > div:last-child { border-left: 4px solid #5c7000; }
+.pf-done span { height: 28px; padding: 0 8px; border: 1px solid #c9c3b8; line-height: 26px; }
+.pf-done em { color: #5c7000; font-size: 24px; font-style: normal; font-weight: 500; }
+.pf-done s { height: 8px; background: #e5e1d6; }
+.pf-done s i { display: block; height: 100%; background: #9caa62; }
+.pf-trip hr { position: absolute; inset: 0 auto 0 var(--x); width: 1px; height: 100%; border: 0; background: var(--pop-line); }
+.pf-trip hr::after { content: ''; position: absolute; top: 50%; left: -5px; width: 11px; height: 11px; border-radius: 9px; background: var(--pop-line); }
+
+.pf-engine { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr; align-items: center; margin-top: 40px; }
+.pf-engine .pf-box { padding: 16px 6px; }
+.pf-engine ul { display: grid; gap: 14px; }
+.pf-saved { width: fit-content; margin: 40px auto 0; padding: 12px 16px; border: 1px dashed var(--muted); }
+
+.pf-loop { display: grid; grid-template-columns: minmax(150px, 200px) 1fr; gap: clamp(24px, 4vw, 48px); align-items: center; }
+.pf-loop > div { position: relative; }
+.pf-loop > div > svg { display: block; overflow: visible; }
+.pf-ring { fill: none; stroke: var(--muted); stroke-width: 0.6; }
+.pf-orb { fill: var(--pop); transform-origin: 50px 50px; }
+.pf-view.pf-on .pf-orb { animation: pf-orb 2.2s 400ms 3 cubic-bezier(0.5, 0.1, 0.5, 0.9); }
+@keyframes pf-orb { to { transform: rotate(360deg); } }
+.pf-loop > div > span { position: absolute; padding: 0 6px; }
+.pf-loop > div > span:nth-of-type(1) { top: 18%; left: 50%; translate: -50%; }
+.pf-loop > div > span:nth-of-type(2) { right: 14%; bottom: 28%; }
+.pf-loop > div > span:nth-of-type(3) { bottom: 28%; left: 14%; }
+.pf-loop li { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--hair); }
+.pf-loop li svg { align-self: flex-start; }
+
+@media (max-width: 767px) {
+  .processList { display: block; }
+  .processStep h4 button { display: grid; grid-template-columns: 64px 1fr; column-gap: 20px; padding: 0 0 28px; }
+  .processGlyph { grid-row: 1 / 3; }
+  .processTitle { margin-top: 0; }
+  .processBody { margin-top: 4px; }
+  .processTrack { inset: 8px auto 60px 31px; width: 1px; height: auto; transform-origin: center top; }
+  .processTrack > i { display: none; }
+  .pf-panel { position: relative; }
+  .pf-open .pf-panel { margin-bottom: 32px; }
+  .pf-tab { display: none; }
+  .pf-pane { display: none; }
+  .pf-pane.pf-on { display: block; }
+  .pf-text, .pf-show { padding: 28px 20px; }
+  .pf-text { padding-bottom: 0; }
+  .pf-lists { gap: 18px; }
+  .pf-view { display: none; }
+  .pf-view.pf-on { display: block; }
+  .pf-sort { grid-template-columns: 1fr; min-height: 0; }
+  .pf-sort > div { grid-template-columns: 1fr 1fr; }
+  .pf-sort b { grid-column: 1 / -1; }
+  .pf-note { min-height: 0; }
+  .pf-plot { height: 300px; }
+  .pf-routes > div { gap: 12px; padding: 16px 0; }
+  .pf-to { min-width: 0; }
+  .pf-tree .pf-box { padding: 10px 2px; font-size: 13.5px; }
+  .pf-edit { grid-template-columns: 1fr; }
+  .pf-edit > div { min-height: 0; }
+  .pf-edit .pf-wire { min-width: 0; width: 1px; height: 18px; margin: auto; }
+  .pf-edit .pf-wire i { display: none; }
+  .pf-bags { grid-template-columns: 1fr 1fr; gap: 24px 28px; }
+  .pf-flow { font-size: 13.5px; }
+  .pf-flow .pf-box { padding: 10px 6px; }
+  .pf-flow li { gap: 7px; }
+  .pf-flow li > i { margin-left: 6px; }
+  .pf-wf, .pf-done { grid-template-columns: 1fr 1.5fr; gap: 10px; padding: 14px; }
+  .pf-done { font-size: 13px; }
+  .pf-wf > div, .pf-done > div { padding: 10px; }
+  .pf-engine { grid-template-columns: 1fr; margin-top: 0; }
+  .pf-engine .pf-wire { min-width: 0; width: 1px; height: 20px; margin: auto; }
+  .pf-engine .pf-wire i { display: none; }
+  .pf-engine ul { grid-template-columns: 1fr 1fr; }
+  .pf-saved { margin-top: 20px; }
+  .pf-loop { grid-template-columns: 1fr; }
+  .pf-loop > div { width: 170px; margin: auto; }
+  :root[data-anim] .processFlow:not([data-in]) .processTrack { transform: scaleY(0); }
+  @keyframes process-track { from { transform: scaleY(0); } }
+}
+
+/* The site-wide rule shortens animations but keeps their delays, which would
+   leave the parts of a figure popping in one by one. */
+@media (prefers-reduced-motion: reduce) {
+  .processFlow, .processFlow *, .processFlow *::before, .processFlow *::after { animation: none !important; transition: none !important; }
+  .processSignal, .pf-back { display: none; }
+}
