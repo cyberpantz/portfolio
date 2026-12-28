@@ -81,13 +81,13 @@ assert.equal(tall.scale, 1, 'room to rise means no shrink');
 
 // pileSpec: every card starts off a 1000x750 stage, from a different side, one after another.
 {
-  const specs = Array.from({ length: 6 }, (_, i) => pileSpec(i, 6, 1000, 750, 1));
+  const specs = Array.from({ length: 6 }, (_, i) => pileSpec(i, 1000, 750, 1));
   const starts = specs.map((s) => s.from.match(/translate\((-?\d+)px, (-?\d+)px\)/)!.slice(1).map(Number));
   for (const [dx, dy] of starts) assert.ok(Math.abs(dx) > 1000 * 0.55 || Math.abs(dy) > 750 * 0.55, `starts off stage: ${dx}, ${dy}`);
   const sides = new Set(starts.map(([dx, dy]) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'b' : 't')));
   assert.ok(sides.size >= 3, `cards come from ${[...sides].join('')}`);
   specs.slice(1).forEach((s, i) => assert.ok(s.at > specs[i].at && s.lands < specs[i].at + 2 * s.flight, 'overlapping arrivals'));
-  assert.equal(pileSpec(2, 6, 1000, 750, 0.5).flight, 280);
+  assert.equal(pileSpec(2, 1000, 750, 0.5).flight, 280);
 }
 
 // phoneStack: phones rise in turn into a tipped stack, then spread together and rest flat.

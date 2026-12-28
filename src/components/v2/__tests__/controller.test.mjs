@@ -469,7 +469,7 @@ await test('opening recedes the other cards; closing brings them back', async (p
 await test('closing clears the recede before the collapse ends', async (page) => {
   await page.click('a[data-case="vittles"]');
   await idle(page);
-  await page.evaluate(() => { window.__during = null; const d = document.getElementById('case-vittles'); const c = HTMLDialogElement.prototype.close; HTMLDialogElement.prototype.close = function (...a) { window.__during = document.querySelectorAll('a[data-recede="true"]').length; return c.apply(this, a); }; });
+  await page.evaluate(() => { window.__during = null; const c = HTMLDialogElement.prototype.close; HTMLDialogElement.prototype.close = function (...a) { window.__during = document.querySelectorAll('a[data-recede="true"]').length; return c.apply(this, a); }; });
   await page.click('#case-vittles [data-close]');
   await idle(page);
   assert.equal(await page.evaluate(() => window.__during), 0);

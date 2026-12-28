@@ -93,8 +93,8 @@ const failures = [];
 async function test(name, fn, opts = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference', ...opts });
   const page = await context.newPage();
-  page.requested = [];
-  page.on('request', (r) => page.requested.push(new URL(r.url()).pathname));
+  page.fetchedPaths = [];
+  page.on('request', (r) => page.fetchedPaths.push(new URL(r.url()).pathname));
   await page.goto(base);
   try {
     await fn(page);
@@ -481,7 +481,7 @@ const stillShown = (page) =>
     const r = img.getBoundingClientRect();
     return !img.hidden && r.width > 100 && r.height > 50 && img.naturalWidth > 0 && getComputedStyle(img).visibility === 'visible';
   });
-const fetchedThree = (page) => page.requested.filter((p) => threeChunks.includes(p));
+const fetchedThree = (page) => page.fetchedPaths.filter((p) => threeChunks.includes(p));
 
 await test('Lev runs in 3D on a wide screen with a fine pointer', async (page) => {
   await showLev(page);

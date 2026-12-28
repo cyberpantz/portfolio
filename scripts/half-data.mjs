@@ -17,7 +17,7 @@
  *   · the coverage — what could not be found — is data too, and is written
  *     out rather than left implicit
  */
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

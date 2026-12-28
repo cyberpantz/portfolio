@@ -20,7 +20,7 @@ const topics=makeTopics();
 function hearBody(s){topics.hear(s);const last=re=>[...s.matchAll(re)].at(-1)?.index??-1,m=last(SPOKEN.mushrooms),f=last(SPOKEN.flower);if(m!==f)wantBody=m>f?'mushrooms':'flower';}
 let seed=11;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const gl=new T.WebGLRenderer({canvas:$('#gl'),antialias:false,powerPreference:'high-performance'});gl.autoClear=false;
-gl.debug.onShaderError=(g,p,v,f)=>console.error('SHADER',g.getShaderInfoLog(v),g.getShaderInfoLog(f));
+gl.debug.onShaderError=(g,_p,v,f)=>console.error('SHADER',g.getShaderInfoLog(v),g.getShaderInfoLog(f));
 const cam=new T.PerspectiveCamera(35,1,.1,60);cam.position.z=11;
 const U={uMush:{value:0},uSing:{value:0},uCat:{value:0},uGoat:{value:0},uBot:{value:0},uPup:{value:0},uHit:{value:0},uK:{value:0},uN:{value:0},uOpen:{value:0},uGust:{value:0},uDrift:{value:0},uFly:{value:0},uT:{value:0},uM:{value:0},uG:{value:0},uSnd:{value:0},uBlink:{value:0},uFl:{value:new T.Matrix4()},uCam:{value:cam.position}};
 const mat=(v,f,u)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:v,fragmentShader:f,uniforms:u,side:T.DoubleSide});
@@ -163,7 +163,7 @@ function step(dt){
   const mid=nn*(1-m),on=ease((el-1.5)/7),want=calmMotion.matches||exit?0:on*(.75*Math.sin(ut*.21)+.35*Math.sin(ut*.083+1)+.55*mid-.95*m-2.3*G.watch+.9*Math.max(G.open,0)-.7*G.flood-(G.hold?.7:0)-POSE.push);
   camZ+=(want-camZ)*(1-Math.exp(-dt*(exit?3:G.watch>.3||POSE.push?2.2:.9)));if(exit){const f=Math.exp(-dt*3);cam.position.x*=f;cam.position.y*=f;}cam.position.z=camD+camZ;}
  cam.lookAt(0,0,0);if(shake>.002&&!calmMotion.matches){cam.rotateZ(shake*.030*Math.sin(time*61));cam.rotateX(shake*.016*Math.sin(time*47+1));cam.rotateY(shake*.016*Math.sin(time*53+2));}cam.updateMatrixWorld();
- const c=tmp.clone().project(cam),P=new T.Vector4(ptr.x,ptr.y,clamp(Math.hypot(ptr.dx,ptr.dy)*40),0),sw=()=>vel.reverse(),dn=Math.min(dt,.033)*60;
+ const P=new T.Vector4(ptr.x,ptr.y,clamp(Math.hypot(ptr.dx,ptr.dy)*40),0),sw=()=>vel.reverse(),dn=Math.min(dt,.033)*60;
  pAdv(vel[1],{uV:vel[0].texture,uS:vel[0].texture,uPx:px,uDt:dn*.35,uDis:.985});sw();
  pF(vel[1],{uV:vel[0].texture,uP:P,uD:new T.Vector2(ptr.dx*260,ptr.dy*260),uA:A,uT:ut,uM:m});sw();ptr.dx=ptr.dy=0;
  pDiv(dv,{uV:vel[0].texture,uPx:px});for(let i=0;i<14;i++){pJ(pr[1],{uP:pr[0].texture,uD:dv.texture,uPx:px});pr.reverse();}

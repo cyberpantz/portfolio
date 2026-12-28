@@ -101,7 +101,7 @@ export function playBuild(root: ParentNode, base: number, speed: number): void {
 // Each layer flies in from its own side of the stage, spinning, and lands where
 // it rests; every landing knocks the ones already down. Layers keep their resting
 // tilt in the `rotate` property, so the flight animates `transform` alone.
-export function pileSpec(i: number, n: number, w: number, h: number, speed: number) {
+export function pileSpec(i: number, w: number, h: number, speed: number) {
   const gap = 190 * speed;
   const flight = 560 * speed;
   const start = 160 * speed;
@@ -120,7 +120,7 @@ export function pileSpec(i: number, n: number, w: number, h: number, speed: numb
 function pile(stage: HTMLElement, layers: NodeListOf<HTMLElement>, delay: number, speed: number): void {
   const w = stage.clientWidth;
   const h = stage.clientHeight;
-  const specs = [...layers].map((_, i) => pileSpec(i, layers.length, w, h, speed));
+  const specs = [...layers].map((_, i) => pileSpec(i, w, h, speed));
   layers.forEach((l, i) => {
     l.style.opacity = '';
     const s = specs[i];

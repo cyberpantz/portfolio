@@ -18,9 +18,9 @@ const page0 = (opts = {}) => `<!DOCTYPE html><html data-theme="dark"><head><styl
   body { margin: 0; height: 3000px; background: var(--paper) }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }
 </style><script>
-  window.frames_ = 0;
+  window.__ticks = 0;
   const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (f) => { window.frames_++; return raf(f); };
+  window.requestAnimationFrame = (f) => { window.__ticks++; return raf(f); };
   ${opts.blockStorage ? "Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });" : ''}
 </script></head><body><main><h1>Title</h1></main>
 <canvas id="sky"></canvas><button id="sky-btn" hidden></button>
@@ -56,9 +56,9 @@ const painted = (page) => page.evaluate(() => {
   return n;
 });
 const framesIn = async (page, ms) => {
-  const a = await page.evaluate(() => window.frames_);
+  const a = await page.evaluate(() => window.__ticks);
   await page.waitForTimeout(ms);
-  return (await page.evaluate(() => window.frames_)) - a;
+  return (await page.evaluate(() => window.__ticks)) - a;
 };
 const btn = (page) => page.evaluate(() => {
   const b = document.getElementById('sky-btn');

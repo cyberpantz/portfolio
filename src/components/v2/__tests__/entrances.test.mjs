@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { createServer as createHttp } from 'node:http';
 import { createRequire } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -282,7 +282,7 @@ await test('a card clicked mid-entrance opens normally and finishes every entran
 await test('every entrance still in flight transitions its own properties', async (p) => {
   const bad = await p.evaluate(() => [...document.querySelectorAll('[data-enter]:not([data-done])')]
     .map((el) => [el.dataset.enter, getComputedStyle(el).transitionProperty, el.className.slice(0, 40)])
-    .filter(([move, props]) => !(props.includes('opacity') && props.includes('translate') && props.includes('clip-path'))));
+    .filter(([, props]) => !(props.includes('opacity') && props.includes('translate') && props.includes('clip-path'))));
   assert.deepEqual(bad, []);
 });
 

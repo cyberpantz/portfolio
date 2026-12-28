@@ -62,7 +62,7 @@ const js = (await build({
         const bottom = run(cx, height - 1, 0, -1);
         return { gaps: n, body, sides, bottom };
       }
-      window.cases = () => {
+      window.__cases = () => {
         const out = {};
         const at = (x, z) => { const s = createLevState(0, { toy: true }); step(s, 60); s.hop.x = x; s.hop.z = z; step(s, 30); return s; };
         const [x0, x1] = TOY_FLOOR.x, [z0, z1] = TOY_FLOOR.z;
@@ -131,8 +131,8 @@ const failures = [];
 try {
   const p = await browser.newPage({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1 });
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
-  await p.waitForFunction(() => window.cases);
-  const cases = await p.evaluate(() => window.cases());
+  await p.waitForFunction(() => window.__cases);
+  const cases = await p.evaluate(() => window.__cases());
   for (const [name, { gaps, body, sides, bottom }] of Object.entries(cases)) {
     try {
       assert.ok(body > 2000, `${name}: Lev is in the picture (${body} px)`);

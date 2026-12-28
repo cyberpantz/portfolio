@@ -8,5 +8,5 @@
       "@/*": ["src/*"]
     }
   },
-  "exclude": ["netlify", "dist"]
+  "exclude": ["netlify", "dist", "public"]
 }

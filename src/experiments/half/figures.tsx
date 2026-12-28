@@ -20,7 +20,6 @@ export const PEOPLE: Person[] = data.people;
 export const SUMMARY = data.summary;
 export const CONTEXT = data.context;
 
-const B = 1e9;
 export const money = (n: number | null | undefined) =>
   n == null ? '—'
   : n >= 1e12 ? `$${(n / 1e12).toFixed(2)}T`

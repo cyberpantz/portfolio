@@ -14,7 +14,6 @@ export interface Building {
   face: Face;
 }
 
-const flat = (h: number): Profile => [[0, h], [1, h]];
 /** Setbacks: each step is how far out it reaches and how high it stands. */
 const steps = (...s: [number, number][]): Profile => s.flatMap(([out, h], i) => [[i ? s[i - 1][0] : 0, h] as const, [out, h] as const]);
 const spire = (tip: number, rest: Profile): Profile => [[0, tip], [0.05, rest[0][1]], ...rest.filter(([out]) => out > 0.05)];
