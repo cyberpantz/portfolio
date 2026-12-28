@@ -34,6 +34,7 @@ import sizerFares from '../assets/projects/sizer-fares.jpg';
 import sizerBag from '../assets/projects/sizer-bag.jpg';
 import sizerCompat from '../assets/projects/sizer-compat.jpg';
 import sizerGuide from '../assets/projects/sizer-guide.jpg';
+import sizerFurther from '../assets/projects/sizer-further.jpg';
 import mealtripCover from '../assets/projects/mealtrip-cover.jpg';
 import mealtripPile from '../assets/projects/mealtrip-pile.jpg';
 import mealtripPFaq from '../assets/projects/mealtrip-p-faq.jpg';
@@ -329,19 +330,19 @@ const lev: Character = {
     {
       src: levDashboard,
       label: 'Dashboard',
-      caption: 'What he says depends on how many loaves you have baked, how recently, and whether a diagnosis is waiting on your feedback.',
+      caption: 'Lev’s greeting on the dashboard, with a suggested next bake.',
       alt: 'Lev on the dashboard: “Good to see you. Want to give Tartine Basic Country Bread another go?”, with a Bake it again button and a question box.',
     },
     {
       src: levChatEmpty,
       label: 'Ask Lev',
-      caption: 'The empty chat. Once you type he leans in, thinks in a scribbled cloud, and hops when his answer is done.',
+      caption: 'The chat page before a question is asked, with suggested questions.',
       alt: 'The Ask Lev page with Lev above “Good afternoon. What’s rising?”, a question box and four suggested questions.',
     },
     {
       src: levChatChart,
       label: 'A reply',
-      caption: 'He draws a chart when the answer is a shape, and says when the numbers are illustrative.',
+      caption: 'An answer from Lev that includes a chart.',
       alt: 'A Lev reply with a curve of fermentation rate against ambient temperature, peaking in the low-to-mid 80s.',
     },
   ],
@@ -364,13 +365,13 @@ const vittlesAdmin: Backstage = {
     {
       src: vtAdminFlows,
       label: 'Flows',
-      caption: 'Each AI job with its model, price and reasoning setting. A dot marks one moved off its default.',
+      caption: 'The list of AI jobs, with the model, price and reasoning setting for each.',
       alt: 'The LLM flows table: trip discovery on Gemini 3.8 Flash, destination parse on Gemini 3.5 Flash-Lite, the wizard hint on Haiku 5.5, the trip hero line on GPT-6.1 Sol, recipe details on Haiku 5.5.',
     },
     {
       src: vtAdminModels,
       label: 'Models',
-      caption: 'Trip discovery priced on every model. Haiku 5.5 would run it for 87% less than the Gemini model in use.',
+      caption: 'What trip discovery would cost on each AI model.',
       alt: 'The LLM models page pricing trip discovery per thousand calls and per month on each model, with Gemini 3.8 Flash marked in use.',
     },
     {
@@ -450,42 +451,42 @@ export const PROJECTS_V2: ProjectV2[] = [
     shots: [
       {
         src: vittlesChapters,
-        caption: 'The landing page, told in four chapters',
+        caption: 'Four sections of the landing page',
         alt: 'Four landing-page chapters: a group chat with four jars of peanut butter, a meal plan, a shared packing list, and an invite.',
       },
       {
         src: vittlesElevation,
-        caption: 'A backpacking trip: the route’s elevation drawn across the destination, high point 9,419 ft',
+        caption: 'The overview page for a backpacking trip, with the route’s elevation profile',
         alt: 'Vittles’ overview for a six-day trip from Carson Pass, with the route’s elevation profile laid over a photo of the peaks and a strip of days beneath.',
       },
       {
         src: vittlesReadiness,
-        caption: 'Trip readiness: four petals for a solo trip, five once there is someone to invite',
+        caption: 'The trip readiness card, for a solo trip and a group trip',
         alt: 'Two trip-readiness cards. Each draws a flower with a petal per category — dietary, meals, gear, route, and for the group trip, members — beside a checklist.',
       },
       {
         src: vittlesWizard,
-        caption: 'Four of the seven steps in planning a new trip',
+        caption: 'Four of the seven steps for creating a new trip',
         alt: 'Four new-trip screens cascading: trip type, trip basics with route-shape choices, three trip ideas, and dates over a photo of the chosen destination.',
       },
       {
         src: vittlesMap,
-        caption: 'The imported route on 3D terrain, with its elevation profile',
+        caption: 'The route map in 3D, with its elevation profile',
         alt: 'A satellite terrain map with the route traced from the Carson Pass trailhead through the peaks, route totals on the left and an elevation profile below.',
       },
       {
         src: vittlesPhones,
-        caption: 'On a phone: the route in 3D, and readiness for a two-person trip',
+        caption: 'The route map and trip readiness on a phone',
         alt: 'Two phones. One shows the route on satellite terrain above its elevation profile; the other shows a five-petal trip-readiness flower with members, dietary and meals listed beneath.',
       },
       {
         src: vittlesTripMeals,
-        caption: 'A trip, and the four days of meals planned for it',
+        caption: 'A trip overview and its four-day meal plan',
         alt: 'A Vittles trip overview with a night-sky illustration of a tent and campfire, overlapped by a four-day meal grid for a Hendy Woods camping trip.',
       },
       {
         src: vittlesEmails,
-        caption: 'Three emails: to someone asking to join the alpha, to me, and to a trip’s group',
+        caption: 'Three emails: an alpha request received, a new request for me to review, and new messages on a trip',
         alt: 'Three Vittles emails under the same tent illustration: Request received, New alpha request, and 3 new messages on your trip.',
       },
     ],
@@ -517,7 +518,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     shots: [
       {
         src: crumbProgression,
-        caption: 'The home screen on day one, after three loaves, and after six',
+        caption: 'The home screen for a new user, after three loaves, and after six',
         alt: 'Three versions of The Crumb’s home screen: an invitation to log a first bake; a row of three crumb photos; and a timeline of six loaves marked good crumb or still dialing in.',
         layers: [
           { src: crumbL0, label: 'Day one', x: '5%', y: '5.83%' },
@@ -527,7 +528,7 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
       {
         src: crumbPhones,
-        caption: 'On a phone: the home screen, the reading for a loaf, and the aliquot calculator',
+        caption: 'The home screen, a loaf’s results, and the aliquot calculator on a phone',
         alt: 'Three phones: The Crumb’s home screen with three loaves; a loaf’s fermentation marked just right above scores for crumb, crust, oven spring and shaping; and the aliquot calculator saying to mark the jar at 2.25 inches.',
         deal: 'phones',
         layers: [
@@ -538,12 +539,12 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
       {
         src: crumbDiagnosis,
-        caption: 'The reading for that loaf: fermentation placed on a scale, and four scores out of ten',
+        caption: 'The results for one loaf: how well it fermented, and four scores out of ten',
         alt: 'Three crumb diagrams from under-proofed to over-proofed, with this bake marked just right, above scores of 8 for crumb, 9 for crust, 8 for oven spring and 8 for shaping.',
       },
       {
         src: crumbEcosystem,
-        caption: 'Starter ecosystem — yeast and bacteria compete for sugar after a feed',
+        caption: 'The starter ecosystem, a simulation of the yeast and bacteria in a sourdough starter',
         alt: 'The starter ecosystem simulation running, beside Phoebe the dough saying she may have peaked two hours ago.',
       },
     ],
@@ -563,9 +564,9 @@ export const PROJECTS_V2: ProjectV2[] = [
     coverPos: '50% 50%',
     sigAt: 'bottom',
     signature: 'sizer',
-    para: '“Carry-on” is not a size. The 83 airlines here publish seventeen different cabin limits, from 40 × 30 × 20 cm to 56 × 45 × 25 cm, and a product listing may or may not be counting the wheels — exactly the part a gate agent will measure. Sizer answers what the search box cannot: your bag, your airline, the fare you actually clicked. It also names the leg of your trip that ruins it, which is never the leg you were worried about.',
+    para: '“Carry-on” is not a functional label that you can trust. The 83 airlines we have compiled publish seventeen different cabin limits, from 40 × 30 × 20 cm to 56 × 45 × 25 cm, and a product listing may or may not be counting the wheels — exactly the part a gate agent will measure. Sizer answers what the search box cannot: your bag, your airline, the fare you actually clicked. It also names the leg of your trip that ruins it, which is never the leg you were worried about.',
     notes: [
-      { label: 'The problem', body: 'Everyone answering this question is trying to sell you a bag. The airlines publish the truth and then bury it three clicks into a fare table.' },
+      { label: 'The problem', body: 'Most of the places on the internet that are answering this question are trying to sell you a bag.  The airlines publish their own guidelines and then bury it three clicks into a fare table. ChatGPT and Claude can do a decent job but they can also get confused by all the sites out there with conflicting information.' },
       { label: 'Product decisions', body: 'Establish trust. Always show sources. Link to the airline and the bag maker. Allow for custom bags. Keep the design clean and functional.' },
       { label: 'Tech', body: 'Astro with Preact islands, Tailwind, Three.js for the luggage visualisation, deployed static to Cloudflare Workers. The sizing engine is a standalone module with over 600 tests.' },
     ],
@@ -575,28 +576,33 @@ export const PROJECTS_V2: ProjectV2[] = [
     shots: [
       {
         src: sizerTrip,
-        caption: 'A three-flight trip. The bag clears every leg, with nothing to spare on United',
+        caption: 'The trip checker, with one bag checked against three flights',
         alt: 'Sizer’s trip checker with United, Lufthansa and easyJet flights and the Calpak Luka Carry-On, answering “Tight” with front and side drawings of the bag against United’s limit.',
       },
       {
         src: sizerFares,
-        caption: 'The same bag and flights. easyJet’s Basic fare includes no cabin bag at all; on Plus it fits',
+        caption: 'Trip checker results for the same trip on two easyJet fares, Basic and Plus',
         alt: 'Two trip verdicts side by side: “No cabin bag” in red for easyJet Basic, and “Tight” in olive for easyJet Plus.',
       },
       {
         src: sizerBag,
-        caption: 'The bag drawn at its full outside size inside Lufthansa’s economy limit, wheels included',
+        caption: 'A bag’s page, with a 3D view of the bag inside Lufthansa’s size limit',
         alt: 'The Calpak Luka Carry-On page with a 3D bag inside a dark green frame for Lufthansa Economy, marked Tight, beside its dimensions and a size comparison table.',
       },
       {
         src: sizerCompat,
-        caption: 'One bag against every airline’s cheapest economy fare, each with its margin and its source',
+        caption: 'The list of airlines a bag fits, on each airline’s cheapest economy fare',
         alt: 'An airline compatibility list for North America: Fits for Aeroméxico, American, Delta, JetBlue and Southwest, No cabin bag for Frontier, Unknown for United.',
       },
       {
         src: sizerGuide,
-        caption: 'From the guide: the three places a bag can go, drawn to scale against each other',
+        caption: 'A section of the guide comparing personal item, cabin bag and checked bag sizes',
         alt: 'Personal item 40×30×20, cabin bag 55×40×23 and checked bag 90×75×43, drawn as boxes to scale.',
+      },
+      {
+        src: sizerFurther,
+        caption: 'The home page’s list of the carry-ons that fit the most airlines',
+        alt: 'Three carry-ons under “Carry-ons that go further.”: the Eagle Creek Cargo Hauler XT fits 95% of airlines, 70 of 74; the Calpak Luka and Herschel Heritage Hardshell each fit 81%, 60 of 74.',
       },
     ],
     identity: sizerIdentity,
@@ -628,7 +634,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     shots: [
       {
         src: mealtripPile,
-        caption: 'One party, and the screens it grew: an FAQ, drinks, guest invites, recipe diets, supply suggestions and everyone you’ve eaten with',
+        caption: 'Six parts of a party plan: FAQ, drinks, guest invites, recipes by diet, suggested supplies and past guests',
         alt: 'MealTrip panels piled at angles: an FAQ answer on seeing what others bring; an empty Drinks list; Manage Invites with no guests yet; a donut of recipes by diet; a list of suggested supplies; and a row of emoji avatars under Your Community.',
         deal: 'pile',
         layers: [
@@ -642,27 +648,27 @@ export const PROJECTS_V2: ProjectV2[] = [
       },
       {
         src: mealtripWizard,
-        caption: 'Setting up a house party: the kind of event stays pinned at the top, a click away from changing',
+        caption: 'The first step of setting up a house party',
         alt: 'A House Party chip with a Change link, above the heading Just a few more details and a progress bar on step one of two.',
       },
       {
         src: mealtripTemplates,
-        caption: 'Templates for each kind of event, from a potluck to a kids’ party',
+        caption: 'The list of party templates',
         alt: 'The event bar set to Party, with a list of templates open: Potluck, House Party, Picnic or BBQ, Dinner Party and Kids Party.',
       },
       {
         src: mealtripKitchen,
-        caption: 'My Kitchen: recipes imported from the sites that publish them',
+        caption: 'My Kitchen, the page of saved recipes imported from other sites',
         alt: 'My Kitchen showing recipe cards for cioppino, a vegan chocolate cake and a Tom Collins, each tagged with the site it came from.',
       },
       {
         src: mealtripLock,
-        caption: 'The way into the beta: five emoji in the right order, checked before any page loads',
+        caption: 'The beta’s lock screen, which takes a passcode of five emoji',
         alt: 'A lock screen asking for five emoji in the correct order, above a grid of twenty emoji. The chosen emoji are blurred.',
       },
       {
         src: mealtripGoodbye,
-        caption: 'And the way out: a goodbye picked at random, from Ciao! to Later, tater!',
+        caption: 'The sign-out screen, which shows a random goodbye',
         alt: 'A sign-out screen with a purple waving hand, the word Cheerio!, Thanks for using MealTrip! See you next time, and a countdown to the login page.',
       },
     ],
