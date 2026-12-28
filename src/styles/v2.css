@@ -821,18 +821,64 @@
      behaviour is worth preserving. */
   .field {
     width: 100%;
-    background: transparent;
+    background: linear-gradient(var(--danger), var(--danger)) 0 100% / 0 2px no-repeat;
     border: 1px solid var(--field);
     color: var(--ink);
     font: inherit;
     font-size: 16px;          /* 16px stops iOS zooming on focus */
     line-height: 1.5;
     padding: 13px 14px;
-    transition: border-color 0.3s ease;
+    transition: border-color 0.3s ease, background-size 0.6s var(--ease-editorial);
   }
   .field::placeholder { color: var(--muted); opacity: 1; }
   .field:hover { border-color: var(--field-hover); }
-  .field[aria-invalid='true'] { border-color: var(--danger); border-width: 2px; }
+  /* The thicker lower edge draws across; the box never changes size. */
+  .field[aria-invalid='true'] {
+    border-color: var(--danger);
+    background-size: 100% 2px;
+    transition-delay: calc(var(--order, 0) * 70ms);
+  }
+
+  /* form messages — FormNote.tsx */
+  .note {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.3s var(--ease-editorial), opacity 0.18s ease;
+  }
+  .note[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 0.45s var(--ease-editorial), opacity 0.35s ease;
+    transition-delay: calc(var(--order, 0) * 70ms);
+  }
+  .note-clip { min-height: 0; overflow: hidden; }
+  .note-text { animation: note-in 0.5s var(--ease-editorial) calc(var(--order, 0) * 70ms) backwards; }
+  .note-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: note-in 0.5s var(--ease-editorial) backwards;
+    transition: opacity 0.25s ease;
+  }
+  .note-status[data-leaving] { opacity: 0; }
+  .note-tick {
+    flex: none;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.75;
+    stroke-dasharray: 1;
+    animation: note-tick 0.5s var(--ease-editorial) 0.2s backwards;
+  }
+  @keyframes note-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes note-tick { from { stroke-dashoffset: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .field, .note, .note-text, .note-tick { transition-delay: 0s !important; animation-delay: 0s !important; }
+  }
+  /* Forced colours drop the drawn edge, so the border carries it. */
+  @media (forced-colors: active) {
+    .field[aria-invalid='true'] { border-width: 2px; }
+  }
   textarea.field { resize: vertical; min-height: 150px; }
 
   select.field {

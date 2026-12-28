@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Select from './Select';
+import { FieldError, FormStatus, inOrder, type Status } from './FormNote';
 
 /**
  * The /hire enquiry form.
@@ -61,18 +62,22 @@ const RULES: Record<FieldName, (v: string) => string> = {
 
 const LABEL = 'block text-meta font-medium tracking-[0.16em] uppercase text-muted';
 const HINT = 'mt-1.5 block text-meta text-muted';
-const ERR = 'mt-1.5 block text-meta text-danger';
-
-type Status = { text: string; kind: 'idle' | 'busy' | 'ok' | 'error' };
+const FIX = 'Please fix the fields marked above.';
 
 export default function HireForm() {
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<Status>({ text: '', kind: 'idle' });
+  // Only a failed send marks several fields at once, so only then are they staggered.
+  const [sweep, setSweep] = useState(false);
   const busy = status.kind === 'busy';
 
   const validate = (field: FieldName, value: string) => {
     const msg = RULES[field](value);
-    setErrors((prev) => ({ ...prev, [field]: msg }));
+    const next = { ...errors, [field]: msg };
+    setErrors(next);
+    setSweep(false);
+    // Nothing is marked any more, so the line saying so goes too.
+    if (status.text === FIX && !Object.values(next).some(Boolean)) setStatus({ text: '', kind: 'idle' });
     return msg;
   };
 
@@ -102,11 +107,12 @@ export default function HireForm() {
       if (msg && !firstBad) firstBad = f;
     });
     setErrors(next);
+    setSweep(true);
 
     e.preventDefault();
 
     if (firstBad) {
-      setStatus({ text: 'Please fix the fields marked above.', kind: 'error' });
+      setStatus({ text: FIX, kind: 'error' });
       document.getElementById(`hf-${firstBad}`)?.focus();
       return;
     }
@@ -168,15 +174,12 @@ export default function HireForm() {
             autoComplete="name"
             required
             aria-invalid={errors.name ? true : undefined}
+          style={inOrder(0)}
             aria-describedby={describedBy('name')}
             onBlur={onBlur('name')}
             onInput={onInput('name')}
           />
-          {errors.name && (
-            <span className={ERR} id="hf-name-err">
-              {errors.name}
-            </span>
-          )}
+          <FieldError id="hf-name-err" message={errors.name} order={0} />
         </div>
 
         <div>
@@ -191,15 +194,12 @@ export default function HireForm() {
             autoComplete="email"
             required
             aria-invalid={errors.email ? true : undefined}
+          style={inOrder(sweep ? 1 : 0)}
             aria-describedby={describedBy('email')}
             onBlur={onBlur('email')}
             onInput={onInput('email')}
           />
-          {errors.email && (
-            <span className={ERR} id="hf-email-err">
-              {errors.email}
-            </span>
-          )}
+          <FieldError id="hf-email-err" message={errors.email} order={sweep ? 1 : 0} />
         </div>
       </div>
 
@@ -254,6 +254,7 @@ export default function HireForm() {
           rows={7}
           required
           aria-invalid={errors.brief ? true : undefined}
+          style={inOrder(sweep ? 2 : 0)}
           aria-describedby={describedBy('brief', 'hf-brief-hint')}
           onBlur={onBlur('brief')}
           onInput={onInput('brief')}
@@ -261,11 +262,7 @@ export default function HireForm() {
         <span className={HINT} id="hf-brief-hint">
           The problem, who it is for, and what is currently in the way. Rough is fine.
         </span>
-        {errors.brief && (
-          <span className={ERR} id="hf-brief-err">
-            {errors.brief}
-          </span>
-        )}
+        <FieldError id="hf-brief-err" message={errors.brief} order={sweep ? 2 : 0} />
       </div>
 
       <div className="flex flex-wrap items-center gap-5">
@@ -273,7 +270,7 @@ export default function HireForm() {
           type="submit"
           disabled={busy}
           className="btn-roll inline-flex min-h-11 cursor-pointer items-center gap-3 bg-ink px-8 py-4
-                     text-meta font-medium tracking-[0.18em] uppercase text-paper transition-colors
+                     text-meta font-medium tracking-[0.18em] uppercase text-paper transition-[color,background-color,opacity]
                      duration-500 ease-editorial hover:bg-accent hover:text-on-accent
                      disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -292,13 +289,7 @@ export default function HireForm() {
           </span>
         </button>
 
-        <p
-          role="status"
-          aria-live="polite"
-          className={`text-caption ${status.kind === 'error' ? 'text-danger' : 'text-ink-2'}`}
-        >
-          {status.text}
-        </p>
+        <FormStatus status={status} />
       </div>
     </form>
   );
