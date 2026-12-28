@@ -1,0 +1,45 @@
+---
+import ExpBase from '../../layouts/ExpBase.astro';
+import ExpChrome from '../../components/exp/ExpChrome.astro';
+---
+
+<ExpBase
+  title="¡Timba! — Frank Young"
+  ogImage="/og/timba.png"
+  ogImageAlt="¡Timba! in fat multicoloured letters over a desert patio, where a tower of painted wooden blocks is toppling onto a drum in a straw hat while a band of wooden animals looks on in horror."
+  description="Pull a block, stack it on top, and feed the animals. Whoever knocks the tower over loses."
+>
+  <ExpChrome name="¡Timba!" kind="Game" />
+  <main id="main" class="timba-page">
+    {/* The game folder, copied in whole; its paths are relative. Framed rather
+        than imported so its keys, audio clock and full-screen handling stay
+        its own. */}
+    <iframe
+      data-timba
+      src="/games/timba/index.html"
+      title="¡Timba!"
+      allow="autoplay; fullscreen"
+      allowfullscreen
+    ></iframe>
+  </main>
+</ExpBase>
+
+<script>
+  // Keys reach the game without a click into the frame first.
+  const frame = document.querySelector<HTMLIFrameElement>('[data-timba]');
+  frame?.addEventListener('load', () => frame.focus());
+</script>
+
+<style>
+  .timba-page {
+    /* The chrome bar's height, plus its 1px bottom border. */
+    height: calc(100dvh - var(--exp-chrome-h) - 1px);
+    background: #ffab2e;
+  }
+  .timba-page iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

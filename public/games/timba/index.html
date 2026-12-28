@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>¡Timba! block tower</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@87,500..800&family=Chango&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.module.min.js",
+  "three/addons/": "./lib/addons/",
+  "@dimforge/rapier3d-compat": "./lib/rapier.js"
+} }
+</script>
+</head>
+<body class="loading" data-view="menu">
+<canvas id="stage" aria-label="The block tower. Drag a block to pull it out. Keyboard: arrows choose, hold Space to pull, Space to drop."></canvas>
+<div id="dusk" aria-hidden="true"></div>
+
+<header id="hud">
+  <div id="turns">
+    <div class="who" id="who-0"><span>You</span><strong>0</strong><em hidden></em></div>
+    <div class="who" id="who-1"><span>Don Bongó</span><strong>0</strong><em hidden></em></div>
+  </div>
+  <div id="progress"><b id="place"></b><span id="count" aria-hidden="true"></span><div id="goal" role="img"></div></div>
+  <nav>
+    <button id="wander" class="tool" aria-label="Walk around the village" title="Walk around the village (V)" hidden><svg viewBox="0 0 24 24"><path d="M2.500 12.500C6.500 10.500 10 7 12 3c2 4 5.500 7.500 9.500 9.500-6 1.800-13 1.800-19 0z"/><path d="M5.500 13.500V20.500h13v-7"/><path d="M10 20.500v-4h4v4"/></svg></button>
+    <button id="recenter" class="tool" aria-label="Reset the camera" title="Reset the camera" hidden><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100"/><path d="M4.500 3.500v4.200h4.200"/><circle cx="12" cy="12" r="1.600"/></svg></button>
+    <button id="full" class="tool" aria-label="Full screen" aria-pressed="false" title="Full screen (F)"><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    <button id="music" class="tool" aria-label="Music" aria-pressed="true" title="Music"><svg viewBox="0 0 24 24"><path d="M9 17.500V5.500l10.500-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/></svg></button>
+    <button id="sound" class="tool" aria-label="Sound effects" aria-pressed="true" title="Sound effects"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+    <button id="home" class="tool" aria-label="All levels" title="All levels"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg></button>
+  </nav>
+</header>
+
+<div id="toast" role="status"></div>
+<div id="floats" aria-hidden="true"></div>
+<div id="tag" hidden></div>
+<div id="bubble" hidden><div class="ask"><div class="wants"></div><div class="patience"><i></i></div></div></div>
+<div id="joined" role="status"></div>
+<button id="fix" hidden title="Straighten the tower, once per game (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="r r1" d="M5 5.500h14v3.500H5z"/><path class="r r2" d="M5 10.250h14v3.500H5z"/><path class="r r3" d="M5 15h14v3.500H5z"/></svg><span>Straighten up</span><small>once per game</small></button>
+<div id="stroll" hidden><button id="back" title="Back to the tower (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l-7 7 7 7M3.500 12H21"/></svg><span>Back to the tower</span></button><div id="wishes" aria-hidden="true"></div><div id="trough" role="group" aria-label="Food for the goats"></div><p id="hint" role="status"></p><div id="plaque" role="status"><b></b><span></span></div>
+  <div id="spiel" role="group" aria-label="The old man"><p id="words" role="status"></p><div id="deal" hidden><button id="buy"></button><button id="pass"></button></div></div></div>
+<div id="veil" aria-hidden="true"></div>
+<footer id="dock"><p id="coach" role="status"></p><div id="basket" role="group" aria-label="Food basket"></div></footer>
+
+<main id="menu">
+  <div id="marquee">
+    <h1 id="title" aria-label="¡Timba!">¡Timba!</h1>
+    <p>Pull a block, stack it on top, and feed the animals. Whoever knocks the tower over loses.</p>
+    <fieldset>
+      <legend class="sr">Who is playing</legend>
+      <label><input type="radio" id="mode-solo" name="mode" value="solo" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="8" r="3"/><path d="M2.5 19c0-3.5 2-5.5 5-5.5 1.600 0 2.900.6 3.800 1.600"/><ellipse cx="17.5" cy="10.5" rx="4" ry="1.700"/><path d="M13.5 10.5c.2 3.5 1.5 4.5 1.5 8.5h5c0-4 1.300-5 1.5-8.5"/></svg>Play Don Bongó</span></label>
+      <label><input type="radio" id="mode-two" name="mode" value="two"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2.5 19c0-3.5 2.2-5.5 5.5-5.5s5.5 2 5.5 5.5"/><path d="M15 5.3a3 3 0 0 1 0 5.400M16.5 13.800c3 .3 5 2.2 5 5.2"/></svg>Two players</span></label>
+    </fieldset>
+    <p id="loading" role="status">Tuning the drums</p>
+  </div>
+  <div id="cards"></div>
+</main>
+
+<div id="curtain" role="status" hidden><div class="pane"><img alt=""></div><div class="name"><div class="pile" aria-hidden="true"></div><b></b><span></span></div></div>
+
+<section id="result" hidden aria-labelledby="verdict">
+  <div class="panel">
+    <span id="shout" aria-hidden="true"></span>
+    <p id="card-era"></p>
+    <h2 id="verdict"></h2>
+    <p id="line"></p>
+    <div id="scores"><div><span></span><strong></strong></div><div><span></span><strong></strong></div></div>
+    <ul id="goals"></ul>
+    <button id="next" class="act"></button>
+    <button id="again" class="act">Play again</button>
+    <button id="levels" class="quiet">All levels</button>
+  </div>
+</section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

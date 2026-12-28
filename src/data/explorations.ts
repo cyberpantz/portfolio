@@ -12,6 +12,7 @@ import patternMatchCover from '../assets/explorations/pattern-match.png';
 import levCover from '../assets/explorations/lev.png';
 import lunaCover from '../assets/explorations/luna.png';
 import ondralCover from '../assets/explorations/ondral.png';
+import timbaCover from '../assets/explorations/timba.png';
 
 export interface Exploration {
   id: string;
@@ -91,6 +92,18 @@ export const EXPLORATIONS: Exploration[] = [
     coverAlt:
       'ONDRAL in glowing white neon over a striped setting sun, a pink-leaved tree and neon palms, with a yellow outlined goat and a black-and-pink cow on a ring of light',
     desc: 'Wander the neon dark looking for notes, animals and musical elements. Have the octopus make you a drink. Tacos may be required.',
+  },
+  {
+    id: 'timba',
+    name: '¡Timba!',
+    type: 'Game',
+    tags: ['Three.js', 'Physics', 'Web Audio', 'JavaScript'],
+    tech: ['Three.js', 'Rapier'],
+    url: '/explorations/timba',
+    cover: timbaCover,
+    coverAlt:
+      '¡Timba! in fat multicoloured letters over a desert patio, where a tower of painted wooden blocks is toppling onto a drum in a straw hat while a wooden cow, frog, crocodile and llama look on in horror.',
+    desc: 'Take turns with Don Bongó pulling blocks from a wooden tower and stacking them on top. Feed the animals that roll in, or they knock it down.',
   },
   {
     id: 'half',

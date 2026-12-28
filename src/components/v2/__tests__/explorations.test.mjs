@@ -35,19 +35,40 @@ test('every visible exploration names one or two primary technologies for its ba
   }
 });
 
-test('La luna no se vende is listed, and its page frames the game file that ships with the site', () => {
-  const luna = X.VISIBLE_EXPLORATIONS.find((e) => e.id === 'luna');
-  assert.ok(luna, 'luna is not a visible exploration');
-  assert.equal(luna.url, '/explorations/luna');
+for (const id of ['luna', 'ondral', 'timba']) test(`${id} is listed, and its page frames the game file that ships with the site`, () => {
+  const game = X.VISIBLE_EXPLORATIONS.find((e) => e.id === id);
+  assert.ok(game, `${id} is not a visible exploration`);
+  assert.equal(game.url, `/explorations/${id}`);
   const root = join(here, '../../../..');
-  const page = readFileSync(join(root, 'src/pages/explorations/luna.astro'), 'utf8');
+  const page = readFileSync(join(root, `src/pages/explorations/${id}.astro`), 'utf8');
   const src = page.match(/<iframe[^>]*\ssrc="([^"]+)"/)?.[1];
   assert.ok(src, 'the page has no iframe');
   assert.ok(existsSync(join(root, 'public', src.replace(/\/$/, '/index.html'))), `${src} is not in public/`);
-  assert.match(page, /allow="[^"]*autoplay[^"]*fullscreen/, 'the frame must allow autoplay and fullscreen for the band and the F key');
+  assert.match(page, /allow="[^"]*autoplay[^"]*fullscreen/, 'the frame must allow autoplay and fullscreen for the music and the F key');
   const og = page.match(/ogImage="([^"]+)"/)?.[1];
   assert.ok(og, 'the page has no share image of its own');
   assert.ok(existsSync(join(root, 'public', og)), `${og} is not in public/`);
+});
+
+test('¡Timba! ships every file it asks for, by a path that holds inside its own folder', () => {
+  const root = join(here, '../../../../public/games/timba');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const imports = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  const seen = new Set();
+  const need = (file, by) => {
+    assert.ok(existsSync(file), `${by} asks for ${file.slice(root.length + 1)}`);
+    if (seen.has(file) || !file.endsWith('.js') || file.includes('/lib/')) return;
+    seen.add(file);
+    for (const [, to] of readFileSync(file, 'utf8').matchAll(/(?:from|import) ?\(?'([^']+)'/g)) {
+      const base = Object.keys(imports).find((k) => to === k || (k.endsWith('/') && to.startsWith(k)));
+      need(base ? join(root, imports[base], to.slice(base.length)) : join(dirname(file), to), file.slice(root.length + 1));
+    }
+  };
+  for (const [, to] of html.matchAll(/(?:src|href)="(?!https:)([^"]+)"/g)) {
+    assert.ok(!to.startsWith('/'), `${to} would look outside the game's folder`);
+    need(join(root, to), 'index.html');
+  }
+  assert.ok(seen.size > 10, `only ${seen.size} modules followed`);
 });
 
 if (failures.length) process.exit(1);
