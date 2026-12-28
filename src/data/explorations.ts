@@ -150,7 +150,7 @@ export const EXPLORATIONS: Exploration[] = [
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
     tech: ['React', 'Framer Motion'],
     url: '/explorations/quizzolator',
-    desc: 'A quiz engine built around its transitions — staggered springs, one question at a time.',
+    desc: 'Simple quiz engine.',
     cover: quizzolatorCover,
     coverAlt:
       'A typography question asking which of two words was kerned, with both specimens shown.',
@@ -162,7 +162,7 @@ export const EXPLORATIONS: Exploration[] = [
     tags: ['Game', 'AudioContext', 'React'],
     tech: ['React', 'Web Audio'],
     url: '/explorations/pattern-match',
-    desc: 'Colour and sound sequence memory, after the 1980s Simon. Each colour generates its tone through the AudioContext API rather than playing a file.',
+    desc: 'Colour and sound sequence memory, after the 1980s Simon. Each colour generates its tone through the AudioContext API.',
     cover: patternMatchCover,
     coverAlt:
       'A grid of six coloured shape cards, one highlighted, partway through a round.',

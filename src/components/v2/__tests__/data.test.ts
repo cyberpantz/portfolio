@@ -223,13 +223,13 @@ check('engineering and a diagram on every project', () => {
   );
 });
 
-check('engineering stats: four, except none for MealTrip', () => {
+check('engineering stats: how many each project shows', () => {
   assert.deepEqual(
     PROJECTS.map((p) => [p.id, p.engineering.stats.length]),
     [
       ['vittles', 4],
       ['the-crumb', 4],
-      ['sizer', 4],
+      ['sizer', 3],
       ['mealtrip', 0],
     ],
   );

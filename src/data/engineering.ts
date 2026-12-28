@@ -251,18 +251,13 @@ export const crumbEngineering: Engineering = {
 export const sizerEngineering: Engineering = {
   accent: '#1d4e89',
   lead: 'A static site with no server. Every bag page’s verdict is worked out when the site is built, and the trip checker runs the same engine in the traveller’s browser. The engine knows nothing about pages, files or units, so it can run in both places.',
-  caption: 'One engine, run twice: when the site is built, for every bag page, and in the browser, for your own trip. Nothing runs on a server.',
+  caption: 'The Fit engine measures every bag against every airline’s published limits.',
   stats: [
-    { v: '0', l: 'servers: every page is built ahead of time' },
     { v: '0.3 cm', l: 'the only allowance for measuring error' },
     { v: '4', l: 'levels of airline strictness' },
     { v: '4 kB', l: 'for the airline picker, where React would be 45' },
   ],
   decisions: [
-    {
-      t: 'A bag can be turned',
-      b: 'The bag’s sides and the airline’s limits are both sorted longest to shortest before they are compared, so a bag that fits on its side fits. A limit on the total of the three sides is checked separately.',
-    },
     {
       t: 'When an airline disagrees with itself, the stricter number wins',
       b: 'United prints 22 × 14 × 9 in beside 56 × 35 × 23 cm, but 14 in is 35.56 cm. Both are kept, and the smaller one is used for each side.',
@@ -284,22 +279,18 @@ export const sizerEngineering: Engineering = {
   ],
   testing: [
     {
-      t: 'Properties, not only examples',
-      b: 'The fit rules are tested for what must always hold. No measurement falls through at any strictness. A stricter airline is never more lenient. A bigger bag never does better. A rounding difference never fails a bag.',
+      t: 'Rules',
+      b: 'The fit rules are tested for every dimension and are measured against published limits and bag dimensions.',
     },
     {
       t: 'Every bug becomes a test',
-      b: 'Running real data through the rules found three bugs: a gap that let a bag 2 cm over on Lufthansa through, a bag failed by 0.01 cm after converting inches, and one flat allowance for Southwest and Ryanair alike. Each is a test now.',
-    },
-    {
-      t: 'Nothing to install',
-      b: 'Tests use Node’s own test runner, with jsdom for the pages. The engine has no DOM and no I/O, so most tests are plain function calls.',
-    },
+      b: 'Running real data through the rules found several bugs: a gap that let a bag 2 cm over on Lufthansa through, a bag failed by 0.01 cm after converting inches, and one flat allowance for Southwest and Ryanair alike, and many more. Each is a test now.',
+    }
   ],
   inBuild: [
     {
-      t: 'Built with Claude Code, mostly as research',
-      b: 'Most of the work wasn’t code. It was reading airline sites for their carry-on limits and luggage makers’ sites for each bag’s detailed measurements, then putting every figure into one format.',
+      t: 'Built with Claude Code, mostly for fun and to help me make good decisions when I upgraded my luggage earlier this year on my summer trip to Greece.',
+      b: 'Most of the work wasn’t code. It was scraping airline sites for their carry-on limits and luggage makers’ sites for each bag’s detailed measurements, then normalizing all that data into an optimized schema.',
     },
     {
       t: 'Normalising what the sites say',
@@ -313,19 +304,14 @@ export const sizerEngineering: Engineering = {
       note: 'Static pages, built ahead of time, with Preact only where a page has to respond.',
     },
     {
-      layer: 'Picker',
-      tools: 'Preact, Downshift',
-      note: 'The airline search. The trip checker adds and removes a picker for each leg as the trip changes, so it mounts them itself rather than as fixed islands.',
-    },
-    {
       layer: '3D',
       tools: 'three.js',
-      note: 'The fit view, loaded only when a bag is on screen. It shows the engine’s verdict and never works one out.',
+      note: 'The fit view, loaded when a bag is on screen. It shows the engine’s verdict and is fun.',
     },
     {
       layer: 'Hosting',
       tools: 'Cloudflare Workers, static files only',
-      note: 'The deploy is spelled out in full, after Wrangler once quietly switched it to server rendering.',
+      note: 'Simple fun UI project, no APIs or DBs were harmed during development.',
     },
     {
       layer: 'Checks',
@@ -337,8 +323,8 @@ export const sizerEngineering: Engineering = {
 
 export const mealtripEngineering: Engineering = {
   accent: '#0b5c55',
-  caption: 'Each food’s diet tags come from three facts about it: its USDA food group, its allergens and its animal products. Food and recipe cards show them, and search filters by them.',
-  lead: 'A fun little experiment that kept growing, until one Next.js app covered trips, parties, recipes, drinks and games. Measuring which parts people actually used decided what Vittles would be.',
+  caption: 'Each food’s dietary tags come from three facts about it: its USDA food group, its allergens and its animal products. Food and recipe cards and search filters use them.',
+  lead: 'A fun little experiment that kept growing, until one Next.js app covered trips, parties, recipes, drinks, games, and farm animal and sizzling bacon sounds. I learned a lot about LLM driven development and what not to do.',
   stats: [],
   decisions: [
     {
@@ -347,21 +333,17 @@ export const mealtripEngineering: Engineering = {
     },
     {
       t: 'Tag what people use first',
-      b: 'A script ranked the catalogue by how often each item appeared in real trips and parties. 81 items covered that use, so those were tagged first instead of the whole catalogue.',
+      b: 'A script ranked the catalogue by how often each item appeared in real trips and parties.',
     },
     {
-      t: 'Deploys that cope with a live database',
-      b: 'When Prisma meets a production database it has never tracked, the deploy step baselines it instead of failing. The first prototype ran on SQLite; as it grew, live data moved to Postgres and through a second version of the meal grid.',
-    },
-    {
-      t: 'Sign-in by text message',
-      b: 'Sign-in moved from iron-session to Better Auth, with codes sent through Twilio. The old session cookie kept working during the switch.',
+      t: 'Growing pains',
+      b: 'The first prototype ran on SQLite; as it grew, live data moved to Postgres.',
     },
   ],
   inApp: [
     {
       t: 'None',
-      b: 'Recipes are imported from any page that publishes them in the standard recipe format, read directly rather than by a model.',
+      b: 'Built intentionally without any AI in the product.',
     },
   ],
   testing: [
@@ -370,13 +352,13 @@ export const mealtripEngineering: Engineering = {
       b: 'Each component is built in Storybook, which runs its stories as tests and checks them for accessibility problems.',
     },
     {
-      t: 'Behaviour tested through the page',
+      t: 'Behaviour tested',
       b: 'Vitest and Testing Library drive components the way someone would use them, by clicking and typing.',
     },
   ],
   inBuild: [
     {
-      t: 'Built with Claude Code',
+      t: 'Built with Claude Code, with guidance from ChatGPT',
       b: 'Guided by a detailed instructions file, and a review agent that traced each change from the click to the database and back.',
     },
     {

@@ -622,7 +622,7 @@ export const PROJECTS_V2: ProjectV2[] = [
     coverGround: '#050915',
     sigAt: 'bottom',
     signature: 'mealtrip',
-    para: 'It started reasonably: a group food planner more fun than a spreadsheet. Then one poorly defined prompt after another. It became one planner for any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Every scenario made the data model more general and the interface less usable, until it could describe any meal plan and help with none. I stopped before launch. Vittles is what that lesson turned into.',
+    para: 'It started reasonably: make a group food planner more fun than a spreadsheet. Then one stream of consciousness inspired ill-defined prompt after another. It became one planner for any eating situation — weeknights, dinner parties, road trips, backpacking, restrictions, budgets. Confetti. Animal sounds. Every scenario made the data model more general and the interface less usable, until it could describe any meal plan and help with none. Queries started getting slow, and I was the only user! I stopped before launch. Vittles is what that lesson turned into.',
     notes: [
       { label: 'The problem', body: 'I chased novelty instead of product definition. Things that would have taken a week took an hour, and that was the trap.' },
       { label: 'Product decisions', body: 'The useful decision was the one to stop. This project was a learning experience, not a product.' },
