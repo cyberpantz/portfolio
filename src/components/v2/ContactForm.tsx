@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import Select from './Select';
+import AskMenu from './AskMenu';
+import { run } from './contact-tones';
+import { FieldError, FormStatus, inOrder, type Status } from './FormNote';
 
 /**
  * Netlify Forms.
@@ -18,12 +20,7 @@ import Select from './Select';
  * path and drop the two data-netlify attributes. Nothing else moves.
  */
 
-const ABOUT = [
-  'A role',
-  'Contract or freelance work',
-  'Something you want built',
-  'Just saying hello',
-] as const;
+const ABOUT = ['Just saying hello', 'A question about your work', 'A role', 'Something else'] as const;
 
 type FieldName = 'name' | 'email' | 'message';
 
@@ -43,19 +40,23 @@ const RULES: Record<FieldName, (v: string) => string> = {
 
 const LABEL = 'block text-meta font-medium tracking-[0.16em] uppercase text-muted';
 const HINT = 'mt-1.5 block text-meta text-muted';
-const ERR = 'mt-1.5 block text-meta text-danger';
-
-type Status = { text: string; kind: 'idle' | 'busy' | 'ok' | 'error' };
+const FIX = 'Please fix the fields marked above.';
 
 export default function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<Status>({ text: '', kind: 'idle' });
+  // Only a failed send marks several fields at once, so only then are they staggered.
+  const [sweep, setSweep] = useState(false);
   const busy = status.kind === 'busy';
 
   const validate = (field: FieldName, value: string) => {
     const msg = RULES[field](value);
-    setErrors((prev) => ({ ...prev, [field]: msg }));
+    const next = { ...errors, [field]: msg };
+    setErrors(next);
+    setSweep(false);
+    // Nothing is marked any more, so the line saying so goes too.
+    if (status.text === FIX && !Object.values(next).some(Boolean)) setStatus({ text: '', kind: 'idle' });
     return msg;
   };
 
@@ -88,10 +89,11 @@ export default function ContactForm() {
       if (msg && !firstBad) firstBad = f;
     });
     setErrors(next);
+    setSweep(true);
 
     if (firstBad) {
       e.preventDefault();
-      setStatus({ text: 'Please fix the fields marked above.', kind: 'error' });
+      setStatus({ text: FIX, kind: 'error' });
       // namedItem widens to Element | RadioNodeList, neither of which
       // declares focus — query the id instead so this stays typed.
       document.getElementById(`cf-${firstBad}`)?.focus();
@@ -108,7 +110,9 @@ export default function ContactForm() {
         body: new URLSearchParams(data as unknown as Record<string, string>).toString(),
       });
       if (!res.ok) throw new Error(String(res.status));
-      form.reset();
+      // Not form.reset(): that would clear the choice too, and fold away the thank-you.
+      for (const f of Object.keys(RULES)) (form.elements.namedItem(f) as HTMLInputElement).value = '';
+      run([2, 4, 5, 7], { gap: 95 });
       setStatus({ text: 'Thanks — that reached me. I will reply soon.', kind: 'ok' });
     } catch {
       setStatus({
@@ -128,7 +132,7 @@ export default function ContactForm() {
       netlify-honeypot="company"
       noValidate
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6"
+      className="ask-form"
     >
       <input type="hidden" name="form-name" value="contact" />
 
@@ -144,6 +148,10 @@ export default function ContactForm() {
         </label>
       </p>
 
+      <AskMenu name="about" legend="What’s this about" options={ABOUT} />
+
+      <div className="ask-rest">
+      <div className="ask-fields">
       <div>
         <label className={LABEL} htmlFor="cf-name">
           Name
@@ -156,15 +164,12 @@ export default function ContactForm() {
           autoComplete="name"
           required
           aria-invalid={errors.name ? true : undefined}
+          style={inOrder(0)}
           aria-describedby={describedBy('name')}
           onBlur={onBlur('name')}
           onInput={onInput('name')}
         />
-        {errors.name && (
-          <span className={ERR} id="cf-name-err">
-            {errors.name}
-          </span>
-        )}
+        <FieldError id="cf-name-err" message={errors.name} order={0} />
       </div>
 
       <div>
@@ -179,6 +184,7 @@ export default function ContactForm() {
           autoComplete="email"
           required
           aria-invalid={errors.email ? true : undefined}
+          style={inOrder(sweep ? 1 : 0)}
           aria-describedby={describedBy('email', 'cf-email-hint')}
           onBlur={onBlur('email')}
           onInput={onInput('email')}
@@ -186,18 +192,7 @@ export default function ContactForm() {
         <span className={HINT} id="cf-email-hint">
           So I can write back.
         </span>
-        {errors.email && (
-          <span className={ERR} id="cf-email-err">
-            {errors.email}
-          </span>
-        )}
-      </div>
-
-      <div>
-        <label className={LABEL} htmlFor="cf-about">
-          What&rsquo;s this about
-        </label>
-        <Select className="field mt-2.5" id="cf-about" name="about" options={ABOUT} defaultValue={ABOUT[0]} />
+        <FieldError id="cf-email-err" message={errors.email} order={sweep ? 1 : 0} />
       </div>
 
       <div>
@@ -211,15 +206,12 @@ export default function ContactForm() {
           rows={6}
           required
           aria-invalid={errors.message ? true : undefined}
+          style={inOrder(sweep ? 2 : 0)}
           aria-describedby={describedBy('message')}
           onBlur={onBlur('message')}
           onInput={onInput('message')}
         />
-        {errors.message && (
-          <span className={ERR} id="cf-message-err">
-            {errors.message}
-          </span>
-        )}
+        <FieldError id="cf-message-err" message={errors.message} order={sweep ? 2 : 0} />
       </div>
 
       <div className="flex flex-wrap items-center gap-5">
@@ -227,7 +219,7 @@ export default function ContactForm() {
           type="submit"
           disabled={busy}
           className="btn-roll inline-flex min-h-11 cursor-pointer items-center gap-3 bg-ink px-8 py-4
-                     text-meta font-medium tracking-[0.18em] uppercase text-paper transition-colors
+                     text-meta font-medium tracking-[0.18em] uppercase text-paper transition-[color,background-color,opacity]
                      duration-500 ease-editorial hover:bg-accent hover:text-on-accent
                      disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -247,13 +239,9 @@ export default function ContactForm() {
           mid-typing. The wording carries the meaning on its own, so
           it never depends on colour to be understood.
         */}
-        <p
-          role="status"
-          aria-live="polite"
-          className={`text-caption ${status.kind === 'error' ? 'text-danger' : 'text-ink-2'}`}
-        >
-          {status.text}
-        </p>
+        <FormStatus status={status} />
+      </div>
+      </div>
       </div>
     </form>
   );

@@ -51,11 +51,11 @@ const LINK =
       toggle's bottom border sits flush on the nav's top rule. */}
   <div
     class="mx-auto flex min-h-19 max-w-shell flex-wrap items-center gap-x-4 px-gut
-           max-lg:gap-y-2.5 max-lg:pt-1.5 lg:flex-nowrap lg:gap-x-8 lg:gap-y-0"
+           max-[1200px]:gap-y-2.5 max-[1200px]:pt-1.5 min-[1200px]:flex-nowrap min-[1200px]:gap-x-6 min-[1200px]:gap-y-0"
   >
     <a
       href="#main"
-      class="whitespace-nowrap py-3 font-display text-[23px] tracking-[-0.018em] text-ink hover:text-accent max-lg:py-2"
+      class="whitespace-nowrap py-3 font-display text-[23px] tracking-[-0.018em] text-ink hover:text-accent max-[1200px]:py-2"
       >Frank Young</a
     >
 
@@ -65,7 +65,7 @@ const LINK =
       shareable hash in the URL. aria-current is set by the observer
       below purely as an enhancement.
 
-      Below lg the row wraps to its own line and scrolls sideways
+      Below 1200px, where one row stops fitting, it wraps to its own line and scrolls sideways
       instead of the links being hidden with no replacement.
     */}
     {/*
@@ -77,19 +77,21 @@ const LINK =
       Hidden until the script unhides it: a control that cannot work
       without JS should not be presented as if it can.
     */}
-    <div class="flex gap-2 max-lg:order-2 max-lg:ml-auto lg:order-3">
-      {/* Only a page with a sky unhides this; elsewhere it stays hidden. */}
+    <div class="flex gap-2 max-[1200px]:order-2 max-[1200px]:ml-auto min-[1200px]:order-3">
+      {/* The page's one sound control; anything here that makes a noise asks it first. */}
       <button
-        id="sky-btn"
+        id="sound-btn"
         type="button"
         hidden
-        class="sky-btn inline-flex size-11 flex-none cursor-pointer items-center justify-center
+        aria-label="Sound"
+        class="sound-btn inline-flex size-11 flex-none cursor-pointer items-center justify-center
                border border-rule text-muted transition-colors duration-300 hover:border-ink-3 hover:text-ink"
       >
-        <svg class="sky-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"
-             stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-          <path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z" />
-          <circle cx="18.5" cy="18.5" r="1" stroke="none" fill="currentColor" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"
+             fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
+          <g class="sound-on"><path d="M15.5 9.2a4 4 0 0 1 0 5.6" /><path d="M18.2 6.5a7.8 7.8 0 0 1 0 11" /></g>
+          <path class="sound-off" d="m16 9.5 5 5m0-5-5 5" />
         </svg>
       </button>
       <button
@@ -117,11 +119,11 @@ const LINK =
         against the button's own border. */}
     <nav
       aria-label="Sections"
-      class="flex items-center gap-7
-             max-lg:order-3 max-lg:w-full max-lg:gap-5 max-lg:overflow-x-auto
-             max-lg:border-t max-lg:border-rule-2 max-lg:pt-1.5
-             max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden
-             lg:order-2 lg:ml-auto"
+      class="flex items-center gap-5 min-[1400px]:gap-7
+             max-[1200px]:order-3 max-[1200px]:w-full max-[1200px]:gap-5 max-[1200px]:overflow-x-auto
+             max-[1200px]:border-t max-[1200px]:border-rule-2 max-[1200px]:pt-1.5
+             max-[1200px]:[scrollbar-width:none] max-[1200px]:[&::-webkit-scrollbar]:hidden
+             min-[1200px]:order-2 min-[1200px]:ml-auto"
     >
       {NAV.map((item) => (
         <a class={LINK} href={item.page ?? `#${item.id}`} data-nav={item.page ? undefined : item.id}>{item.label}</a>
@@ -186,6 +188,22 @@ const LINK =
         sync();
       };
       if (mq.addEventListener) mq.addEventListener('change', onSystem);
+    }
+
+    /* ---- sound ---- same key as lib/audio/volumeControl, which this script cannot import */
+    var snd = document.getElementById('sound-btn');
+    if (snd) {
+      var KEY = 'mealtrip_volume_enabled';
+      var on = true;
+      try { on = localStorage.getItem(KEY) !== 'false'; } catch (e) {}
+      snd.hidden = false;
+      snd.setAttribute('aria-pressed', String(on));
+      snd.addEventListener('click', function () {
+        on = !on;
+        try { localStorage.setItem(KEY, String(on)); } catch (e) {}
+        snd.setAttribute('aria-pressed', String(on));
+        window.dispatchEvent(new CustomEvent('fy-sound', { detail: on }));
+      });
     }
 
     /* ---- masthead rule on scroll ---- */

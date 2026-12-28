@@ -789,6 +789,16 @@
     transform: rotate(-20deg);
   }
 
+  .sound-btn[aria-pressed='true'] .sound-off,
+  .sound-btn[aria-pressed='false'] .sound-on { display: none; }
+  /* The waves travel out, the near one first; the cross turns. */
+  .sound-on path,
+  .sound-off { transition: transform 0.7s var(--ease-editorial); }
+  .sound-off { transform-box: fill-box; transform-origin: center; }
+  .sound-btn:is(:hover, :focus-visible) .sound-on path { transform: translateX(1.2px); }
+  .sound-btn:is(:hover, :focus-visible) .sound-on path + path { transform: translateX(2.4px); transition-delay: 60ms; }
+  .sound-btn:is(:hover, :focus-visible) .sound-off { transform: rotate(90deg); }
+
   /* Filled while the sky is showing, an outline once it is off. */
   .sky-icon {
     fill: none;
@@ -809,11 +819,12 @@
     .btn-roll:hover .btn-roll-deck,
     .btn-roll:focus-visible .btn-roll-deck,
     .btn-roll:hover .btn-roll-glyph,
+    .sound-btn:is(:hover, :focus-visible) :is(.sound-on path, .sound-off),
     .theme-btn:hover .theme-icon,
     .theme-btn:focus-visible .theme-icon,
     .sky-btn:hover .sky-icon,
     .sky-btn:focus-visible .sky-icon {
-      transform: none;
+      transform: none !important;
     }
   }
 
@@ -838,6 +849,104 @@
     background-size: 100% 2px;
     transition-delay: calc(var(--order, 0) * 70ms);
   }
+
+  /* The contact menu — AskMenu.tsx, which sets --lift, --at and the list's height.
+     The fields wait until something is chosen; where :has() is missing they are
+     simply always there. */
+  .ask-list { position: relative; transition: height 0.7s var(--ease-editorial); }
+  .ask {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 56px;
+    padding-left: 40px;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: clamp(23px, 2.7vw, 36px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink-3);
+    transition: translate 0.7s var(--ease-editorial), color 0.3s ease, opacity 0.35s ease 0.12s, visibility 0s;
+  }
+  .ask:has(:checked), .ask:has(:focus-visible) { color: var(--ink); }
+  .ask:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (hover: hover) {
+    .ask:hover { color: var(--ink); }
+  }
+  .ask-list[data-picked] .ask:not([data-chosen]) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s 0.2s;
+  }
+  .ask-list[data-picked] .ask[data-chosen] { translate: 0 var(--lift); cursor: default; }
+
+  .ask-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+    translate: 0 var(--at, 28px);
+    transform-origin: 0 50%;
+    transition: translate 0.45s var(--ease-editorial), scale 0.45s var(--ease-editorial);
+  }
+  .ask-list[data-picked] .ask-line { scale: 0 1; }
+
+  .ask-back {
+    position: absolute;
+    top: 6px;
+    left: -11px;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--accent);
+    opacity: 0;
+    visibility: hidden;
+    translate: 10px 0;
+    transition: opacity 0.2s ease, translate 0.3s ease, visibility 0s 0.2s;
+  }
+  .ask-back[data-on] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 0.4s ease 0.25s, translate 0.6s var(--ease-editorial) 0.25s, visibility 0s;
+  }
+  .ask-back svg { transition: translate 0.4s var(--ease-editorial); }
+  .ask-back:hover svg { translate: -3px 0; }
+
+  .ask-rest { display: grid; }
+  /* The side room keeps focus rings from being cut off. */
+  .ask-fields { display: flex; flex-direction: column; gap: 24px; min-height: 0; margin-inline: -8px; padding: 24px 8px 8px; }
+  @supports selector(:has(*)) {
+    .ask-rest {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      transition: grid-template-rows 0.6s var(--ease-editorial), opacity 0.2s ease, visibility 0s 0.2s;
+    }
+    .ask-fields { overflow: hidden; padding-block: 0; }
+    .ask-form:has(.ask :checked) .ask-rest {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      transition: grid-template-rows 0.8s var(--ease-editorial), opacity 0.2s ease, visibility 0s;
+    }
+    .ask-form:has(.ask :checked) .ask-fields { padding-block: 24px 8px; }
+    .ask-form:has(.ask :checked) .ask-fields > * { animation: ask-in 0.8s var(--ease-editorial) calc(var(--n, 0) * 70ms + 180ms) backwards; }
+    .ask-fields > :nth-child(2) { --n: 1; }
+    .ask-fields > :nth-child(3) { --n: 2; }
+    .ask-fields > :nth-child(4) { --n: 3; }
+  }
+  :root[data-anim] [data-enter]:not([data-in]) :is(.ask, .ask-line) { opacity: 0; }
+  :root[data-anim] [data-in]:not([data-still]) .ask-text { display: block; animation: ask-in 0.9s var(--ease-editorial) calc(var(--n) * 80ms + 150ms) backwards; }
+  :root[data-anim] [data-in]:not([data-still]) .ask-line { animation: ask-draw 0.8s var(--ease-editorial) 0.5s backwards; }
+  @keyframes ask-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes ask-draw { from { transform: scaleX(0); } }
 
   /* form messages — FormNote.tsx */
   .note {
@@ -873,7 +982,7 @@
   @keyframes note-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes note-tick { from { stroke-dashoffset: 1; } }
   @media (prefers-reduced-motion: reduce) {
-    .field, .note, .note-text, .note-tick { transition-delay: 0s !important; animation-delay: 0s !important; }
+    .field, .note, .note-text, .note-tick, .ask, .ask-text, .ask-line, .ask-back, .ask-rest, .ask-fields > * { transition-delay: 0s !important; animation-delay: 0s !important; }
   }
   /* Forced colours drop the drawn edge, so the border carries it. */
   @media (forced-colors: active) {

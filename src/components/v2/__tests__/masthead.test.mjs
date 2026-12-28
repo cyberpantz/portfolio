@@ -70,21 +70,33 @@ await test('it shows a moon on the light page and a sun on the dark, and says wh
   assert.ok(s.inside, 'still inside the border in dark');
 });
 
-await test('the sky button stays hidden on a page without a sky', async (page) => {
-  const b = await page.evaluate(() => {
-    const el = document.getElementById('sky-btn');
-    return el && { hidden: el.hidden, shown: getComputedStyle(el).display !== 'none' };
-  });
-  assert.deepEqual(b, { hidden: true, shown: false });
-});
-
-await test('the sky button matches the theme button', async (page) => {
-  await page.evaluate(() => { document.getElementById('sky-btn').hidden = false; });
-  const [sky, theme] = await page.evaluate(() => ['sky-btn', 'theme-btn'].map((id) => {
+await test('the sound button matches the theme button', async (page) => {
+  const [sound, theme] = await page.evaluate(() => ['sound-btn', 'theme-btn'].map((id) => {
     const r = document.getElementById(id).getBoundingClientRect();
     return [r.width, r.height, r.top];
   }));
-  assert.deepEqual(sky, theme, 'same size, same row');
+  assert.deepEqual(sound, theme, 'same size, same row');
+});
+
+await test('the header fits at every width, with all its buttons showing', async (page) => {
+  for (const width of [320, 390, 768, 1024, 1100, 1199, 1200, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const right = await page.evaluate(() => Math.max(...['sound-btn', 'theme-btn'].map((id) => document.getElementById(id).getBoundingClientRect().right)));
+    assert.ok(right <= width, `at ${width}px a button ends at ${Math.round(right)}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `at ${width}px the page is wider than the screen`);
+  }
+});
+
+await test('the speaker button turns sound off and on, and says which it is', async (page) => {
+  // setContent has no origin to store against, so this is the state the button carries.
+  const look = () => page.evaluate(() => {
+    const b = document.getElementById('sound-btn');
+    const seen = (c) => getComputedStyle(b.querySelector(c)).display !== 'none';
+    return [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), seen('.sound-on'), seen('.sound-off')];
+  });
+  assert.deepEqual(await look(), ['Sound', 'true', true, false]);
+  await page.click('#sound-btn');
+  assert.deepEqual(await look(), ['Sound', 'false', false, true]);
 });
 
 await browser.close();
