@@ -15,19 +15,22 @@ const { createServer } = await import(pathToFileURL(fromAstro.resolve('vite')).h
 const { testViteConfig } = await import('./vite-config.mjs');
 
 const vite = await createServer(await testViteConfig());
-let html, css, data;
+let html, plain, css, data;
 try {
   const { experimental_AstroContainer } = await vite.ssrLoadModule('astro/container');
   const container = await experimental_AstroContainer.create();
-  html = await container.renderToString((await vite.ssrLoadModule('/src/components/v2/process/Process.astro')).default);
+  const { default: Process } = await vite.ssrLoadModule('/src/components/v2/process/Process.astro');
+  html = await container.renderToString(Process, { props: { panels: true } });
+  plain = await container.renderToString(Process, { props: { panels: false } });
   css = (await vite.ssrLoadModule('/src/styles/v2.css?inline')).default;
   data = await vite.ssrLoadModule('/src/data/process.ts');
 } finally {
   await vite.close();
 }
 const js = (await build({ entryPoints: [join(root, 'src/components/v2/process/process.ts')], bundle: true, format: 'iife', globalName: 'P', write: false, logLevel: 'silent' })).outputFiles[0].text;
-const doc = `<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css}</style></head>
+const docOf = (html) => `<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css}</style></head>
 <body><main style="padding:600px 40px 1600px">${html}</main><script>${js};P.initProcess();</script></body></html>`;
+const doc = docOf(html);
 
 const browser = await chromium.launch();
 const failures = [];
@@ -124,6 +127,43 @@ await test('on a phone the panel opens under its stage and nothing overflows', a
   await step(page, 4).tap();
   assert.equal(await open(page), null);
 }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+const words = (page, i) => page.evaluate((n) => [...document.querySelectorAll(`.pf-pane[data-need="product"][data-stage="${n}"] .pf-word > span`)].map((w) => new DOMMatrix(getComputedStyle(w).transform).m42), i);
+for (const [where, opts] of [['on a desktop', {}], ['on a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+  await test(`${where} the panel's text moves in and settles`, async (page) => {
+    await step(page, 1).click();
+    assert.ok((await words(page, 1)).some((y) => y > 5), 'starts below its edge');
+    await page.waitForTimeout(1800);
+    assert.ok((await words(page, 1)).every((y) => y === 0));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.pf-pane.pf-on :is(.pf-text > p, .pf-lists b, .pf-lists li)')].every((n) => /^0(%|px) 0(%|px)$/.test(getComputedStyle(n).maskPosition))));
+  }, opts);
+}
+
+await test('text left half way does not jump to its end', async (page) => {
+  await step(page, 0).click();
+  const [before, after] = await page.evaluate(async () => {
+    const last = () => new DOMMatrix(getComputedStyle([...document.querySelectorAll('.pf-pane[data-need="product"][data-stage="0"] .pf-word > span')].pop()).transform).m42;
+    const frame = () => new Promise(requestAnimationFrame);
+    while (last() > 30) await frame();
+    const was = last();
+    document.querySelectorAll('.processStep h4 button')[1].click();
+    await frame();
+    return [was, last()];
+  });
+  assert.ok(before > 5 && Math.abs(after - before) < 8, `${before} then ${after}`);
+});
+
+for (const width of [1280, 390]) {
+  await test(`without panels, the stages are plain text at ${width}px`, async (page) => {
+    await page.setContent(docOf(plain));
+    assert.equal(await page.locator('.processFlow :is(button, a, [tabindex], [aria-expanded], .pf-panel, .pf-needs)').count(), 0);
+    assert.deepEqual(await page.locator('.processTitle').allInnerTexts(), [...data.STAGES]);
+    const before = await page.locator('.processFlow').evaluate((n) => n.offsetHeight);
+    await page.locator('.processTitle').first().hover();
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.processFlow').evaluate((n) => n.offsetHeight), before);
+  }, { viewport: { width, height: 900 } });
+}
 
 await test('reduced motion shows each figure finished', async (page) => {
   await step(page, 4).click();

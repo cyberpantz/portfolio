@@ -12,7 +12,7 @@
 }
 :root[data-theme='dark'] .processFlow { --pop-line: var(--line-dark); --hair: #3a3a39; --panel: var(--paper); --side: var(--hair); --good: #62c78d; --tight: #b3c653; --maybe: #dfb04f; --risky: #ee9860; --bad: #f08b80; }
 
-.processFlow { --pf-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
+.processFlow { --pf-ease: cubic-bezier(0.22, 0.8, 0.24, 1); --pf-settle: cubic-bezier(0.3, 0.3, 0.1, 1); }
 .processFlow button { text-align: left; cursor: pointer; }
 
 /* What you need */
@@ -29,7 +29,7 @@
 /* Stages */
 .processStage { position: relative; margin-top: 48px; }
 .processList { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); }
-.processStep h4 button { display: block; width: 100%; padding: 0 20px 34px 0; }
+.processStep h4 > * { display: block; width: 100%; padding: 0 20px 34px 0; }
 .processStep h4 button:focus-visible { outline: 0; }
 .processStep h4 button:focus-visible .processGlyph { outline: 3px solid var(--pop-line); outline-offset: 3px; }
 .processTrack { position: absolute; top: 31px; left: 32px; right: calc(20% - 32px); height: 1px; background: var(--hair); transform-origin: left center; }
@@ -86,14 +86,28 @@
 .pf-text h5 { font: 400 clamp(34px, 4.1vw, 56px)/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .pf-text h5 em { font-style: normal; color: var(--pop-line); }
 .pf-text > p { max-width: 32rem; margin-top: 18px; font-size: 16px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
-.pf-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--hair); }
-.pf-lists b { font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
+.pf-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; position: relative; margin-top: 26px; padding-top: 17px; }
+.pf-lists::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--hair); transform-origin: left; }
+.pf-lists b { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
 .pf-lists li { position: relative; margin-top: 6px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
 .pf-lists li::before { content: ''; position: absolute; top: 0.75em; left: 0; width: 10px; height: 2px; background: var(--pop-line); }
-.pf-on :is(h5, .pf-text > p, .pf-lists, .pf-show) { animation: pf-in 600ms 100ms var(--pf-ease) both; }
-.pf-on .pf-text > p { animation-delay: 160ms; }
-.pf-on .pf-lists { animation-delay: 220ms; }
+.pf-on .pf-show { animation: pf-in 600ms 100ms var(--pf-ease) both; }
 @keyframes pf-in { from { opacity: 0; transform: translate(calc(var(--from, 1) * 18px), 10px); } }
+
+/* The text: words rise from behind an edge, the paragraph is uncovered downwards,
+   the rule and the lists from the left. Transitions, not animations: a pane left
+   half way holds still for the 140ms it takes to fade, then resets unseen. */
+.pf-word { display: inline-block; clip-path: inset(-0.12em -0.1em -0.24em); }
+.pf-word > span { display: inline-block; transform: translateY(1.3em); }
+.pf-text > p, .pf-lists :is(b, li) { mask: linear-gradient(var(--to, to right), #000 33.4%, transparent 66.6%) 100% 100% / 300% 100% no-repeat; }
+.pf-text > p { --to: to bottom; mask-size: 100% 300%; }
+.pf-lists::before { transform: scaleX(0); }
+.pf-word > span, .pf-text > p, .pf-lists :is(b, li), .pf-lists::before { transition: transform 0s 140ms, mask-position 0s 140ms; }
+.pf-on .pf-word > span { transform: none; transition: transform 800ms calc(var(--lag, 0ms) + 90ms + var(--i) * 45ms) var(--pf-settle); }
+.pf-on :is(.pf-text > p, .pf-lists b, .pf-lists li) { mask-position: 0 0; }
+.pf-on .pf-text > p { transition: mask-position 900ms calc(var(--lag, 0ms) + 260ms) var(--pf-settle); }
+.pf-on .pf-lists::before { transform: none; transition: transform 800ms calc(var(--lag, 0ms) + 380ms) var(--pf-settle); }
+.pf-on .pf-lists :is(b, li) { transition: mask-position 800ms calc(var(--lag, 0ms) + 440ms + var(--i, 0) * 70ms) var(--pf-settle); }
 
 /* Figures. Motion runs only while .pf-view.pf-on; --w is each part's delay in ms. */
 .pf-views { display: grid; }
@@ -283,7 +297,7 @@
 
 @media (max-width: 767px) {
   .processList { display: block; }
-  .processStep h4 button { display: grid; grid-template-columns: 64px 1fr; column-gap: 20px; padding: 0 0 28px; }
+  .processStep h4 > * { display: grid; grid-template-columns: 64px 1fr; column-gap: 20px; padding: 0 0 28px; }
   .processGlyph { grid-row: 1 / 3; }
   .processTitle { margin-top: 0; }
   .processBody { margin-top: 4px; }
@@ -294,6 +308,12 @@
   .pf-tab { display: none; }
   .pf-pane { display: none; }
   .pf-pane.pf-on { display: block; }
+  /* Panes are display: none here, so a transition needs its start spelled out. */
+  @starting-style {
+    .pf-on .pf-word > span { transform: translateY(1.3em); }
+    .pf-on :is(.pf-text > p, .pf-lists b, .pf-lists li) { mask-position: 100% 100%; }
+    .pf-on .pf-lists::before { transform: scaleX(0); }
+  }
   .pf-text, .pf-show { padding: 28px 20px; }
   .pf-text { padding-bottom: 0; }
   .pf-lists { gap: 18px; }

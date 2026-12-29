@@ -3,6 +3,9 @@
 // leaves out, a line or a whole stage, comes from BASE.
 // To add a project, append it to a need's `projects`; it may skip stages.
 
+/** The “I need” choice and the panel under each stage. Off: the five stages are plain text. */
+export const SHOW_PANELS: boolean = false;
+
 export const STAGES = ['Frame', 'Define', 'Design', 'Build', 'Launch'] as const;
 export type StageName = (typeof STAGES)[number];
 

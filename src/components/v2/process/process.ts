@@ -1,6 +1,7 @@
 // Opens, closes and switches the process panel. The markup is Process.astro's.
 export function initProcess(root: HTMLElement | null = document.querySelector('.processFlow')) {
-  if (!root) return;
+  // Without panels the section is plain text.
+  if (!root?.querySelector('.pf-panel')) return;
   const all = <T extends HTMLElement>(q: string, from: HTMLElement = root) => [...from.querySelectorAll<T>(q)];
   const stage = root.querySelector<HTMLElement>('.processStage')!;
   const items = all('.processStep');
@@ -60,6 +61,8 @@ export function initProcess(root: HTMLElement | null = document.querySelector('.
     if (i === open) return;
     const top = steps[i]?.getBoundingClientRect().top ?? 0;
     stage.style.setProperty('--from', i > open ? '1' : '-1');
+    // The panel needs a moment to open before there is room for the text.
+    stage.style.setProperty('--lag', open < 0 ? '180ms' : '0ms');
     open = i;
     steps.forEach((b, k) => b.setAttribute('aria-expanded', String(k === i)));
     stage.classList.toggle('pf-open', i >= 0);

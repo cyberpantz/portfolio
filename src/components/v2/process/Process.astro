@@ -1,16 +1,22 @@
 ---
 // The process section: pick what you need, then hover, focus or tap a stage and a
 // panel opens below it. Everything is rendered here; process.ts only shows and hides.
-import { NEEDS, STAGES, stageFor } from '../../../data/process';
+import { NEEDS, SHOW_PANELS, STAGES, stageFor } from '../../../data/process';
 import { GLYPHS, drawFigure } from './figures';
+
+interface Props { panels?: boolean }
+const { panels = SHOW_PANELS } = Astro.props;
+const needs = panels ? NEEDS : NEEDS.slice(0, 1);
+const Step = panels ? 'button' : 'span';
+const step = panels ? { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-panel' } : {};
 ---
 
 <div data-enter="rise" style="--d:360ms" data-need={NEEDS[0].id} class="processFlow mt-[clamp(64px,9vw,112px)] border-t border-ink pt-[clamp(26px,3.5vw,42px)]">
   <div class="flex items-end justify-between gap-8 max-md:block">
     <div>
       <p class="mb-3.5 text-meta font-medium tracking-[0.2em] uppercase text-muted">A typical process</p>
-      <h3 aria-live="polite" class="max-w-[18ch] font-display text-[clamp(28px,3.9vw,48px)] leading-[1.02] tracking-[-0.025em] text-ink [text-wrap:balance]">
-        {NEEDS.map((n, k) => <span data-for={n.id} hidden={k > 0}>{n.headline}</span>)}
+      <h3 aria-live={panels ? 'polite' : undefined} class="max-w-[18ch] font-display text-[clamp(28px,3.9vw,48px)] leading-[1.02] tracking-[-0.025em] text-ink [text-wrap:balance]">
+        {needs.map((n, k) => <span data-for={n.id} hidden={k > 0}>{n.headline}</span>)}
       </h3>
     </div>
     <p class="max-w-[28rem] pb-1 text-caption text-ink-3 [text-wrap:pretty] max-md:mt-5">
@@ -19,11 +25,13 @@ import { GLYPHS, drawFigure } from './figures';
     </p>
   </div>
 
+  {panels && <>
   <noscript><style is:inline>.pf-needs{display:none!important}</style></noscript>
   <div class="pf-needs" role="group" aria-labelledby="pf-need">
     <span id="pf-need">I need</span>
     {NEEDS.map((n, k) => <button type="button" data-pick={n.id} aria-pressed={k === 0 ? 'true' : 'false'}>{n.label}</button>)}
   </div>
+  </>}
 
   <div class="processStage">
     <span class="processTrack" aria-hidden="true"><i class="pf-fill"></i><i class="processSignal"></i><i class="pf-back"></i></span>
@@ -31,20 +39,20 @@ import { GLYPHS, drawFigure } from './figures';
       {STAGES.map((name, i) => (
         <li class="processStep" style={`--node-delay:${220 + i * 680}ms;--copy-delay:${650 + i * 680}ms`}>
           <h4>
-            <button type="button" aria-expanded="false" aria-controls="pf-panel">
+            <Step {...step}>
               <span class="processGlyph">
                 <small aria-hidden="true">{`0${i + 1}`}</small>
                 <svg viewBox="0 0 32 32" aria-hidden="true" set:html={GLYPHS[i]} />
               </span>
               <span class="processTitle">{name}</span>
-              <span class="processBody">{NEEDS.map((n, k) => <span data-for={n.id} hidden={k > 0}>{stageFor(n, name).summary}</span>)}</span>
-            </button>
+              <span class="processBody">{needs.map((n, k) => <span data-for={n.id} hidden={k > 0}>{stageFor(n, name).summary}</span>)}</span>
+            </Step>
           </h4>
         </li>
       ))}
     </ol>
 
-    <div class="pf-panel" id="pf-panel">
+    {panels && <div class="pf-panel" id="pf-panel">
       <div>
         <i class="pf-tab" aria-hidden="true"></i>
         <div class="pf-panes">
@@ -54,11 +62,11 @@ import { GLYPHS, drawFigure } from './figures';
             return (
               <section class="pf-pane" data-need={n.id} data-stage={i} aria-label={name}>
                 <div class="pf-text">
-                  <h5>{s.title.slice(0, -1)}<em>{s.title.slice(-1)}</em></h5>
+                  <h5>{s.title.split(' ').map((w, k, all) => <>{k > 0 && ' '}<span class="pf-word"><span style={`--i:${k}`}>{k < all.length - 1 ? w : <>{w.slice(0, -1)}<em>{w.slice(-1)}</em></>}</span></span></>)}</h5>
                   <p>{s.body}</p>
                   <div class="pf-lists">
-                    <div><b>What I ask</b><ul>{s.ask.map((t) => <li>{t}</li>)}</ul></div>
-                    <div><b>What you have at the end</b><ul>{s.end.map((t) => <li>{t}</li>)}</ul></div>
+                    <div><b>What I ask</b><ul>{s.ask.map((t, k) => <li style={`--i:${k + 1}`}>{t}</li>)}</ul></div>
+                    <div><b>What you have at the end</b><ul>{s.end.map((t, k) => <li style={`--i:${k + 1}`}>{t}</li>)}</ul></div>
                   </div>
                 </div>
                 <div class="pf-show">
@@ -80,6 +88,6 @@ import { GLYPHS, drawFigure } from './figures';
           }))}
         </div>
       </div>
-    </div>
+    </div>}
   </div>
 </div>
