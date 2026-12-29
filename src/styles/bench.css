@@ -1,6 +1,12 @@
 /* The bench at /explorations. Numbers here are read by bench/camera.ts:
    the frame is 1280x800, perspective 1100px, origin 50% 45%. */
 
+/* bench.ts corrects the scroll when the filter changes the bench's height;
+   the browser doing it too would move the page twice. */
+html:has(.bench-run) {
+  overflow-anchor: none;
+}
+
 /* bench.ts sets this one's height: the stage, and as far as the sheet travels. */
 .bench-run {
   background: #161613;
@@ -305,7 +311,7 @@
     opacity: 0;
     transition: none;
   }
-  .bench[data-intro] .bench-hint,
+  .bench[data-intro] :is(.bench-hint, .types),
   .bench[data-intro='figure'] .bench-letter {
     opacity: 0;
   }
@@ -340,8 +346,32 @@
 
 .bench-title {
   left: clamp(20px, 3.6vw, 48px);
+  right: clamp(20px, 3.6vw, 48px);
   top: clamp(20px, 3.4vw, 40px);
+}
+.bench-title h1 {
   max-width: min(36rem, 80vw);
+}
+.bench-title .types {
+  margin: 6px 0 -12px;
+}
+/* The buttons take the pointer though the title does not, except once it has
+   faded: they would lie unseen over the prints. */
+.bench-title:not([data-away]) .types button {
+  pointer-events: auto;
+}
+/* On the lede's line where there is room, so the prints start no lower. */
+@media (min-width: 900px) {
+  .bench-title .types {
+    position: absolute;
+    right: 0;
+    bottom: -12px;
+    margin: 0;
+  }
+}
+/* Everything is in view already. */
+.bench[data-fits] .bench-scroll {
+  display: none;
 }
 
 .bench-eyebrow {

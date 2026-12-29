@@ -1,0 +1,70 @@
+---
+/** The row of types to show, with how many of each. Shown and run by bench/filter.ts. */
+import { typeGroups } from '../../data/explorations';
+---
+
+<div class="types" role="group" aria-label="Show" data-types hidden>
+  {typeGroups().map((g) => (
+    <button type="button" data-key={g.key} data-of={g.types?.join('|')} aria-pressed={g.key === 'all' ? 'true' : 'false'}>
+      <span class="types-name">{g.label}</span> <span class="types-n">{g.count}</span>
+    </button>
+  ))}
+</div>
+
+<style is:global>
+  .types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(16px, 1.8vw, 26px);
+  }
+  .types[hidden] {
+    display: none;
+  }
+  .types button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 500 12px/1 var(--font-sans, system-ui, sans-serif);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #aaa59c;
+    cursor: pointer;
+    transition: color 0.25s;
+  }
+  .types-name {
+    padding-bottom: 5px;
+    background: linear-gradient(#6fd0c2, #6fd0c2) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .types-n {
+    margin-left: 3px;
+    font-size: 11px;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .types button:is(:hover, [aria-pressed='true']) {
+    color: #f4f2ec;
+  }
+  .types button[aria-pressed='true'] .types-name {
+    background-size: 100% 1px;
+  }
+  .types button:focus-visible {
+    outline: 2px solid #6fd0c2;
+    outline-offset: 2px;
+  }
+  /* Without the counts the row fits one line of a phone. */
+  @media (max-width: 479px) {
+    .types {
+      column-gap: 13px;
+    }
+    .types-n {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .types-name {
+      transition: none;
+    }
+  }
+</style>

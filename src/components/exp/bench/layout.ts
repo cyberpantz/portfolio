@@ -50,7 +50,10 @@ export function gridFor(n: number, view: { w: number; h: number }, k: number, to
   const w = Math.min(352, (view.w - margin * 2 - gap * (cols - 1)) / cols);
   const h = MAT + (w - MAT * 2) * 0.75 + CAPTION * type;
   const rows = Math.ceil(n / cols), pitch = h + gap * 0.9, first = top + h / 2;
-  return { cols, rows, n, w, h, pitch, gap, first, travel: Math.max(0, first + (rows - 1) * pitch - MID - view.h * 0.07), half: view.h / 2, type };
+  const last = first + (rows - 1) * pitch;
+  // Nothing to scroll for when the last row is already wholly in view.
+  const travel = last + h / 2 + gap <= MID + view.h / 2 ? 0 : Math.max(0, last - MID - view.h * 0.07);
+  return { cols, rows, n, w, h, pitch, gap, first, travel, half: view.h / 2, type };
 }
 
 /** A last row that is not full is centred. */

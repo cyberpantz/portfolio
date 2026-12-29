@@ -35,6 +35,13 @@ test('every visible exploration names one or two primary technologies for its ba
   }
 });
 
+test('each exploration is called the same type on its own page as in the grid', () => {
+  for (const e of X.VISIBLE_EXPLORATIONS) {
+    const page = readFileSync(join(here, '../../../..', `src/pages${e.url}.astro`), 'utf8');
+    assert.equal(page.match(/<ExpChrome[^>]*\skind="([^"]+)"/)?.[1], e.type, e.id);
+  }
+});
+
 for (const id of ['luna', 'ondral', 'timba']) test(`${id} is listed, and its page frames the game file that ships with the site`, () => {
   const game = X.VISIBLE_EXPLORATIONS.find((e) => e.id === id);
   assert.ok(game, `${id} is not a visible exploration`);

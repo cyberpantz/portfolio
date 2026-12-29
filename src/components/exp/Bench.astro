@@ -8,6 +8,7 @@ import { Image } from 'astro:assets';
 import { VISIBLE_EXPLORATIONS } from '../../data/explorations';
 import { FRAME } from './bench/camera';
 import { gridFor, poseAt } from './bench/layout';
+import TypeFilter from './TypeFilter.astro';
 import '../../styles/bench.css';
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
@@ -17,6 +18,13 @@ const still = gridFor(prints.length, FRAME, 1, 250);
 
 <div class="bench-run">
 <section class="bench" data-bench aria-labelledby="bench-title">
+  <div class="bench-hud bench-title">
+    <p class="bench-eyebrow">Explorations</p>
+    <h1 id="bench-title">Things built <em>for fun.</em></h1>
+    <p class="bench-lede">No brief, no client, no deadline, no stress.</p>
+    <TypeFilter />
+  </div>
+
   <div class="bench-frame">
     <div class="bench-surf">
       <div class="bench-world">
@@ -31,6 +39,7 @@ const still = gridFor(prints.length, FRAME, 1, 250);
                   href={e.url}
                   data-print
                   data-id={e.id}
+                  data-type={e.type}
                   draggable="false"
                   style={`width:${still.w}px;transform:translate3d(${b.x}px,${b.y}px,0)`}
                 >
@@ -72,16 +81,10 @@ const still = gridFor(prints.length, FRAME, 1, 250);
     </div>
   </div>
 
-  <div class="bench-hud bench-title">
-    <p class="bench-eyebrow">Explorations</p>
-    <h1 id="bench-title">Things built <em>for fun.</em></h1>
-    <p class="bench-lede">No brief, no client, no deadline, no stress.</p>
-  </div>
-
   <button type="button" class="bench-sound" data-sound aria-pressed="false" hidden>Sound off</button>
 
   <div class="bench-hud bench-hint">
-    <span>Scroll</span>
+    <span class="bench-scroll">Scroll</span>
     <a href="#list">As a list</a>
   </div>
 </section>
@@ -101,8 +104,9 @@ const still = gridFor(prints.length, FRAME, 1, 250);
 
 <script>
   import { initBench } from './bench/bench';
+  import { makeFilter } from './bench/filter';
   import { playIntro } from './bench/intro';
   import { makeSound } from './bench/sound';
   const root = document.querySelector<HTMLElement>('[data-bench]');
-  if (root) initBench(root, { intro: playIntro, sound: makeSound });
+  if (root) initBench(root, { intro: playIntro, sound: makeSound, filter: makeFilter() });
 </script>

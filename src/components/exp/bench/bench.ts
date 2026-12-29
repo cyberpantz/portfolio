@@ -6,6 +6,7 @@
  * exploration's page; coming back flies it out.
  */
 import { FRAME, HOME, P, ease, lerp, project, shot, type Cam } from './camera';
+import type { Filter } from './filter';
 import type { Intro } from './intro';
 import type { Sound } from './sound';
 import { across, gridFor, poseAt, rowOf, scrollTo, type Grid, type Pose } from './layout';
@@ -19,6 +20,8 @@ const HOLD_BACK = 300;
 const RETURN_WITHIN = 30 * 60 * 1000;
 /** Seconds the grid takes to stand up once it starts. */
 const ARRIVE = 2.6;
+/** Seconds the prints take to regroup when the filter changes. */
+const REGROUP = 0.75;
 const STEP = 1 / 120;
 
 /** A value on a spring: where it is, and how fast it moves. */
@@ -34,13 +37,17 @@ interface Print {
   el: HTMLAnchorElement;
   face: HTMLElement;
   img: HTMLImageElement | null;
+  item: HTMLElement;
   id: string;
+  type: string;
   /** Its own hold on the sheet's scroll, how far it rises to the pointer, and how it leans to it. */
   held: Sprung;
   lift: Sprung;
   leanX: Sprung;
   leanY: Sprung;
   pose: Pose;
+  /** Where it was when the filter last changed; null for one that was not showing. */
+  from: Pose | null;
 }
 
 interface Saved {
@@ -48,6 +55,8 @@ interface Saved {
   at: number;
   /** The page's scroll when it was left. */
   y: number;
+  /** What the filter was set to. */
+  type?: string;
 }
 
 export interface Bench {
@@ -62,9 +71,10 @@ export interface BenchOptions {
   intro?: (root: HTMLElement, sound?: Sound) => Intro;
   /** Given the button that turns it on. */
   sound?: (button: HTMLButtonElement) => Sound;
+  filter?: Filter;
 }
 
-export function initBench(root: HTMLElement, { go = (href: string) => location.assign(href), intro: play, sound: tune }: BenchOptions = {}): Bench {
+export function initBench(root: HTMLElement, { go = (href: string) => location.assign(href), intro: play, sound: tune, filter }: BenchOptions = {}): Bench {
   /** Taller than the stage; the stage stays put while this scrolls past. */
   const run = root.parentElement!;
   const frame = root.querySelector<HTMLElement>('.bench-frame')!;
@@ -75,10 +85,19 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     el,
     face: el.querySelector<HTMLElement>('.print-face')!,
     img: el.querySelector('img'),
+    item: el.closest('li')!,
     id: el.dataset.id!,
+    type: el.dataset.type!,
     held: [0, 0], lift: [0, 0], leanX: [0, 0], leanY: [0, 0],
     pose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, lit: 1 },
+    from: null,
   }));
+  const types = title.querySelector<HTMLElement>('[data-types]');
+  /** The prints the filter lets through, in grid order, and the ones on their way out. */
+  let shown = prints;
+  let leaving: Print[] = [];
+  /** How far through regrouping, 0 to 1. */
+  let regrouped = 1;
   const switcher = root.querySelector<HTMLButtonElement>('[data-sound]');
   const sound = switcher && tune?.(switcher);
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -114,10 +133,11 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     k = Math.max(0.5, Math.min(1.6, Math.min(root.clientWidth / FRAME.w, root.clientHeight / FRAME.h)));
     frame.style.setProperty('--bench-k', String(k));
     const vw = view(), under = title.offsetTop + title.offsetHeight;
-    grid = gridFor(prints.length, vw, k, (FRAME.h - vw.h) / 2 + under / k + 26);
+    grid = gridFor(shown.length, vw, k, (FRAME.h - vw.h) / 2 + under / k + 26);
     root.style.setProperty('--type', grid.type.toFixed(3));
     // One pixel of scroll moves the sheet one pixel on screen.
     run.style.height = `${Math.round(root.clientHeight + grid.travel * k)}px`;
+    root.toggleAttribute('data-fits', grid.travel < 1);
     for (const p of prints) {
       p.el.style.width = `${grid.w.toFixed(1)}px`;
       if (p.img && p !== target) p.img.sizes = `${Math.round(grid.w * k)}px`;
@@ -141,12 +161,62 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   /** Puts everything at rest for where the page is scrolled to. */
   function settle() {
     const at = scrolled();
-    prints.forEach((p, i) => {
+    regrouped = 1;
+    clearLeaving();
+    shown.forEach((p, i) => {
       p.held = [at, 0];
       p.lift = [0, 0]; p.leanX = [0, 0]; p.leanY = [0, 0];
       p.pose = poseAt(grid, i, at);
       if (reduced()) Object.assign(p.pose, { z: 0, rx: 0, ry: 0 });
     });
+  }
+
+  function clearLeaving() {
+    for (const p of leaving) p.item.hidden = true;
+    leaving = [];
+  }
+
+  const between = (a: Pose, b: Pose, e: number): Pose => ({
+    x: a.x + (b.x - a.x) * e,
+    y: a.y + (b.y - a.y) * e,
+    z: a.z + (b.z - a.z) * e,
+    rx: a.rx + (b.rx - a.rx) * e,
+    ry: a.ry + (b.ry - a.ry) * e,
+    lit: a.lit + (b.lit - a.lit) * e,
+  });
+  const behind = (p: Pose): Pose => ({ ...p, z: p.z - 420, lit: 0 });
+
+  /** The filter changed: the prints that stay glide to their new places, the rest fall back out of sight. */
+  function regroup() {
+    const was = new Set([...shown, ...leaving]);
+    shown = prints.filter((p) => filter!.has(p.type));
+    leaving = prints.filter((p) => was.has(p) && !shown.includes(p));
+    for (const p of prints) {
+      const stays = shown.includes(p);
+      p.from = was.has(p) ? p.pose : null;
+      p.item.inert = !stays;
+      p.item.hidden = !stays && !was.has(p);
+    }
+    over = null;
+    // Once the stage has begun to leave, the list is what is being read: the bench's new height must not move it.
+    const end = () => run.getBoundingClientRect().bottom;
+    const reading = root.getBoundingClientRect().top < (parseFloat(getComputedStyle(root).top) || 0) - 1, before = end();
+    fit();
+    if (reading) window.scrollBy({ top: end() - before, behavior: 'instant' });
+    else if (seen) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!root.hasAttribute('data-live')) return;
+    since = null;
+    root.classList.remove('is-arriving');
+    if (reduced() || !seen) {
+      settle();
+      draw();
+      return;
+    }
+    const at = scrolled();
+    for (const p of shown) if (!p.from) p.held = [at, 0];
+    regrouped = 0;
+    sound?.tick(0, 0.8);
+    start();
   }
 
   function step(dt: number, at: number) {
@@ -155,18 +225,20 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
       const was = since;
       since += dt;
       // Heard as it stands up, not as it starts to; after the opening, its last chord is ringing instead.
-      prints.forEach((_, i) => {
+      shown.forEach((_, i) => {
         const at = startOf(i) + 0.16;
         if (was < at && since! >= at && i < grid.cols * 3 && !intro) sound?.pluck(i % 5 + 2, across(grid, i), 0.7);
       });
     }
     alive = Math.min(1, alive + dt / 1.5);
+    if (regrouped < 1) regrouped = Math.min(1, regrouped + dt / REGROUP);
+    const moved = 1 - (1 - regrouped) ** 4;
     const now = Math.round(at / grid.pitch);
     if (now !== row) {
       if (since == null) sound?.tick(0, 0.8);
       row = now;
     }
-    prints.forEach((p, i) => {
+    shown.forEach((p, i) => {
       const c = across(grid, i), row = rowOf(grid, i);
       // The middle column answers first and the outer ones trail it.
       pull(p.held, at, 210 - 95 * Math.abs(c) - 12 * (row % 2), 0.72, dt);
@@ -193,8 +265,11 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
       pose.rx = pose.rx * curl + p.leanX[0];
       pose.ry = pose.ry * curl + p.leanY[0];
       pose.lit += (1 - pose.lit) * clamp01(p.lift[0]);
-      p.pose = since == null ? pose : standing(pose, i, since);
+      if (regrouped < 1) p.pose = between(p.from ?? behind(pose), pose, moved);
+      else p.pose = since == null ? pose : standing(pose, i, since);
     });
+    for (const p of leaving) p.pose = between(p.from!, behind(p.from!), moved);
+    if (regrouped === 1 && leaving.length) clearLeaving();
     if (since != null && since > ARRIVE) {
       since = null;
       root.classList.remove('is-arriving');
@@ -225,9 +300,12 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     floor.style.transform = `translate3d(0,${(-at * 0.5).toFixed(1)}px,-900px)`;
     // On the title and only when it changes: a property on the root restyles every print.
     const gone = smooth(at / (grid.pitch * 0.55)).toFixed(3);
-    if (gone !== away) title.style.setProperty('--away', (away = gone));
+    if (gone !== away) {
+      title.style.setProperty('--away', (away = gone));
+      title.toggleAttribute('data-away', Number(gone) > 0.5);
+    }
     const tall = root.clientHeight / k / 2 + 90;
-    for (const p of prints) {
+    for (const p of [...shown, ...leaving]) {
       const { x, y, z, rx, ry, lit } = p.pose, turn = p === target ? 1 - square : 1;
       const d = z + cam.cz;
       p.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px)`;
@@ -235,9 +313,9 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
       // One the camera is about to pass fades out of its way.
       // One off the stage is not drawn, but stays there for the keyboard and for screen readers.
       const top = project(x, y, z, cam)[1] - FRAME.h / 2, off = top > tall || top + (grid.h * P) / (P - d) < -tall;
-      const shown = p === target ? 1 : off ? 0 : lit * (d > 600 ? clamp01((900 - d) / 300) : 1);
-      p.face.style.opacity = shown.toFixed(3);
-      p.el.style.pointerEvents = shown < 0.3 ? 'none' : '';
+      const seenAt = p === target ? 1 : off ? 0 : lit * (d > 600 ? clamp01((900 - d) / 300) : 1);
+      p.face.style.opacity = seenAt.toFixed(3);
+      p.el.style.pointerEvents = seenAt < 0.3 ? 'none' : '';
       // The description is 13px in the print; it opens only where that reads at 11px or more.
       const readable = (13 * grid.type * k * P) / (P - d) >= 11;
       if (readable !== p.el.hasAttribute('data-readable')) p.el.toggleAttribute('data-readable', readable);
@@ -300,6 +378,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     for (const q of prints) q.el.toggleAttribute('data-target', q === p);
     target = p;
     root.classList.toggle('is-flying', !!p);
+    if (types) types.inert = !!p;
   }
 
   const spotOf = (p: Print) => ({ x: p.pose.x, y: p.pose.y, z: p.pose.z, w: grid.w });
@@ -310,7 +389,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
       root.classList.remove('is-arriving');
       settle();
     }
-    const saved: Saved = { id: p.id, at: Date.now(), y: window.scrollY };
+    const saved: Saved = { id: p.id, at: Date.now(), y: window.scrollY, type: filter?.type() };
     try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
     // The picture is about to fill the screen; ask for its largest size now.
     if (p.img) p.img.sizes = '100vw';
@@ -375,18 +454,22 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     const was = over;
     over = printAt(e);
     if (!over) return;
-    if (over !== was && since == null && !target) sound?.pluck(prints.indexOf(over) % 5 + 5, across(grid, prints.indexOf(over)), 0.35);
+    if (over !== was && since == null && !target) sound?.pluck(shown.indexOf(over) % 5 + 5, across(grid, shown.indexOf(over)), 0.35);
     const r = over.el.getBoundingClientRect();
     over.el.style.setProperty('--gx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
     over.el.style.setProperty('--gy', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
   };
   const onLeave = () => { pointer = null; over = null; };
 
-  /** Tabbing to a print brings its row to the middle. */
+  /** Tabbing to a print brings its row to the middle; to the filter, the title it sits under. */
   const onFocus = (e: FocusEvent) => {
+    if (types?.contains(e.target as Node) && title.hasAttribute('data-away')) {
+      window.scrollTo({ top: 0, behavior: reduced() ? 'instant' : 'smooth' });
+      return;
+    }
     const p = printAt(e);
     if (!p || target || !p.el.matches(':focus-visible')) return;
-    const top = window.scrollY + (scrollTo(grid, prints.indexOf(p)) - scrolled()) * k;
+    const top = window.scrollY + (scrollTo(grid, shown.indexOf(p)) - scrolled()) * k;
     window.scrollTo({ top, behavior: reduced() ? 'instant' : 'smooth' });
   };
 
@@ -430,6 +513,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   });
   watch.observe(root);
 
+  filter?.watch(regroup);
   fit();
   // The bench has just taken its height, which moves the list a link may have pointed at.
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -441,6 +525,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
   let disposed = false;
   let intro: Intro | null = null;
   if (back && fromIt) {
+    if (saved!.type) filter?.set(saved!.type);
     live();
     comeBack(back, saved!.y);
   } else {

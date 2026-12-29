@@ -147,7 +147,7 @@ export const EXPLORATIONS: Exploration[] = [
   {
     id: 'clickwheel',
     name: 'Click Wheel',
-    type: 'Object',
+    type: 'Toy',
     tags: ['CSS', 'Canvas', 'Interaction', 'Audio'],
     tech: ['Canvas', 'Web Audio'],
     url: '/explorations/clickwheel',
@@ -159,7 +159,7 @@ export const EXPLORATIONS: Exploration[] = [
   {
     id: 'quizzolator',
     name: 'The Quizzolator',
-    type: 'Game',
+    type: 'Interactive',
     tags: ['Framer Motion', 'React', 'Interaction', 'A11y'],
     tech: ['React', 'Framer Motion'],
     url: '/explorations/quizzolator',
@@ -232,6 +232,30 @@ export const EXPLORATIONS: Exploration[] = [
 
 /** What the homepage and the index actually render. */
 export const VISIBLE_EXPLORATIONS = EXPLORATIONS.filter((e) => !e.hidden);
+
+export interface TypeGroup {
+  key: string;
+  label: string;
+  count: number;
+  /** The types it covers; none means everything. */
+  types?: string[];
+}
+
+/** Types whose plural is not just an s. */
+const PLURAL: Record<string, string> = { Data: 'Data', Interactive: 'Interactive' };
+
+/** The filter's choices: a type with two or more pieces gets its own, the rest share Other. */
+export function typeGroups(list: Exploration[] = VISIBLE_EXPLORATIONS): TypeGroup[] {
+  const counts = new Map<string, number>();
+  for (const e of list) counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
+  const own = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+  const rest = [...counts].filter(([, n]) => n === 1).map(([t]) => t);
+  return [
+    { key: 'all', label: 'All', count: list.length },
+    ...own.map(([t, count]) => ({ key: t.toLowerCase(), label: PLURAL[t] ?? `${t}s`, count, types: [t] })),
+    ...(rest.length ? [{ key: 'other', label: 'Other', count: rest.length, types: rest }] : []),
+  ];
+}
 
 /**
  * Ken Burns drift vectors, one per card position.

@@ -35,12 +35,14 @@ const js = (await build({
   stdin: { contents: `import { initBench } from './bench';
     import { makeSound } from './sound';
     import { playIntro } from './intro';
+    import { makeFilter } from './filter';
     // ?stay records where a print would go instead of going, so the landed frame can be measured.
     const q = new URLSearchParams(location.search);
     const opts = {};
     if (q.has('stay')) opts.go = (h) => { window.__went = h; };
     if (q.has('sound')) opts.sound = makeSound;
     if (q.has('intro')) opts.intro = playIntro;
+    if (!q.has('nomodule')) opts.filter = window.filter = makeFilter();
     if (!q.has('nomodule')) window.bench = initBench(document.querySelector('[data-bench]'), opts);`, resolveDir: join(root, 'src/components/exp/bench'), loader: 'ts' },
   bundle: true, format: 'esm', write: false, logLevel: 'silent',
 })).outputFiles[0].text;
@@ -232,13 +234,92 @@ await test('a fresh visit stands the grid up even after an earlier flight', asyn
 });
 
 await test('Tab reaches every print and brings its row into view', async (p) => {
-  const n = await p.evaluate(() => document.querySelectorAll('[data-print]').length);
+  const n = await p.evaluate(() => document.querySelectorAll('[data-print], [data-types] button').length);
   for (let i = 0; i < n; i++) await p.keyboard.press('Tab');
   await settle(p);
   const id = await p.evaluate(() => document.activeElement.dataset.id);
   assert.ok(id, 'a print has the focus');
   assert.ok((await onStage(p)).includes(id), `${id} lies wholly on the stage`);
 });
+
+const showing = (p) => p.evaluate(() => [...document.querySelectorAll('[data-print]')].filter((a) => !a.closest('li').hidden).map((a) => a.dataset.type));
+const pressed = (p) => p.evaluate(() => [...document.querySelectorAll('[data-types] [aria-pressed=true]')].map((b) => b.dataset.key).join());
+
+await test('each filter shows as many prints as it says, all of its types, and All brings back the rest', async (p) => {
+  const keys = await p.evaluate(() => [...document.querySelectorAll('[data-types] button')].map((b) => [b.dataset.key, b.dataset.of?.split('|'), Number(b.querySelector('.types-n').textContent)]));
+  assert.ok(keys.length > 2, 'there is a choice');
+  for (const [key, of, n] of [...keys.slice(1), keys[0]]) {
+    await p.click(`[data-key="${key}"]`);
+    await settle(p, 1200);
+    const types = await showing(p);
+    assert.equal(types.length, n, key);
+    if (of) assert.ok(types.every((t) => of.includes(t)), `${key}: ${types}`);
+    assert.equal(await pressed(p), key);
+    assert.ok((await onStage(p)).length >= Math.min(n, 2), `${key}: the first row is on the stage`);
+  }
+});
+
+await test('switching filters quickly leaves only the last one showing', async (p) => {
+  for (const key of ['game', 'toy', 'all', 'toy']) { await p.click(`[data-key="${key}"]`); await p.waitForTimeout(120); }
+  await settle(p);
+  assert.deepEqual([...new Set(await showing(p))], ['Toy']);
+  const faint = await p.evaluate(() => [...document.querySelectorAll('li:not([hidden]) .print-face')].filter((f) => Number(f.style.opacity) < 0.9).length);
+  assert.equal(faint, 0, 'every print that is showing is solid');
+});
+
+await test('coming back from a piece keeps the filter it was opened under', async (p) => {
+  await p.click('[data-key="game"]');
+  await settle(p);
+  const [id] = await onStage(p);
+  await p.mouse.click(...centre(await rectOf(p, id)));
+  await p.waitForURL(`**/explorations/${id}`);
+  await p.click('#back');
+  await p.waitForFunction(() => window.bench && !document.querySelector('[data-bench]').classList.contains('is-flying'), null, { timeout: 5000 });
+  assert.equal(await pressed(p), 'game');
+  assert.deepEqual([...new Set(await showing(p))], ['Game']);
+  assert.ok((await onStage(p)).includes(id));
+});
+
+await test('once the title has scrolled away its filter takes no clicks, and Tab back to it brings it into view', async (p) => {
+  await p.mouse.move(640, 500);
+  await p.mouse.wheel(0, 500);
+  await settle(p);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('[data-types] button')).pointerEvents), 'none');
+  await p.evaluate(() => document.querySelector('[data-print]').focus({ preventScroll: true }));
+  await p.keyboard.press('Shift+Tab');
+  await settle(p);
+  assert.equal(await p.evaluate(() => scrollY), 0);
+});
+
+await test('changing the filter from the list does not move the list', async (p) => {
+  const top = () => p.evaluate(() => Math.round(document.querySelector('#list').getBoundingClientRect().top));
+  for (const y of [64, 380]) {
+    await p.evaluate((y) => scrollTo(0, scrollY + document.querySelector('#list').getBoundingClientRect().top - y), y);
+    for (const key of ['toy', 'game', 'all', 'other', 'all']) {
+      await p.evaluate((k) => window.filter.set(k), key);
+      await p.waitForTimeout(150);
+      assert.ok(Math.abs(await top() - y) <= 1, `${key}: at ${await top()}, was ${y}`);
+    }
+  }
+});
+
+await test('on a phone the filter is one line', async (p) => {
+  const tops = await p.evaluate(() => [...document.querySelectorAll('[data-types] button')].map((b) => b.getBoundingClientRect().top));
+  assert.equal(new Set(tops).size, 1, `${tops}`);
+}, { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+
+await test('it says to scroll only when there is more to see', async (p) => {
+  const hint = () => p.evaluate(() => document.querySelector('.bench-scroll').offsetHeight > 0);
+  assert.ok(await hint());
+  await p.click('[data-key="toy"]');
+  assert.equal(await travel(p), 0);
+  assert.ok(!(await hint()));
+});
+
+await test('with reduced motion the filter changes at once', async (p) => {
+  await p.click('[data-key="toy"]');
+  assert.deepEqual([...new Set(await showing(p))], ['Toy']);
+}, { reducedMotion: 'reduce' });
 
 await test('with reduced motion a print opens at once, with no flight', async (p) => {
   const [id] = await onStage(p);
