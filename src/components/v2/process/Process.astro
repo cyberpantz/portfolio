@@ -8,7 +8,7 @@ interface Props { panels?: boolean }
 const { panels = SHOW_PANELS } = Astro.props;
 const needs = panels ? NEEDS : NEEDS.slice(0, 1);
 const Step = panels ? 'button' : 'span';
-const step = panels ? { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-panel' } : {};
+const step = panels ? ({ type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-panel' } as const) : {};
 ---
 
 <div data-enter="rise" style="--d:360ms" data-need={NEEDS[0].id} class="processFlow mt-[clamp(64px,9vw,112px)] border-t border-ink pt-[clamp(26px,3.5vw,42px)]">
