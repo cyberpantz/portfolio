@@ -1,0 +1,69 @@
+---
+// Rows of logos, grey until pointed at. Not links: nothing here to open.
+import { BRANDS } from './brand-marks';
+---
+
+<section aria-labelledby="h-brands" class="mx-auto max-w-shell px-gut">
+  <div class="border-t border-rule pt-[clamp(32px,4vw,52px)] pb-[clamp(80px,12vw,160px)]">
+    <h2 data-enter="rise" id="h-brands" class="text-meta font-medium tracking-[0.2em] uppercase text-muted">
+      Brands I’ve worked on
+    </h2>
+    <ul data-stagger class="brands">
+      {BRANDS.map((b) => (
+        <li data-enter="rise">
+          {b.paths ? (
+            <svg class:list={{ tonal: b.tonal }} role="img" aria-label={b.name} viewBox={b.viewBox} style={`--w:${b.width}px`}>
+              {b.paths.map((p) => <path d={p.d} fill-rule={p.rule} style={`fill:${p.fill}`} />)}
+            </svg>
+          ) : (
+            <span class="brand-name">{b.name}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .brands {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    gap: clamp(36px, 4vw, 52px) clamp(20px, 2.6vw, 32px);
+    margin-top: clamp(28px, 3.2vw, 40px);
+  }
+  .brands svg {
+    display: block;
+    /* Scaled together, so they keep their sizes relative to each other. */
+    width: calc(var(--w) * var(--scale, 1));
+    max-width: 100%;
+    height: auto;
+  }
+  .brand-name {
+    display: block;
+    font: 400 calc(34px * var(--scale, 1))/1 var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .brands svg, .brand-name {
+    /* The low contrast brings dark and pale brands to about the same grey. */
+    filter: grayscale(1) contrast(0.3) brightness(var(--grey, 0.6));
+    transition: filter 0.45s ease;
+  }
+  .brands .tonal { filter: grayscale(1) contrast(0.75) brightness(var(--tone, 0.65)); }
+  @media (hover: hover) {
+    .brands li:hover :is(svg, .tonal, .brand-name) {
+      filter: none;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .brands { --grey: 1.15; --tone: 0.85; }
+  }
+  :global(:root[data-theme='dark']) .brands { --grey: 1.15; --tone: 0.85; }
+  @media (max-width: 1199px) {
+    .brands { --scale: 0.75; }
+  }
+  @media (max-width: 767px) {
+    .brands { --scale: 0.8; grid-template-columns: 1fr 1fr; gap: 36px 32px; }
+  }
+</style>

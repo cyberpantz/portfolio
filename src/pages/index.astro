@@ -4,10 +4,14 @@ import V2Base from '../layouts/V2Base.astro';
 import Masthead from '../components/v2/Masthead.astro';
 import Opening from '../components/v2/Opening.astro';
 import About from '../components/v2/About.astro';
+import Brands from '../components/v2/Brands.astro';
 import Work from '../components/v2/Work.astro';
 import Projects from '../components/v2/Projects.astro';
 import Colophon from '../components/v2/Colophon.astro';
 import { PLATE_FONTS } from '../components/v2/projects/IdentityPlate';
+
+// The brand logos are finished but hidden. Set to true to show them.
+const SHOW_BRANDS: boolean = false;
 ---
 
 {/* structuredData on the homepage only — one canonical declaration of the
@@ -35,6 +39,7 @@ import { PLATE_FONTS } from '../components/v2/projects/IdentityPlate';
     <About />
     <Projects />
     <Work />
+    {SHOW_BRANDS && <Brands />}
     <Colophon />
   </main>
 
