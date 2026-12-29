@@ -308,6 +308,23 @@ await test('on a phone the filter is one line', async (p) => {
   assert.equal(new Set(tops).size, 1, `${tops}`);
 }, { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
 
+await test('the filter never runs into the title, and the prints stay clear of both', async (p) => {
+  for (const width of [768, 900, 1024, 1099, 1100, 1280, 1440]) {
+    await p.setViewportSize({ width, height: 857 });
+    await p.waitForTimeout(300);
+    const m = await p.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect().toJSON();
+      const text = document.createRange();
+      const h1 = document.querySelector('.bench-title h1');
+      text.selectNodeContents(h1);
+      // The letters' own box is taller than the lines they are set on.
+      return { h: { right: box(text).right, bottom: box(h1).bottom }, f: box(document.querySelector('.bench-title .types')), top: Math.min(...[...document.querySelectorAll('[data-print]')].map((e) => box(e).top)) };
+    });
+    assert.ok(m.f.left >= m.h.right || m.f.top >= m.h.bottom - 1, `${width}: filter over the title`);
+    assert.ok(m.top >= m.h.bottom + 12, `${width}: prints at ${m.top}, title ends at ${m.h.bottom}`);
+  }
+});
+
 await test('it says to scroll only when there is more to see', async (p) => {
   const hint = () => p.evaluate(() => document.querySelector('.bench-scroll').offsetHeight > 0);
   assert.ok(await hint());

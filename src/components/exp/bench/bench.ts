@@ -133,7 +133,7 @@ export function initBench(root: HTMLElement, { go = (href: string) => location.a
     k = Math.max(0.5, Math.min(1.6, Math.min(root.clientWidth / FRAME.w, root.clientHeight / FRAME.h)));
     frame.style.setProperty('--bench-k', String(k));
     const vw = view(), under = title.offsetTop + title.offsetHeight;
-    grid = gridFor(shown.length, vw, k, (FRAME.h - vw.h) / 2 + under / k + 26);
+    grid = gridFor(shown.length, vw, k, (FRAME.h - vw.h) / 2 + (under + 24) / k + 26);
     root.style.setProperty('--type', grid.type.toFixed(3));
     // One pixel of scroll moves the sheet one pixel on screen.
     run.style.height = `${Math.round(root.clientHeight + grid.travel * k)}px`;

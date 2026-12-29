@@ -298,13 +298,10 @@ html:has(.bench-run) {
   display: inline-block;
 }
 /* Only on the way in: with a transition while hiding, they would show and fade. */
-.bench:not([data-intro='figure']) :is(.bench-eyebrow, .bench-lede) {
+.bench:not([data-intro='figure']) .bench-eyebrow {
   transition:
     opacity 0.6s,
     translate 0.8s cubic-bezier(0.2, 1.5, 0.4, 1);
-}
-.bench:not([data-intro='figure']) .bench-lede {
-  transition-delay: 0.3s;
 }
 @media (prefers-reduced-motion: no-preference) {
   .bench[data-arming]:not([data-intro]) .bench-hud {
@@ -315,7 +312,7 @@ html:has(.bench-run) {
   .bench[data-intro='figure'] .bench-letter {
     opacity: 0;
   }
-  .bench[data-intro='figure'] :is(.bench-eyebrow, .bench-lede) {
+  .bench[data-intro='figure'] .bench-eyebrow {
     opacity: 0;
     translate: 0 14px;
   }
@@ -360,8 +357,9 @@ html:has(.bench-run) {
 .bench-title:not([data-away]) .types button {
   pointer-events: auto;
 }
-/* On the lede's line where there is room, so the prints start no lower. */
-@media (min-width: 900px) {
+/* On the title's line where there is room, so the prints start no lower.
+   Any narrower and the buttons run into the title. */
+@media (min-width: 1100px) {
   .bench-title .types {
     position: absolute;
     right: 0;
@@ -393,13 +391,6 @@ html:has(.bench-run) {
 .bench-title h1 em {
   font-style: normal;
   color: #6fd0c2;
-}
-
-.bench-lede {
-  margin: 12px 0 0;
-  font-size: clamp(15px, 1.3vw, 18px);
-  color: #e8e4dc;
-  text-shadow: 0 1px 12px rgba(22, 22, 19, 0.9);
 }
 
 .bench-hint {
