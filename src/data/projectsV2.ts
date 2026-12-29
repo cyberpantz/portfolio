@@ -439,11 +439,11 @@ export const PROJECTS_V2: ProjectV2[] = [
     coverPos: '50% 60%',
     sigAt: 'top',
     signature: 'vittles',
-    para: 'Feeding six people for four days in the backcountry is a scheduling problem with weight limits. Vittles lays the trip out day by day, generates meal plans with an LLM pipeline, scales portions to the crew, and keeps dietary needs applied across the whole plan rather than one meal at a time. Solo build across a TypeScript monorepo, product design through deployment.',
+    para: 'Feeding six people for four days in the backcountry is a scheduling problem with weight limits. Vittles lays the trip out day by day, generates meal plans with an LLM pipeline, scales portions to the crew, and keeps dietary needs applied across the whole plan rather than one meal at a time. Solo build, product design through deployment: a TypeScript monorepo, plus a small Python service that makes the PDF trip brief.',
     notes: [
       { label: 'The problem', body: 'Trip food gets planned in a shared spreadsheet that nobody updates. Dietary restrictions get remembered at the trailhead, and somebody always carries too much.' },
       { label: 'Product decisions', body: 'Dietary needs are a property of the trip, not a filter on a recipe. Every recipe carries calories per ounce alongside calories per serving, because weight is the real currency.' },
-      { label: 'Tech', body: 'React and TypeScript in a monorepo, Hono API, PostgreSQL, LLM pipelines for meal-plan generation and multi-format trip import.' },
+      { label: 'Tech', body: 'React and TypeScript in a monorepo, Hono API, PostgreSQL, LLM pipelines for meal-plan generation and multi-format trip import. A Python service running WeasyPrint makes the PDF trip brief.' },
     ],
     stack: 'React · TypeScript · Hono · PostgreSQL · LLM pipelines',
     url: 'https://getvittles.com',

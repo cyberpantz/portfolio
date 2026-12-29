@@ -138,7 +138,7 @@ export const vittlesEngineering: Engineering = {
     },
     {
       layer: 'Documents',
-      tools: 'WeasyPrint, Satori',
+      tools: 'WeasyPrint (Python), Satori',
       note: 'Printable trip packets, and the image shown when a link is shared.',
     },
     {
